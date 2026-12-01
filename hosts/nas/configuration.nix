@@ -26,7 +26,7 @@
 #   - Monthly btrfs scrub + quarterly balance
 #   - Nebula VPN client (10.10.0.3)
 
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, unstable, ... }:
 
 {
   imports = [
@@ -150,6 +150,7 @@
     tree
     pciutils
     usbutils
+    unstable.cursor-cli
   ];
 
   # ── SMART monitoring ─────────────────────────────────────────────
