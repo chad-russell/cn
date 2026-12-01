@@ -1,0 +1,6 @@
+# Use the normal fj credential location that T3 Code reads. The fj auth
+# commands also need to write there when adding or refreshing a login.
+package = "fj"
+
+[sandbox]
+writable_home = true

@@ -57,7 +57,7 @@ bubblebox_bin := env_var_or_default("BUBBLEBOX_BIN", env_var_or_default("HOME", 
 # (opencode retired 2026-09-02; hermes desktop + dsh CLI removed from this
 #  host 2026-10-16 — agent work happens on bee via dsh.internal.crussell.io.)
 [group('setup')]
-setup: bubblebox-install bubblebox-doctor bubblebox-apply
+setup: bubblebox-install bubblebox-doctor bubblebox-apply bubblebox-fj
     @echo "==> Setup complete."
     @echo "    If host-image deps changed (just/fzf/nodejs/npm), rebuild & reboot:"
     @echo "      cjust image-rebuild && systemctl reboot"
@@ -556,6 +556,30 @@ bubblebox-build *tools:
       echo "==> bubblebox-build ${t}"
       {{ bubblebox_bin }} build "$t"
     done
+
+# Install or update fj from the digest recorded in bubblebox-pkgs/imports.toml.
+[group('bubblebox')]
+bubblebox-fj: bubblebox-link-profile
+    #!/usr/bin/env bash
+    set -euo pipefail
+    {{ bubblebox_bin }} source update personal
+    imports="${BUBBLEBOX_DATA_DIR:-$HOME/.local/share/bubblebox}/sources/personal/imports.toml"
+    spec=$(python3 -c '
+    import sys, tomllib
+
+    with open(sys.argv[1], "rb") as manifest:
+        imports = tomllib.load(manifest)["import"]
+    entry = next(entry for entry in imports if entry["name"] == "fj")
+    print(entry["image"], entry["binary"], sep="\t")
+    ' "$imports")
+    IFS=$'\t' read -r image binary <<< "$spec"
+    {{ bubblebox_bin }} import --name fj --binary "$binary" "$image"
+    entrypoint="${BUBBLEBOX_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/bubblebox}/entrypoints/fj.toml"
+    if [ ! -e "$entrypoint" ] && [ ! -L "$entrypoint" ]; then
+      install -Dm644 "{{ justfile_directory() }}/bubblebox/fj.toml" "$entrypoint"
+    fi
+    {{ bubblebox_bin }} run fj -- version
+    {{ bubblebox_bin }} export fj
 
 # host image (bootc)
 # ═══════════════════════════════════════════════════════════════════════════
