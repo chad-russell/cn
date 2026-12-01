@@ -442,20 +442,6 @@ RUN mkdir -p /etc/systemd/system/multi-user.target.wants \
 # Real units enable normally (offline in the build root -- bootc-blessed).
 RUN systemctl enable restic-backup.timer restic-check.timer sshd.service
 
-# ---- 3.10. Forgejo CLI for T3 Code -----------------------------------------
-# The desktop app can launch without ~/.local/bin on PATH. Install fj on
-# the system PATH so the source-control provider can use the user's login.
-# Find updates at https://codeberg.org/api/v1/repos/forgejo-contrib/forgejo-cli/releases/latest.
-ARG FJ_VERSION=0.7.0
-ARG FJ_SHA256=6803c12eed17bfadb40ba95da2a6ab58f9b4a7dc10eabfe3512fce7e2fe6216f
-RUN curl -fsSL "https://codeberg.org/forgejo-contrib/forgejo-cli/releases/download/v${FJ_VERSION}/forgejo-cli-x86_64-linux.tar.gz" \
-        -o /tmp/forgejo-cli.tar.gz \
-    && echo "${FJ_SHA256}  /tmp/forgejo-cli.tar.gz" | sha256sum -c - \
-    && tar -xzf /tmp/forgejo-cli.tar.gz -C /tmp fj \
-    && install -m 0755 /tmp/fj /usr/bin/fj \
-    && rm /tmp/fj /tmp/forgejo-cli.tar.gz \
-    && /usr/bin/fj version
-
 # ---- 4. build identity (lets `bootc upgrade` detect a rebuild) ----------
 # Each build injects a unique IMAGE_VERSION (git SHA + timestamp; see
 # build.sh) two ways:
