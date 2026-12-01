@@ -8,6 +8,7 @@
 {
   imports = [
     ../../modules/base-server.nix
+    ../../modules/ai-harnesses.nix
     ../../modules/freshness-checks.nix
     ./disk-config.nix
     ../../modules/nebula-client.nix
@@ -209,9 +210,6 @@
     # invokes bare `python3` directly when probing/spawning the remote backend,
     # so a system python3 must be on the SSH login shell's PATH.
     pkgs.python3
-    # OpenAI Codex CLI (from nixos-unstable — not in 25.11). Used via the
-    # Hermes codex skill and the openai-codex provider integration.
-    unstable.codex
     # Proton Pass CLI (from nixos-unstable — not in 25.11; needs ≥2.3 for
     # `agent` mode). Agent-scoped access to the "Glen" Proton Pass vault:
     # viewer PAT with audit logging (agent monitor), see proton-pass skill.
