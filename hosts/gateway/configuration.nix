@@ -8,7 +8,7 @@
 # Install with nixos-anywhere (preserves the existing public IP):
 #   nix run .#install -- gateway
 
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, unstable, ... }:
 
 {
   imports = [
@@ -30,6 +30,8 @@
   ];
 
   networking.hostName = "gateway";
+
+  environment.systemPackages = [ unstable.cursor-cli ];
 
   # ── Boot (Hetzner Cloud x86_64 uses legacy BIOS) ────────────────
   # GRUB device is auto-configured by disko (EF02 BIOS boot partition)

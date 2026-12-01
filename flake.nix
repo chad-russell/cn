@@ -28,6 +28,9 @@
     # doesn't ship. The module builds its own package internally.
     hermes-agent = { url = "github:NousResearch/hermes-agent"; };
 
+    # Keep Numtide's nixpkgs pin so its harnesses can use upstream cache paths.
+    llm-agents.url = "github:numtide/llm-agents.nix";
+
     # ── Forgejo pin (gateway) ─────────────────────────────────────
     # Like hermes-agent, deliberately does NOT follow our nixpkgs: the NixOS
     # forgejo module's default package is forgejo-lts (the 15.x line), so the
@@ -47,7 +50,7 @@
   };
 
   outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, disko, agenix
-    , hermes-agent, nixpkgs-forgejo, ... }:
+    , hermes-agent, llm-agents, nixpkgs-forgejo, ... }:
     let
       lib = nixpkgs.lib;
       username = "crussell";
@@ -118,6 +121,7 @@
           config.allowUnfree = true;
         };
         dsh = dshPkg;
+        inherit llm-agents;
       };
 
       # ── Helper to build a NixOS configuration ────────────────────
