@@ -11,6 +11,7 @@
   imports = [
     ../../modules/base-server.nix
     ../../modules/ai-harnesses.nix
+    ../../modules/port-previews.nix
     ../../modules/freshness-checks.nix
     ./disk-config.nix
     ../../modules/nebula-client.nix
@@ -134,6 +135,15 @@
   networking.firewall.enable = false;
 
   # ── Podman (for Caddy + service containers) ─────────────────
+  # Per-worktree preview stacks (port-previews). The CLI runs from the local
+  # checkout, previews are served under *.preview.internal.crussell.io through
+  # Caddy (hosts/bees/caddy/routes/preview/port-previews.caddy). One-time
+  # setup notes are at the top of modules/port-previews.nix.
+  services.port-previews = {
+    enable = true;
+    domain = "preview.internal.crussell.io";
+  };
+
   virtualisation.podman = {
     enable = true;
     dockerCompat = true;
