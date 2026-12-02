@@ -1,0 +1,25 @@
+# port-previews (modules/port-previews.nix) — per-worktree preview stacks.
+# Each preview gets https://pp-app-<name>-<hash>.preview.internal.crussell.io
+# (and pp-svc-* for services a stack exposes to the browser). They share the
+# sweatshop wildcard cert and DNS; only these two prefixes are ours, and they
+# can never collide with sweatshop's 12-char slugs.
+#
+# This file sorts BEFORE sweatshop-previews.caddy, whose bare handle is a
+# catch-all, so keep it that way (imports are alphabetical and handle blocks
+# run in order).
+#
+# The proxy (`port-previews serve`) listens on 127.0.0.1:13390 and needs the
+# ORIGINAL Host header (Caddy passes it through; don't rewrite it) to pick the
+# preview, and it enforces Basic auth on app routes itself. Dev servers hold
+# streams open (HMR WebSockets), so flush immediately.
+#
+# Match on a regexp, not `host pp-app-*.…`: Caddy's host wildcards only cover
+# whole labels, so a partial-label pattern like that silently never matches
+# and everything falls through to sweatshop. (Verified with a throwaway Caddy.)
+
+@port_previews expression `{http.request.host}.matches('^pp-(app|svc)-')`
+handle @port_previews {
+    reverse_proxy 127.0.0.1:13390 {
+        flush_interval -1
+    }
+}
