@@ -5,13 +5,21 @@ let
   # Resolve harnesses from the host profile, including Cursor's nixpkgs build.
   t3code = agents.t3code.override { providerPackages = [ ]; };
   t3Port = "3773";
+  # numtide ships OpenCode 2.x as `opencode2` (the `opencode` package stays on
+  # 1.x, which T3 Code flags as "Limited support"). T3 looks up `opencode` on
+  # PATH, and 2.x converts the shared database on first run, so 1.x and 2.x
+  # must not coexist: expose 2.x under the plain name instead.
+  opencode = pkgs.runCommand "opencode-${agents.opencode2.version}" { } ''
+    mkdir -p $out/bin
+    ln -s ${agents.opencode2}/bin/opencode2 $out/bin/opencode
+  '';
 in {
   # Manage the T3 Code CLIs for bee and bees together. T3 Code inherits
   # the system profile over SSH.
   environment.systemPackages = [
     agents.codex
     agents.claude-code
-    agents.opencode
+    opencode
     agents.antigravity-cli
     unstable.cursor-cli
     t3code
