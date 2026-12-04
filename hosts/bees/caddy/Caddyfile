@@ -46,6 +46,21 @@
     import /etc/caddy/imports/routes/preview/*.caddy
 }
 
+# podploy project — one subdomain level deeper than *.internal.crussell.io,
+# so it needs its own wildcard cert (same Route53 DNS challenge). DNS is
+# covered by the zone's *.podploy.internal wildcard (resolves to bees).
+# Upstream is bees' own Nebula IP, port 7080 (passt-published).
+*.podploy.internal.crussell.io {
+    tls {
+        dns route53 {
+            hosted_zone_id Z0225258330LLQ5BK81Z0
+        }
+        propagation_timeout 5m
+    }
+
+    reverse_proxy 10.10.0.6:7080
+}
+
 # dsh-relay management pages on the standard relay port — the dsh web UI's
 # "Relay" corner link points at host:3443, so it must answer on the DNS name.
 # Caddy terminates TLS with the same wildcard cert; the relay behind does its
