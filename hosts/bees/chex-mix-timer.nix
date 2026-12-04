@@ -37,11 +37,19 @@
 # alert. That data is ephemeral by nature — the named volume is in
 # restic scope only because it lives under /var/lib/containers.
 #
-# VAPID keys: generated fresh for the relaunch (the k4 keys died with
-# k4). Every subscription created under the old key is invalid — the
-# client detects the key change on next visit and resubscribes
-# (src/lib/push.ts), so installed home-screen apps self-heal once
-# opened.
+# VAPID keys: the pair signs every push and is the app's identity to the
+# push services. Every subscription issued under a previous pair is
+# invalid after a rotation — the client detects the change on next visit
+# and resubscribes (src/lib/push.ts), so installed home-screen apps
+# self-heal once opened.
+#
+# Rotating (learned the hard way 2026-12-03, see secrets.nix): generate
+# with the app's `node scripts/vapid-keys.mjs <envfile>`, which PROVES the
+# pair (scalar derives to the point, and a web-push VAPID signature
+# verifies under the public key) before writing. Encrypt with
+# `age -r <crussell key>`, then `age -d … | tee /tmp/e` and
+# `node scripts/vapid-keys.mjs --verify /tmp/e` on the decrypted file.
+# Never slice a private scalar off the tail of a DER export.
 #
 # Verify: https://chex-mix-timer.crussell.io → timer; then on bees
 #   systemctl status chex-mix-timer-{redis,backend,frontend}
@@ -70,6 +78,27 @@
   environment.etc."containers/systemd/chex-mix-timer-frontend.container" = {
     source = ./chex-mix-timer-frontend.container;
     mode = "0644";
+  };
+
+  # A rewritten EnvironmentFile does not restart a running unit, and this
+  # agenix has no restartUnits — so after a key rotation the container
+  # would keep signing pushes with the OLD key until someone remembered
+  # to bounce it. Folding a hash of the secret into the unit makes any
+  # rotation change the unit definition, which systemd restarts on switch.
+  # Rotating the keys is therefore just "replace the .age file" and deploy.
+  # (The variable never reaches the container; quadlet only forwards --env.)
+  #
+  # overrideStrategy = "asDropin" is REQUIRED: the real unit comes from the
+  # quadlet generator, not from NixOS. With the default strategy NixOS would
+  # install this stub as a full unit in /etc, where it SHADOWS the generated
+  # one (and has no ExecStart) — the service would never start again.
+  systemd.services.chex-mix-timer-backend = {
+    overrideStrategy = "asDropin";
+    serviceConfig.Environment = [
+      "VAPID_GENERATION=${
+        builtins.hashFile "sha256" ../../secrets/chex-mix-timer-env.age
+      }"
+    ];
   };
 
   # Output-layer monitoring, hourly: a dead timer backend is silent —

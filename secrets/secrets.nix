@@ -115,11 +115,22 @@ in {
 
   # ── Chex Mix Timer on bees — chex-mix-timer.crussell.io ─────────
   # chex-mix-timer-env: VAPID_PUBLIC_KEY + VAPID_PRIVATE_KEY (P-256
-  # pair, base64url) that sign the app's Web Push messages. Consumed by
-  # chex-mix-timer-backend.container. Generated fresh at the 2026-12
-  # relaunch (`age -r <crussell key>`, no plaintext ever committed); the
-  # k4-era pair was lost with k4. Rotating invalidates every client
-  # subscription — they resubscribe on next visit.
+  # pair, base64url: 65-byte uncompressed point + RAW 32-byte scalar) that
+  # sign the app's Web Push messages. Consumed by
+  # chex-mix-timer-backend.container.
+  #
+  # History: the k4-era pair died with k4. The first relaunch pair
+  # (2026-12-03 20:27) was INVALID — the "private key" was sliced off the
+  # tail of a PKCS#8 DER export, which on current Node ends with the
+  # PUBLIC key, so every push was rejected 403 for the ~hour it was live.
+  # Replaced the same night by a pair generated with the app's
+  # `scripts/vapid-keys.mjs`, which proves the pair before writing it.
+  #
+  # Rotating: `node scripts/vapid-keys.mjs ./env` → `age -r <crussell
+  # key>` → this file. Verify the DECRYPTED result before deploying:
+  #   age -d -i ~/.config/age/key.txt secrets/chex-mix-timer-env.age >/tmp/e
+  #   node scripts/vapid-keys.mjs --verify /tmp/e
+  # The backend restarts on deploy (see chex-mix-timer.nix).
   "chex-mix-timer-env.age".publicKeys = [ crussell ];
 
   # ── Hermes WebUI on bee ─────────────────────────────────────────
