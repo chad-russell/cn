@@ -1,0 +1,9 @@
+[Unit]
+Description=Chex Mix Timer — internal network
+
+[Network]
+# Bridge network; DNS aliases = service roles (backend, redis), so the
+# frontend image's bundled nginx.conf (proxy_pass http://backend:8080)
+# and the backend's REDIS_URL work unmodified. Not pinned: nothing needs
+# to know this network's gateway address (contrast kaneo.network).
+Driver=bridge

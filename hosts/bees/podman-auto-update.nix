@@ -9,8 +9,9 @@
 # (digest-pinned), zot (image-build infra) stay on the manual/PR path.
 #
 # Labeled today: linkding, papra, kan, sonarr, radarr, prowlarr,
-# qbittorrent. kan-migrate is a oneshot unit (not a long-runner), so a
-# label would do nothing there.
+# qbittorrent, chex-mix-timer-{frontend,backend} (own app, built by its
+# repo's GitHub Actions on every merge). kan-migrate is a oneshot unit
+# (not a long-runner), so a label would do nothing there.
 #
 # Schedule: 04:30 + jitter, so image pulls and service restarts (brief
 # API blips) land in the quiet hours. Persistent=true catches missed

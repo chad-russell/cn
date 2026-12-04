@@ -26,6 +26,9 @@
     # Kaneo PM (kaneo.crussell.io) — 2.49.0-pinned quadlet stack +
     # containerized Postgres 16 + nightly pg_dump (docs/kaneo/README.md)
     ./kaneo.nix
+    # Chex Mix Timer holiday PWA (chex-mix-timer.crussell.io) — GHCR
+    # frontend/backend + redis quadlet stack (hosts/bees/chex-mix-timer.nix)
+    ./chex-mix-timer.nix
     # Central log search (openobserve quadlet, 10.10.0.6:5080, fed by the
     # fleet-wide Vector shipper; parquet in RustFS on nas)
     ./openobserve.nix

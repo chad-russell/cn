@@ -49,6 +49,14 @@
       reverse_proxy 10.10.0.6:7890
     '';
 
+    # chex-mix-timer.crussell.io — holiday Chex Mix party timer (PWA;
+    # nginx frontend quadlet on bees, all-interfaces PublishPort 8732 —
+    # see hosts/bees/chex-mix-timer.nix). Public, no auth: the backend's
+    # only job is scheduling each visitor's own Web Push alert.
+    virtualHosts."chex-mix-timer.crussell.io".extraConfig = ''
+      reverse_proxy 10.10.0.6:8732
+    '';
+
     # kaneo.crussell.io — Kaneo PM quadlet on bees (all-interfaces
     # PublishPort 5173). No basic_auth: Kaneo's own login is the gate.
     # Registration is open for first boot only — the owner creates the

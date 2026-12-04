@@ -1,0 +1,46 @@
+[Unit]
+Description=Chex Mix Timer — API (web-push scheduler)
+After=network-online.target
+Wants=network-online.target
+# Queue must be up (and healthy — Notify=healthy below) before the API
+# starts: BullMQ connects at boot.
+Requires=chex-mix-timer-redis.service
+After=chex-mix-timer-redis.service
+# Widen the start-limit window so OnFailure can actually fire
+# (caddy precedent: 5 restarts can never land inside the 10s default).
+StartLimitIntervalSec=60
+OnFailure=ntfy-failure@chex-mix-timer-backend.service
+
+[Container]
+# Built by the app repo's GitHub Actions on every merge to main
+# (ghcr.io/chad-russell/chex-mix-timer-{backend,frontend}:latest);
+# nightly podman-auto-update rolls new builds out.
+Image=ghcr.io/chad-russell/chex-mix-timer-backend:latest
+AutoUpdate=registry
+ContainerName=chex-mix-timer-backend
+Environment=PORT=8080
+Environment=NODE_ENV=production
+# "redis" = the NetworkAlias on chex-mix-timer.network.
+Environment=REDIS_URL=redis://redis:6379
+# VAPID_PUBLIC_KEY + VAPID_PRIVATE_KEY (agenix). The keys sign every
+# web push; they are the app's identity to the push services — losing
+# them invalidates every installed client's subscription (clients
+# resubscribe on next visit, see the app's src/lib/push.ts).
+EnvironmentFile=/run/agenix/chex-mix-timer-env
+Network=chex-mix-timer.network
+NetworkAlias=backend
+# No PublishPort — only the frontend's nginx reaches it, inside
+# chex-mix-timer.network.
+HealthCmd=wget -q --spider http://localhost:8080/api/vapidPublicKey
+HealthInterval=30s
+HealthRetries=3
+HealthStartPeriod=10s
+HealthTimeout=10s
+Notify=healthy
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
