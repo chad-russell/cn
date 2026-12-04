@@ -1,0 +1,33 @@
+[Unit]
+Description=Chex Mix Timer — web (nginx) :8732
+After=network-online.target
+Wants=network-online.target
+# The image's nginx proxies /api/ to the backend; don't serve 502s while
+# the API is still booting.
+Requires=chex-mix-timer-backend.service
+After=chex-mix-timer-backend.service
+StartLimitIntervalSec=60
+OnFailure=ntfy-failure@chex-mix-timer-frontend.service
+
+[Container]
+Image=ghcr.io/chad-russell/chex-mix-timer-frontend:latest
+AutoUpdate=registry
+ContainerName=chex-mix-timer-frontend
+Network=chex-mix-timer.network
+# All-interfaces bind (house pattern: the gateway's Caddy proxies here
+# over Nebula for https://chex-mix-timer.crussell.io; the router does
+# not forward :8732 inbound from the internet).
+PublishPort=8732:80
+HealthCmd=wget -q --spider http://localhost/
+HealthInterval=30s
+HealthRetries=3
+HealthStartPeriod=10s
+HealthTimeout=10s
+Notify=healthy
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -113,6 +113,15 @@ in {
   # docs/kaneo/README.md § Secrets.
   "kaneo-env.age".publicKeys = [ crussell ];
 
+  # ── Chex Mix Timer on bees — chex-mix-timer.crussell.io ─────────
+  # chex-mix-timer-env: VAPID_PUBLIC_KEY + VAPID_PRIVATE_KEY (P-256
+  # pair, base64url) that sign the app's Web Push messages. Consumed by
+  # chex-mix-timer-backend.container. Generated fresh at the 2026-12
+  # relaunch (`age -r <crussell key>`, no plaintext ever committed); the
+  # k4-era pair was lost with k4. Rotating invalidates every client
+  # subscription — they resubscribe on next visit.
+  "chex-mix-timer-env.age".publicKeys = [ crussell ];
+
   # ── Hermes WebUI on bee ─────────────────────────────────────────
   # HERMES_WEBUI_PASSWORD for the web login gate at
   # https://hermes.internal.crussell.io (routed by bees Caddy to bee).

@@ -49,6 +49,7 @@ Last validated via SSH: **2026-09-09**.
 │   │   ├── ntfy.nix, datenight.nix
 │   │   ├── services.nix
 │   │   ├── kaneo.nix           # Kaneo PM quadlet stack (5173) + nightly pg_dump
+│   │   ├── chex-mix-timer.nix # holiday Chex Mix timer PWA (GHCR frontend/backend + redis, 8732)
 │   │   ├── openobserve.nix    # central log search (quadlet :5080)
 │   │   ├── backup.nix         # Restic backup to S3
 │   │   └── *.container        # linkding, papra, jellyfin, jellyseerr, sonarr, radarr, prowlarr, qbittorrent
@@ -347,6 +348,7 @@ Source files:
 - `hosts/bees/openobserve.nix` + `openobserve.container` — central log
   search (single-node, parquet in RustFS on nas, fed by the fleet-wide
   Vector shipper; UI at `logs.internal.crussell.io`)
+- `hosts/bees/chex-mix-timer.nix` + `chex-mix-timer-{frontend,backend,redis}.container` + `chex-mix-timer.network` — Chex Mix Timer (chex-mix-timer.crussell.io, public via gateway; holiday party-timer PWA, images built by the app repo's GitHub Actions to GHCR and rolled forward by `AutoUpdate=registry`; VAPID keys in `chex-mix-timer-env.age`; app repo `github.com/chad-russell/chex-mix-timer`)
 - `hosts/bees/backup.nix` — Restic backup to S3
 - `*.container` files — jellyfin, jellyseerr, sonarr, radarr, prowlarr, qbittorrent, linkding, papra
 
@@ -356,6 +358,9 @@ Live systemd services:
 - `caddy.service` — Podman Quadlet, container name `systemd-caddy`
 - `ntfy-sh.service` — port `8090`
 - `datenight.service` — port `7890`
+- `chex-mix-timer-frontend.service` — podman quadlet, nginx, `8732` (→ gateway)
+- `chex-mix-timer-backend.service` — podman quadlet, web-push scheduler, no published port
+- `chex-mix-timer-redis.service` — podman quadlet, delayed push queue (AOF, restic-covered volume)
 - `linkding.service` — publishes `30080 -> 9090`
 - `papra.service` — publishes `30083 -> 1221`
 - `openobserve.service` — podman quadlet, OpenObserve central log search on
@@ -521,6 +526,7 @@ Public routes (gateway Caddy → backend over Nebula):
 | `jellyfin.crussell.io`      | `10.10.0.6:8096`                                                                         |
 | `photos.crussell.io`        | `10.10.0.6:2283`                                                                         |
 | `datenight.crussell.io`     | `10.10.0.6:7890`                                                                         |
+| `chex-mix-timer.crussell.io` | `10.10.0.6:8732` (holiday party-timer PWA; quadlets on bees)                            |
 
 > To add/change a public route, edit `hosts/gateway/caddy.nix` and `nix run .#deploy -- gateway`. Adding a new hostname requires it to resolve to the gateway (covered by the `*.crussell.io` wildcard) and Caddy auto-issues its cert on first request via HTTP-01.
 

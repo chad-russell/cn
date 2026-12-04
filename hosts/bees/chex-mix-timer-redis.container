@@ -1,0 +1,29 @@
+[Unit]
+Description=Chex Mix Timer — Redis (delayed push queue)
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+Image=docker.io/library/redis:7-alpine
+# Deliberately NOT AutoUpdate=registry — the queue (AOF) is version-
+# sensitive; upgrade the tag on purpose.
+ContainerName=chex-mix-timer-redis
+Network=chex-mix-timer.network
+NetworkAlias=redis
+Volume=chex_mix_redis_data:/data
+Exec=redis-server --appendonly yes
+# Not considered started until Redis answers PING, so the backend (which
+# After/Requires this unit) never races a booting Redis.
+HealthCmd=redis-cli ping
+HealthInterval=5s
+HealthRetries=12
+HealthStartPeriod=5s
+HealthTimeout=3s
+Notify=healthy
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
