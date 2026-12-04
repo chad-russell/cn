@@ -49,11 +49,13 @@
 # verifies under the public key) before writing. Encrypt with
 # `age -r <crussell key>`, then `age -d … | tee /tmp/e` and
 # `node scripts/vapid-keys.mjs --verify /tmp/e` on the decrypted file.
-# Never slice a private scalar off the tail of a DER export.
+# Never slice a private scalar off the tail of a DER export. Then deploy:
+# chex-mix-timer-secret-sync.service restarts the backend on that switch.
 #
 # Verify: https://chex-mix-timer.crussell.io → timer; then on bees
 #   systemctl status chex-mix-timer-{redis,backend,frontend}
-#   curl -s http://127.0.0.1:8732/api/health
+#   curl -s http://127.0.0.1:8732/api/vapidPublicKey     # all images
+#   curl -s http://127.0.0.1:8732/api/health             # images ≥ v0.0.11
 
 { pkgs, ... }:
 
@@ -80,25 +82,37 @@
     mode = "0644";
   };
 
-  # A rewritten EnvironmentFile does not restart a running unit, and this
-  # agenix has no restartUnits — so after a key rotation the container
-  # would keep signing pushes with the OLD key until someone remembered
-  # to bounce it. Folding a hash of the secret into the unit makes any
-  # rotation change the unit definition, which systemd restarts on switch.
-  # Rotating the keys is therefore just "replace the .age file" and deploy.
-  # (The variable never reaches the container; quadlet only forwards --env.)
+  # Deploys do not restart quadlet-generated units on their own — not for a
+  # changed .container file, and not for a drop-in either (verified live
+  # 2026-12-03: #168 shipped a drop-in carrying the secret's hash and the
+  # switch restarted nothing). A rewritten EnvironmentFile certainly does
+  # not. So after a key rotation the container would keep signing with the
+  # OLD pair until some unrelated restart (image auto-update, reboot) — and
+  # at that moment every subscription made against the old pair would stop
+  # working at once.
   #
-  # overrideStrategy = "asDropin" is REQUIRED: the real unit comes from the
-  # quadlet generator, not from NixOS. With the default strategy NixOS would
-  # install this stub as a full unit in /etc, where it SHADOWS the generated
-  # one (and has no ExecStart) — the service would never start again.
-  systemd.services.chex-mix-timer-backend = {
-    overrideStrategy = "asDropin";
-    serviceConfig.Environment = [
-      "VAPID_GENERATION=${
-        builtins.hashFile "sha256" ../../secrets/chex-mix-timer-env.age
-      }"
-    ];
+  # This unit closes that gap by asking the only question that matters:
+  # is the running container on the secret that is on disk? It runs on every
+  # switch and boot; the comparison is content-based, so there is no state
+  # to drift and no restart when nothing changed. (The frontend follows via
+  # its Requires= on the backend.)
+  systemd.services.chex-mix-timer-secret-sync = {
+    description =
+      "Restart chex-mix-timer-backend unless it runs on the current VAPID secret";
+    after = [ "chex-mix-timer-backend.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      # `cmd | grep | sort || true`: the pipeline binds tighter than `||`.
+      # An empty "running" simply means the container is not there.
+      running="$(${pkgs.podman}/bin/podman inspect --format '{{range .Config.Env}}{{println .}}{{end}}' chex-mix-timer-backend 2>/dev/null | grep '^VAPID_' | sort || true)"
+      wanted="$(grep '^VAPID_' /run/agenix/chex-mix-timer-env | sort || true)"
+      if [ -n "$wanted" ] && [ "$running" != "$wanted" ]; then
+        echo "backend is not on the current VAPID secret; restarting it"
+        # A restart that fails is the backend's own OnFailure's job to report.
+        systemctl restart chex-mix-timer-backend.service || true
+      fi
+    '';
   };
 
   # Output-layer monitoring, hourly: a dead timer backend is silent —

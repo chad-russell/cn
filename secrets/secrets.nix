@@ -130,7 +130,10 @@ in {
   # key>` → this file. Verify the DECRYPTED result before deploying:
   #   age -d -i ~/.config/age/key.txt secrets/chex-mix-timer-env.age >/tmp/e
   #   node scripts/vapid-keys.mjs --verify /tmp/e
-  # The backend restarts on deploy (see chex-mix-timer.nix).
+  # Deploys do not restart quadlet units by themselves; the
+  # chex-mix-timer-secret-sync oneshot restarts the backend on the next
+  # switch or boot if it is not running on this file (hosts/bees/
+  # chex-mix-timer.nix).
   "chex-mix-timer-env.age".publicKeys = [ crussell ];
 
   # ── Hermes WebUI on bee ─────────────────────────────────────────
