@@ -31,7 +31,11 @@ Network=chex-mix-timer.network
 NetworkAlias=backend
 # No PublishPort — only the frontend's nginx reaches it, inside
 # chex-mix-timer.network.
-HealthCmd=wget -q --spider http://localhost:8080/api/vapidPublicKey
+# 127.0.0.1, not localhost: the API binds IPv4 only, and busybox wget
+# takes whichever address the resolver returns first. Rootful podman here
+# returns 127.0.0.1 (verified live with the node:22 image), but a rootless
+# daemon returned ::1 — where nothing answers, i.e. "unhealthy".
+HealthCmd=wget -q --spider http://127.0.0.1:8080/api/vapidPublicKey
 HealthInterval=30s
 HealthRetries=3
 HealthStartPeriod=10s

@@ -18,7 +18,8 @@ Network=chex-mix-timer.network
 # over Nebula for https://chex-mix-timer.crussell.io; the router does
 # not forward :8732 inbound from the internet).
 PublishPort=8732:80
-HealthCmd=wget -q --spider http://localhost/
+# 127.0.0.1 for the same reason as the backend (nginx binds IPv4 only).
+HealthCmd=wget -q --spider http://127.0.0.1/
 HealthInterval=30s
 HealthRetries=3
 HealthStartPeriod=10s
