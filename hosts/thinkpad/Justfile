@@ -293,6 +293,117 @@ physcad-status:
     echo "  Help/About or its in-app updater. No daily timer here on purpose."
 
 # ═══════════════════════════════════════════════════════════════════════════
+# T3 Code (AppImage; the app self-updates)
+# ═══════════════════════════════════════════════════════════════════════════
+#
+# The agent control-surface desktop app (github.com/pingdotgg/t3code).
+# No Flathub build, so this is the physcad AppImage flow, T3-adapted:
+#   - the AppImage lives VERSION-FREE-NAMED at
+#     ~/.local/opt/t3code/T3-Code-x86_64.AppImage (upstream's own asset
+#     name) and UPDATES ITSELF — electron-updater, GitHub provider (the
+#     feed baked into resources/app-update.yml = the same
+#     releases/latest/download/latest-linux.yml we bootstrap from; the
+#     in-app sidebar Update button covers app + servers + providers).
+#     electron-updater installs an update by deleting $APPIMAGE and
+#     writing the download beside it under the downloaded name — with
+#     the version-free name that lands on the SAME path, so the payload
+#     path is forever-stable. That's the ONLY update path: we
+#     deliberately run no updater of our own alongside it (two writers
+#     on the same file would race).
+#   - ~/.local/bin/t3code (bubblebox [[files]], hosts/thinkpad/bubblebox/
+#     files/.local/bin/t3code) is the LAUNCHER + first-run installer:
+#     it resolves the version-free AppImage (falling back to the newest
+#     version-named one — legacy/manual downloads) and, when none is
+#     there, fetches the manifest, downloads, verifies the base64
+#     sha512 + size, and installs — then starts the app. A fresh host
+#     (or a restore that skipped ~/.local/opt) self-heals on first
+#     launch.
+#   - the menu entry (.local/share/applications/t3code.desktop, also a
+#     bubblebox [[files]]; values mirrored from upstream's own desktop
+#     file) points at the LAUNCHER, never at the AppImage, and owns the
+#     window identity (StartupWMClass=com.t3tools.T3Code).
+#   - the app's OWN desktop integrations are app-managed and left alone:
+#     a hidden t3code:// URL-handler entry at
+#     ~/.local/share/applications/com.t3tools.T3Code.desktop (it points
+#     at our launcher — the launcher exports
+#     T3CODE_DESKTOP_LAUNCHER_PATH), a `t3` CLI shim at ~/.t3/bin/t3
+#     that EMBEDS the AppImage path (don't move the payload), hicolor
+#     icons keyed by its app id, and an every-start `xdg-mime default`
+#     write whose key is pre-declared in bubblebox/files/.config/
+#     mimeapps.list so it's a no-op.
+#
+#   cjust t3code          # download-if-missing + launch (same as the menu)
+#   cjust t3code-install  # download-if-missing, no launch (feed-verified)
+#   cjust t3code-status   # what's installed vs the published feed
+
+# Download the AppImage if missing (feed-resolved, sha512-verified), then
+# launch it. Same code path as the menu entry.
+[group('t3code')]
+t3code:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    launcher="${HOME}/.local/bin/t3code"
+    if [ ! -x "$launcher" ]; then
+      echo "ERROR: ${launcher} missing — run 'cjust bubblebox-apply' first." >&2
+      exit 1
+    fi
+    exec "$launcher" "$@"
+
+# Just the install step (no launch). Idempotent — a no-op when the local
+# file is already byte-identical to the manifest (which also covers "the
+# app self-updated since"). Pulls are always verified against the
+# manifest's own sha512/size before the file is moved into place.
+[group('t3code')]
+t3code-install:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    launcher="${HOME}/.local/bin/t3code"
+    if [ ! -x "$launcher" ]; then
+      echo "ERROR: ${launcher} missing — run 'cjust bubblebox-apply' first." >&2
+      exit 1
+    fi
+    # install is an internal function of the launcher; sourcing it in a
+    # subshell would run the launch tail, so drive it via the same code path
+    # with a "stop before running" sentinel argument the launcher understands.
+    "$launcher" --t3code-install-only
+
+# Read-only: installed AppImage(s), the feed's published version, a
+# sha512 comparison of the local payload against the feed, and the
+# update story (the app updates itself in-app; this only reports).
+[group('t3code')]
+t3code-status:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dir="${HOME}/.local/opt/t3code"
+    app="${dir}/T3-Code-x86_64.AppImage"
+    feed_url="https://github.com/pingdotgg/t3code/releases/latest/download/latest-linux.yml"
+    echo "=== installed (${dir}) ==="
+    ls -1 "${dir}" 2>/dev/null | sed 's/^/  /' || echo "  (nothing — cjust t3code-install)"
+    echo "=== published (feed) ==="
+    feed="$(curl -fsSL --max-time 15 "$feed_url" || true)"
+    if [ -n "$feed" ]; then
+      ver="$(sed -n 's/^version:[[:space:]]*//p' <<<"$feed" | head -1)"
+      want="$(sed -n 's/^[[:space:]]*-*[[:space:]]*sha512:[[:space:]]*//p' <<<"$feed" | head -1)"
+      echo "  ${ver:-unparsed}"
+      if [ -f "$app" ] && [ -n "$want" ] && command -v openssl >/dev/null 2>&1; then
+        got="$(openssl dgst -sha512 -binary "$app" | openssl base64 -A)"
+        if [ "$got" = "$want" ]; then
+          echo "  installed payload byte-identical to the feed (sha512 verified)"
+        else
+          echo "  installed payload differs from the feed — launch the app to"
+          echo "  let its updater bring it current (or cjust t3code-install)"
+        fi
+      fi
+    else
+      echo "  (feed unreachable)"
+    fi
+    echo "=== notes ==="
+    echo "  updates are the app's own (electron-updater vs GitHub releases):"
+    echo "  use the in-app sidebar Update button. No daily timer here on purpose."
+    echo "  the app-managed t3 CLI shim (~/.t3/bin/t3) embeds the AppImage"
+    echo "  path — don't move the payload out of ${dir}."
+
+# ═══════════════════════════════════════════════════════════════════════════
 # desktoppak — RETIRED 2026-09-01. The bwrap-payload experiment lost to the
 # normal bootc/image path; compositors ship in the host image (see
 # host-image/Containerfile). One final cleanup recipe remains for the live
