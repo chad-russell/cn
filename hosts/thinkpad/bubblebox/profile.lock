@@ -1,5 +1,5 @@
-id = "fe23731f6a4b2083ffe3c652ee3d18b95783b272e1c02cfbf323761ad2e22ede"
-created_at = 1795023420
+id = "8e51f123141f7b9814d50a0096c0aa632d7152d2846933177e39c5b111bbda87"
+created_at = 1796850179
 roots = [
     "age",
     "age-keygen",
@@ -274,7 +274,7 @@ blob = "7ab5ce0b24b5d6ca132a11b823d8d46e4b80608d51e5b017bef37846b313fdd3"
 
 [[file]]
 dst = ".config/environment.d/10-bubblebox.conf"
-blob = "865538b24f82964ec4f79a4e1886f298796af3084fa075ff8fd438b1aade6f8c"
+blob = "c4e804a18dc787a05aaea363d6cad9c566538718d347a74f582241eb3e2e7106"
 
 [[file]]
 dst = ".config/environment.d/20-dconf.conf"
@@ -402,7 +402,7 @@ blob = "dcf39f73880559f8c0dc3efa3e5f5458c6ffac27a448f3c778ae5577de266951"
 
 [[file]]
 dst = ".config/mimeapps.list"
-blob = "1dd2ebc64e0f984e63609c9284a8cb526fffbf3e060d02a7c41197bfb6fdde83"
+blob = "4ed6973ccfcc60c3315c7d72936840a2e72532e227e41d1255886a4e8fcbfca7"
 
 [[file]]
 dst = ".config/xdg-desktop-portal/portals.conf"
@@ -426,7 +426,7 @@ blob = "b1f861b754faf566297803ae836663558537eb5eebc5d75c51d3c49f75e0dab9"
 
 [[file]]
 dst = ".config/autostart/app.zen_browser.zen.desktop"
-blob = "14a41dbeb4209006133419eee7840bb2fea543812809bcf674f14dc4baa05315"
+blob = "adcae00df6a942f87e8b9cdce98f8a0b17b54cf3befba08deae0f6e7ac21230a"
 
 [[file]]
 dst = ".config/autostart/ghostty.desktop"
@@ -574,7 +574,7 @@ blob = "9ffabf45272cabb52ab2e305956c7834265aff6ed7b1c968f53607719ad0cb4f"
 
 [[file]]
 dst = ".local/bin/zen-browser"
-blob = "e154842cd6b489d757daeeea9df58ea0ccc041c57d7eb411b8556e608382bece"
+blob = "c219777bd1e445ee7f9d914f3b063569204aa4c01af6d6feaba8b1166c385d47"
 
 [[file]]
 dst = ".local/bin/physcad"
@@ -597,12 +597,24 @@ dst = ".local/share/icons/hicolor/512x512/mimetypes/application-x-physcad.png"
 blob = "3aa0e562d127b337a377af8d4277a06baf0d019e1e988bc1fb802959803b4863"
 
 [[file]]
+dst = ".local/bin/t3code"
+blob = "6d2b2054b11c09e7ae8f805ed20d0c857be2b2f2139fc4acbdba66365058a1b3"
+
+[[file]]
+dst = ".local/share/applications/t3code.desktop"
+blob = "9a37961cfa6dd60f65aaad8400c7617b21863dd838e63c0a5987dd2da650602f"
+
+[[file]]
+dst = ".local/share/icons/hicolor/512x512/apps/t3code.png"
+blob = "49d5693955be2d14660d2a58eb456db0971ccfbcfc8a52db0c7f866c87beffdf"
+
+[[file]]
 dst = ".local/bin/thinkpad-image-update"
-blob = "9b0985aafd676cf748fafee06d31ebd674414036b75ec456504e7cab0fc3f898"
+blob = "c91defa9df2652930e369e98cc6463fef44c8f17cfe979fc37d58e1cc0ae7c98"
 
 [[file]]
 dst = ".local/bin/thinkpad-image-health"
-blob = "cdd44cbe33baae0057fcf11d6b791f2788b6fdbe9891b3273d07e5ec71065b46"
+blob = "47bef24fec651cab1b77877368d7aa9e41e3dae1fda216c53c391e4126891213"
 
 [[file]]
 dst = ".local/bin/thinkpad-bubblebox-check"
@@ -658,7 +670,7 @@ blob = "03d5110aca942b79094c066489035ce1532a27ed891860725cc46e29375f74eb"
 [[unit]]
 name = "dconf-bubblebox-compile.service"
 enabled = true
-blob = "c2dddaaf2f73c8c24b436e3580af286125be89f419e7616178549ba17e930b75"
+blob = "e43c0e84c78bae81cc2a22e80b60fc162ed5196782a81bee80baa39917681482"
 
 [[unit]]
 name = "dconf-bubblebox-compile.path"
@@ -669,13 +681,16 @@ blob = "c6a0c8e90f6beb8c5a4e11db8cf3248b21902ece65140d9722fedd654b5de78d"
 installation = "user"
 apps = [
     "app.zen_browser.zen",
+    "be.alexandervanhee.gradia",
     "com.bambulab.BambuStudio",
     "com.github.tchx84.Flatseal",
     "com.google.Chrome",
+    "com.jeffser.Popcorn",
     "com.onepassword.OnePassword",
     "com.protonvpn.www",
     "com.slack.Slack",
     "com.usebottles.bottles",
+    "com.valvesoftware.Steam",
     "dev.edfloreshz.CosmicTweaks",
     "dev.vencord.Vesktop",
     "dev.zed.Zed",
@@ -701,6 +716,7 @@ apps = [
     "org.gnome.baobab",
     "org.gnome.clocks",
     "org.gnome.font-viewer",
+    "org.godotengine.Godot",
     "org.localsend.localsend_app",
     "page.tesk.Refine",
     "studio.planetpeanut.Bobby",
