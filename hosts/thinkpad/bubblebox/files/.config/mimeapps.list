@@ -3,6 +3,7 @@ x-scheme-handler/http=app.zen_browser.zen.desktop
 application/xhtml+xml=app.zen_browser.zen.desktop
 text/html=app.zen_browser.zen.desktop
 x-scheme-handler/https=app.zen_browser.zen.desktop
+x-scheme-handler/t3code=com.t3tools.T3Code.desktop
 
 [Added Associations]
 x-scheme-handler/http=app.zen_browser.zen.desktop;

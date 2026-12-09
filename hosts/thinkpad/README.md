@@ -132,6 +132,65 @@ re-registers); the MIME registration + document icon live here instead, and
 the app never touches our entry (it only edits files carrying its
 `X-PhysCAD-AppImage=true` marker).
 
+**T3 Code** — the desktop control-surface app for coding agents
+(github.com/pingdotgg/t3code; launched from this host, agent processes
+execute on the linked environments like bee over SSH) — has no Flathub
+build either, so it's the same AppImage flow with the same shape as
+PhysCAD, plus three T3-specific twists:
+
+- the app **updates itself**: electron-updater with the GitHub provider
+  (the feed baked into the AppImage's `resources/app-update.yml` is the
+  same `releases/latest/download/latest-linux.yml` manifest the
+  launcher bootstraps from). The in-app sidebar **Update** button
+  updates the desktop app itself (plus servers and providers) and
+  relaunches — no updater of ours runs alongside it (two writers on the
+  same file would race).
+- upstream publishes a **version-free asset name**
+  (`T3-Code-x86_64.AppImage`), and electron-updater installs updates by
+  deleting `$APPIMAGE` and writing the download beside it under the
+  downloaded name — which lands on the **same path**. So the payload
+  lives forever at `~/.local/opt/t3code/T3-Code-x86_64.AppImage`, and
+  the repo-managed launcher (`bubblebox/files/.local/bin/t3code`, a
+  `[[files]]` symlink at `~/.local/bin/t3code`) only bootstraps the
+  download when missing (resolves the manifest, verifies its base64
+  sha512 + size), resolves the newest file at launch (a legacy
+  version-named file — e.g. a hand-migrated manual download — is the
+  fallback), and retries on FUSE mount failure.
+- T3 Code has its **own** desktop integrations, app-managed and left
+  alone: a hidden `t3code://` URL-handler entry at
+  `~/.local/share/applications/com.t3tools.T3Code.desktop` (ours is the
+  visible `t3code.desktop` — different name — and owns the window
+  identity; the app's entry deliberately omits `StartupWMClass`), a `t3`
+  CLI shim at `~/.t3/bin/t3` that **embeds the AppImage's path** (don't
+  move the payload), hicolor icons keyed by its app id, and an
+  every-start `xdg-mime default com.t3tools.T3Code.desktop
+  x-scheme-handler/t3code` write — that key is **pre-declared** in the
+  repo's `mimeapps.list` so the write is a no-op; if xdg-mime ever
+  reformats the file anyway, re-sync the live copy into the repo once
+  and the daily drift check goes quiet. The launcher exports
+  `T3CODE_DESKTOP_LAUNCHER_PATH` (the upstream hook distro packages
+  use), so the hidden URL entry points at the launcher — a stable path
+  that survives every self-update — instead of the app-written helper.
+
+Our side (the repo): the launcher, the visible menu entry
+(`t3code.desktop`, field values mirrored from upstream's own desktop
+file, `StartupWMClass=com.t3tools.T3Code`), and the 512px icon
+(byte-identical to the official .deb's largest hicolor icon).
+
+```bash
+cjust t3code          # download-if-missing + launch (same as the menu)
+cjust t3code-install  # just the download/verify, no launch
+cjust t3code-status   # installed vs published (the app updates itself)
+```
+
+First time on a fresh host: `cjust bubblebox-apply` (links the launcher +
+desktop entry + icon) then `cjust t3code-install` — or just launch it
+from the app grid. FUSE2 rides the same host-image setup as PhysCAD.
+To migrate the old manually-downloaded AppImage without re-downloading:
+move it to `~/.local/opt/t3code/T3-Code-x86_64.AppImage` (exact name —
+`cjust t3code-install` then verifies it against the feed and replaces it
+if it isn't the latest), and delete the old copy wherever it lived.
+
 ## Current architecture
 
 ### `host-image/`
@@ -292,10 +351,12 @@ cache), then add the name to `bubblebox/profile.toml`'s `packages` list and run
 `cjust bubblebox-upgrade`. To try a Containerfile before the PR, `cjust
 bubblebox-build <name>` builds it locally.
 
-(AI coding agents are not bubblebox tools -- opencode was retired
-2026-09-02, and the hermes desktop + dsh CLI were removed from this host
-2026-10-16 (unused here). Agent work happens on bee via the dsh web UI at
-`https://dsh.internal.crussell.io`.)
+(AI coding agents are not bubblebox tools -- the agent control surface on
+this host is the T3 Code desktop app (the declarative AppImage flow above;
+agents themselves execute on the linked hosts -- bee over SSH -- not
+locally), and the dsh web UI on bee remains the browser surface. opencode
+was retired 2026-09-02; the hermes desktop + dsh CLI were removed from
+this host 2026-10-16.)
 ### Host-resident dotfiles (`bubblebox/files/` + `[[files]]`)
 
 Host-native user dotfiles -- the small exception to "everything lives in a
@@ -402,6 +463,8 @@ Examples:
   the small set of host-resident tools (just, fzf, nodejs/npm for the
   npm-managed dev CLIs).
 - Dev tools live in bubblebox sandboxes, not on the host image.
-- AI coding agents don't run on this host. (opencode was retired 2026-09-02;
-  the hermes desktop and dsh CLI were removed 2026-10-16 -- agent work happens
-  on bee via the dsh web UI.)
+- The T3 Code desktop app runs here as the agent control surface (see the
+  T3 Code section above); agent processes themselves run on the linked
+  environments (bee over SSH), not locally. (opencode was retired
+  2026-09-02; the hermes desktop and dsh CLI were removed 2026-10-16 --
+  the dsh web UI on bee remains the browser surface.)

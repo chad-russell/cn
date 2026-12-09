@@ -256,6 +256,29 @@ dst = ".local/share/mime/packages/physcad.xml"
 [[files]]
 dst = ".local/share/icons/hicolor/512x512/mimetypes/application-x-physcad.png"
 
+# T3 Code launcher / first-run installer — same model as physcad above.
+# The AppImage itself is NOT a dotfile: it lives version-free-named at
+# ~/.local/opt/t3code/T3-Code-x86_64.AppImage and updates itself
+# (electron-updater against the GitHub releases feed baked into the
+# AppImage — the same latest-linux.yml this script bootstraps from).
+# The script resolves the newest AppImage in that dir at launch (menu
+# entry and keybinds never need rewriting), exports
+# T3CODE_DESKTOP_LAUNCHER_PATH so the app's own hidden t3code:// URL
+# handler entry points at the launcher, and re-downloads (sha512-verified
+# against the feed) when the payload is missing.
+[[files]]
+dst = ".local/bin/t3code"
+
+[[files]]
+dst = ".local/share/applications/t3code.desktop"
+
+# T3 Code icon (512px hicolor), byte-identical to the official .deb's
+# usr/share/icons/hicolor/512x512/apps/t3code.png — the largest size
+# upstream ships, the brand mark, stable across versions; re-extract
+# only if T3 Code ever changes it.
+[[files]]
+dst = ".local/share/icons/hicolor/512x512/apps/t3code.png"
+
 # think host-image consumer: daily `bootc upgrade` stage + ntfy lag alert
 # (the sudoers grant it relies on is baked into the image -- Containerfile
 # step 3.8). Full story in the script header.

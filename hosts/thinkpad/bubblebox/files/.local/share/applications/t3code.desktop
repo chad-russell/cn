@@ -1,0 +1,22 @@
+[Desktop Entry]
+Type=Application
+Name=T3 Code (Beta)
+Comment=T3 Code is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.
+# Same model as physcad.desktop: the launcher (a bubblebox [[files]]
+# symlink at ~/.local/bin/t3code) resolves the AppImage in
+# ~/.local/opt/t3code/ — downloading + feed-verifying on first run — so
+# this Exec stays stable across the app's own electron-updater
+# self-updates (which land on the same version-free file name).
+# Field values mirror upstream's own t3code.desktop from the official
+# .deb/AppImage, "(Beta)" name included — re-sync if upstream rebrands.
+# The app ALSO writes its own HIDDEN t3code:// URL-handler entry at
+# ~/.local/share/applications/com.t3tools.T3Code.desktop (different file
+# name, NoDisplay, no StartupWMClass): this visible entry owns the
+# window identity, theirs handles links — and points at our launcher
+# (T3CODE_DESKTOP_LAUNCHER_PATH) rather than the AppImage.
+Exec=/var/home/crussell/.local/bin/t3code %U
+Icon=t3code
+Terminal=false
+StartupWMClass=com.t3tools.T3Code
+Categories=Development;
+MimeType=x-scheme-handler/t3code;x-scheme-handler/t3code-dev;
