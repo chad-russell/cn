@@ -41,6 +41,9 @@ let
     sock.close()
   '';
   shot = "${pkgs.python3}/bin/python ${screendump}";
+  # The number of `check` calls in assert-booted.sh, counted at build time.
+  expectedChecks = lib.count (l: lib.hasPrefix "check " l)
+    (lib.splitString "\n" (builtins.readFile ./assert-booted.sh));
 in ''
   set -euo pipefail
 
@@ -162,8 +165,19 @@ in ''
   } | tee "$WD/assert.log" || status=1
   echo
   echo "==> screenshots: $WD/01-bootloader.png (boot loader), $WD/03-gdm.png (display manager)"
+  # Every check must actually have run. A script that stops early once
+  # exited 0 and looked like a pass.
+  ran=$(grep -c "^  ok " "$WD/assert.log" || true)
+  if [ "$status" != 0 ] || [ "$ran" != ${toString expectedChecks} ]; then
+    [ "$ran" != ${toString expectedChecks} ] && echo "FAIL: ${
+      toString expectedChecks
+    } checks exist, $ran passed — the rest did not run or failed" >&2
+    exit 1
+  fi
   if [ "$status" = 0 ]; then
-    echo "PASS: install, boot and first-boot checks are all green"
+    echo "PASS: install, boot and first-boot checks are all green (${
+      toString expectedChecks
+    } checks)"
   else
     echo "FAIL: a first-boot assertion did not hold (see above)" >&2
     exit 1

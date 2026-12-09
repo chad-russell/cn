@@ -7,8 +7,12 @@
 set -u
 
 status=0
+total=0
 check() { # check <description> <shell test>
-  if eval "$2" > /dev/null 2>&1; then
+  total=$((total + 1))
+  # A subshell on purpose: an `exit` inside a test must not end the whole
+  # script. That once stopped the run after 16 of 19 checks — with status 0.
+  if (eval "$2") > /dev/null 2>&1; then
     echo "  ok    $1"
   else
     echo "  FAIL  $1" >&2
@@ -32,9 +36,17 @@ check "agenix decrypted the S3 credentials at boot" 'grep -q "^restic-s3-credent
 check "zram swap is in use" 'swapon --show=NAME --noheadings | grep -q zram0'
 check "sudo needs a password" '! sudo -n true'
 check "linger is on for crussell" 'test "$(loginctl show-user crussell -p Linger --value)" = yes'
-check "niri, xwayland-satellite, flatpak, bwrap, composefs, distrobox on PATH" \
-  'command -v niri xwayland-satellite flatpak bwrap composefs-info distrobox > /dev/null'
-check "the niri session is registered" 'test -e /run/current-system/sw/share/wayland-sessions/niri.desktop'
+check "gnome-shell, flatpak, bwrap, composefs, distrobox on PATH" \
+  'command -v gnome-shell flatpak bwrap composefs-info distrobox > /dev/null'
+# Where GDM looks for sessions: the session packages' share dirs, plus the
+# system profile.
+check "the GNOME session is registered with the display manager" \
+  'f=1; for d in $(printf "%s\n" $(echo "$XDG_DATA_DIRS" | tr ":" " ") /run/current-system/sw/share | sort -u); do [ -e "$d/wayland-sessions/gnome.desktop" ] && f=0; done; [ "$f" = 0 ]'
+check "GNOME is the only session" \
+  'n=0; for d in $(printf "%s\n" $(echo "$XDG_DATA_DIRS" | tr ":" " ") /run/current-system/sw/share | sort -u); do [ -d "$d/wayland-sessions" ] && n=$((n + $(ls "$d/wayland-sessions" | grep -c "\.desktop$"))); done; [ "$n" = 1 ]'
 check "firewall is active" 'test "$(systemctl is-active firewall.service)" = active'
 
+# The runner compares this with the number of `check` calls in this file: a
+# run that stops early must never look like a pass.
+echo "ran $total checks"
 exit $status

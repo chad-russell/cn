@@ -81,9 +81,27 @@ mnt "$TOP" -o subvol=/ "$P3"
 avail=$(df -BG --output=avail "$TOP" | tail -1 | tr -dc 0-9)
 [ "$avail" -ge 30 ] || die "only ${avail}G free on $P3; the first boot needs ~11G of store — make room first"
 [ -d "$TOP/home" ] || die "no \`home\` subvolume at the top of $P3 — not the layout ../disk-config.nix describes"
+# A run that did not finish leaves the nixos-* subvolumes behind. They are
+# this script's alone, so remove them and start over — unless NixOS was
+# actually installed, which is not something to undo by accident.
+PARTIAL=0
 for s in nixos-root nixos-nix nixos-var; do
-  [ -e "$TOP/$s" ] && die "subvolume $s already exists (a previous run got that far) — remove the nixos-* subvolumes by hand to redo"
+  [ -e "$TOP/$s" ] && PARTIAL=1
 done
+if [ "$PARTIAL" = 1 ]; then
+  if [ -d "$TOP/nixos-root" ]; then
+    PROBE=$(mktemp -d)
+    mount -o subvol=nixos-root,ro "$P3" "$PROBE"
+    INSTALLED=0
+    [ -f "$PROBE/etc/NIXOS" ] && INSTALLED=1
+    umnt "$PROBE"
+    [ "$INSTALLED" = 0 ] || die "NixOS is already installed on this disk — to redo it, remove the nixos-* subvolumes by hand"
+  fi
+  step "Removing what an interrupted earlier run left behind"
+  for s in nixos-var nixos-nix nixos-root; do
+    [ -e "$TOP/$s" ] && btrfs subvolume delete "$TOP/$s"
+  done
+fi
 
 # ── 2. Snapshot home ───────────────────────────────────────────────
 # Copy-on-write, so instant and free. It is not mounted by NixOS and
@@ -91,13 +109,22 @@ done
 # once the new system is trusted:
 #   btrfs subvolume delete /path/to/data-top/home-pre-nixos
 step "Snapshotting home -> home-pre-nixos (copy-on-write, instant)"
-btrfs subvolume snapshot "$TOP/home" "$TOP/home-pre-nixos"
+if [ -d "$TOP/home-pre-nixos" ]; then
+  echo "  the snapshot from the earlier run is still there; keeping it"
+else
+  btrfs subvolume snapshot "$TOP/home" "$TOP/home-pre-nixos"
+fi
 
 # ── 3. Create the NixOS subvolumes ─────────────────────────────────
 step "Creating subvolumes nixos-root, nixos-nix, nixos-var"
 for s in nixos-root nixos-nix nixos-var; do
   btrfs subvolume create "$TOP/$s"
 done
+# Rehearsal hook only (hosts/think/rehearse): stop here so a second run
+# has to prove that an interrupted install can simply be run again.
+if [ "${THINK_ABORT_AFTER:-}" = subvolumes ]; then
+  die "aborting as asked (THINK_ABORT_AFTER=subvolumes)"
+fi
 umnt "$TOP"
 MOUNTED=()
 
@@ -121,24 +148,27 @@ mnt "$OLD" -o subvol=root,ro "$P3"
 OLDVAR=$(mktemp -d)
 mnt "$OLDVAR" -o subvol=var,ro "$P3"
 
-# ostree names deployments <checksum>.<serial>; .0 is the newest. Its
-# /etc is the live one. Older deployments are merged in afterwards
-# without overwriting, so a profile edited while rolled back survives.
-# Newest first: sort on the serial, i.e. what follows the LAST dot (a
-# `sort -t. -k2` silently sorts on something else as soon as the path
-# contains a dot of its own).
+# Bluefin keeps several ostree deployments, each with its own /etc, and
+# their names do not order them: on the real disk three share the serial
+# ".0" (the serial only separates deployments with the same boot
+# checksum). The deployment booted most recently holds the live /etc,
+# and a profile edited later carries a newer mtime there. ostree copies
+# /etc with mtimes preserved, so: take every file from every deployment
+# and let the newest modification time win per file.
 mapfile -t DEPLOYMENTS < <(
-  find "$OLD/ostree/deploy/fedora/deploy" -maxdepth 1 -mindepth 1 -type d -name '*.[0-9]*' 2> /dev/null \
-    | awk -F. '{print $NF "\t" $0}' | sort -n | cut -f2-
+  find "$OLD/ostree/deploy/fedora/deploy" -maxdepth 1 -mindepth 1 -type d -name '*.[0-9]*' 2> /dev/null | sort
 )
 [ "${#DEPLOYMENTS[@]}" -gt 0 ] || die "no ostree deployments under $OLD — not the expected disk"
 
 carried=0
-carry() { # carry <file> <destination dir> — first writer wins
+carry() { # carry <file> <destination dir> — newest modification time wins
   local dest
   dest=$2/$(basename "$1")
-  [ -e "$dest" ] && return 0
-  cp -a "$1" "$dest"
+  if [ -e "$dest" ]; then
+    [ "$(stat -c %Y "$1")" -gt "$(stat -c %Y "$dest")" ] || return 0
+    rm -f "$dest"
+  fi
+  cp -a "$1" "$dest" # -a keeps the mtime, so later comparisons stay honest
   carried=$((carried + 1))
 }
 for d in "${DEPLOYMENTS[@]}"; do
@@ -167,6 +197,11 @@ echo "  carried $carried file(s)"
 # Nebula certs: the old rootful quadlet kept them in a podman volume,
 # seeded from nebula/pki by `cjust nebula`.
 NEB="$OLDVAR/lib/containers/storage/volumes/nebula-config/_data"
+if [ ! -f "$NEB/ca.crt" ]; then
+  # Not where a default rootful podman keeps named volumes. Look anywhere
+  # on the old /var before refusing.
+  NEB=$(find "$OLDVAR" -type f -name host.key -path "*/nebula-config/_data" -printf "%h\n" 2> /dev/null | head -n1)
+fi
 mkdir -p "$MNT/etc/nebula"
 for f in ca.crt host.crt host.key; do
   [ -f "$NEB/$f" ] || die "Nebula cert $NEB/$f not found — on Bluefin run \`cjust nebula\` to re-seed the volume, then retry"

@@ -24,7 +24,7 @@ boundary, enforced by `serverHome = false` in `flake.nix`:
 | kernel, boot, firmware, kernel params | tools + devshells (`packages`) |
 | networking, firewall, Nebula, Tailscale | dotfiles (`[[files]]`), dconf defaults layer |
 | restic backup | user units (`[[units]]`) |
-| GDM, niri, GNOME, portals, audio | the Flatpak app set (`[flatpak]`) |
+| GDM, GNOME, portals, audio | the Flatpak app set (`[flatpak]`) |
 | podman, flatpak daemon, bubblebox runtime deps | the bubblebox engine (pinned release in `~/.local/bin`) |
 
 One owner per file. That is also why this host gets no home-manager user:
@@ -37,8 +37,9 @@ already manages.
 |---|---|
 | step 1: distrobox, zsh, just, fzf, nodejs/npm | `configuration.nix` |
 | step 1.5: FUSE 2 for type-2 AppImages | `programs.appimage` (FHS view instead) + nix-ld |
-| step 2: niri, xwayland-satellite, bibata cursors, adw-gtk3, Wayland utilities (grim, slurp, wl-clipboard, wf-recorder, …) | `desktop.nix` |
-| step 2: portals (gnome + gtk), geoclue, upower, power profiles | niri + GNOME modules |
+| step 2: bibata cursors, adw-gtk3, Wayland utilities (grim, slurp, wl-clipboard, wf-recorder, …) | `desktop.nix` |
+| step 2: niri, xwayland-satellite, the niri shell | not ported — GNOME is the only session |
+| step 2: portals, geoclue, upower, power profiles | the GNOME module |
 | step 3.1: zsh as login shell | `configuration.nix` |
 | step 3.5: `usbcore.autosuspend=-1` karg | `boot.kernelParams` |
 | step 3.7: Nebula overlay names in `/etc/hosts` | `modules/nebula-hosts.nix` |
@@ -53,10 +54,11 @@ codegen glue — all bootc-era.
 
 ## Not ported yet
 
-- **Desktop shell.** Ambxst + axctl (pinned release binaries) and ShojiWM
-  (source build at a pinned commit, Containerfile steps 2.5 / 2.8) need
-  derivations. Until then: GNOME is the fallback session and `niri` is
-  stock. Follow-up PRs.
+- **Nothing of the old compositor stack.** GNOME is the only session
+  (decided 2026-12-09). niri, Ambxst and ShojiWM were not ported. Their
+  user-layer pieces (`~/.config/niri`, the `ambxst` unit, …) are still
+  declared in `../thinkpad/bubblebox/`; they are inert under GNOME and
+  can be dropped from the profile after the switch.
 - **bees as remote builder / substituter** for the laptop.
 - **NixOS↔bubblebox integration** (module, Nix-built packages). Deliberately
   deferred until the switch has been daily-driven.
@@ -110,15 +112,17 @@ that will not boot away from home is a brick until you get there.
    and let it finish. Then `sudo systemctl start restic-check.service`
    once: the weekly check had been failing on an ordering cycle (#177),
    so the repo has not been verified in months.
-2. A NixOS live USB: write the 26.05 installer ISO (MediaWriter is
-   installed). It needs internet — Wi-Fi, or a phone over USB.
+2. A NixOS live USB: write the installer ISO (MediaWriter is
+   installed). 26.05 is what the config targets; a newer one works too —
+   the ISO only supplies `nixos-install`, the system comes from the
+   flake. It needs internet — Wi-Fi, or a phone over USB.
 
 **On the day** (as root on the live USB):
 
 ```bash
 # The repo. Its key is on the disk being installed, in home:
 mkdir /tmp/h && mount -o subvol=home,ro /dev/nvme0n1p3 /tmp/h
-GIT_SSH_COMMAND='ssh -i /tmp/h/crussell/.ssh/id_ed25519 -o IdentitiesOnly=yes' \
+GIT_SSH_COMMAND='ssh -i /tmp/h/crussell/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new' \
   git clone git+ssh://git@git.crussell.io:2222/chad/cn.git /tmp/cn
 umount /tmp/h
 
@@ -146,6 +150,14 @@ and app secrets) unlocks with it at login.
 - Refuses to continue without the agenix identity in `home`: a secret
   that cannot be decrypted stops the first boot.
 - Runs `nixos-install`, then checks that a boot entry was written.
+
+If it is interrupted, or refuses, run it again: it removes its own
+partial work first. (It will not touch an install that completed.)
+
+Bluefin keeps several ostree deployments, each with its own `/etc`. The
+script takes the copy of each file with the newest modification time,
+which is the one from the deployment you actually booted last; their
+names do not order them.
 
 **First boot.** systemd-boot is now first in the firmware boot order.
 Fedora's loader is untouched, so Bluefin stays in the firmware boot menu
@@ -197,32 +209,32 @@ shellcheck at warning level); it does not run them.
 
 ## Cutover checklist (user layer, `../thinkpad/bubblebox/`)
 
-To do on the new OS, once it boots and reaches the overlay:
+Most of the user layer needs nothing: `home` carries the bubblebox
+wrappers, the dotfile symlinks and the Flatpaks over as they are. What
+remains, in order:
 
-- `cjust setup` (installs the pinned engine under nix-ld, applies the
-  committed lock: tools, dotfiles, units, Flatpaks).
-- Retire the bootc-era units: `thinkpad-image-update.*` and
-  `thinkpad-image-health.service` (they probe `bootc` and the image
-  version stamp).
-- `dconf-bubblebox-compile.service` calls `/usr/bin/mkdir` and
-  `/usr/bin/sh`, which NixOS does not have — use `mkdir` / `/bin/sh`.
-- `environment.d/10-bubblebox.conf` sets a literal Fedora `PATH`. NixOS
-  needs `/run/current-system/sw/bin` in it too, or nothing launched by
-  the session finds `flatpak`, `xwayland-satellite`, `dconf`, …
-- `ambxst.service` execs `/usr/bin/ambxst` — repoint once packaged.
-- `Exec=/usr/bin/flatpak run …` in the Zen autostart entry and the
-  `zen-browser` wrapper: NixOS has no `/usr/bin/flatpak`. Bare `flatpak
-  run` works on both OSes.
-- Flatpaks installed outside the declared `[flatpak]` list today (the
-  `ai.storyteller.*` bundles, `io.tangencylabs.solidcraft`) are not
-  reinstalled by `bubblebox apply` — declare or drop them.
+- **Before the switch**, two PRs make the carried-over layer behave on
+  NixOS and make it complete: #180 (a `PATH` that includes NixOS's
+  programs, no `/usr/bin/…` paths, the bootc-era scripts stay quiet) and
+  #179 (Steam, Gradia and Popcorn move into the per-user Flatpak
+  installation, i.e. into `home`). After merging: `git pull` and
+  `cjust bubblebox-apply`, then `cjust flatpak-migrate-to-user`.
+- **On first NixOS login:** the same password as on Fedora, so the
+  carried-over GNOME keyring unlocks. Then open a terminal and check a
+  carried tool (`rg --version`) and `flatpak list`.
+- **When you trust it:** drop the niri/Ambxst/ShojiWM pieces from the
+  profile (`ambxst` unit, `~/.config/niri`, `~/.config/shojiwm`, the
+  `wl-party` and `vicinae` bits if unused), and the hand-installed
+  `ambxst`, `axctl`, `matugen` in `~/.local/bin`.
+- `ai.storyteller.artcraft-launcher` was a system Flatpak from a bundle,
+  so it is not carried; reinstall it from its bundle if it is wanted.
 
 ## Files
 
 ```
 think/
 ├── configuration.nix    # core: boot, hardware, network, user, ssh, packages
-├── desktop.nix          # GDM, niri + GNOME, portals, audio, utilities, flatpak
+├── desktop.nix          # GDM + GNOME (the only session), portals, audio, utilities, flatpak
 ├── backup.nix           # restic → S3 (native port of the quadlet flow)
 ├── disk-config.nix      # the existing disk + the three nixos-* subvolumes
 ├── install.sh           # the switch: installs beside Bluefin, formats nothing

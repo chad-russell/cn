@@ -53,19 +53,30 @@ umount "$T/boot" "$T/esp"
 mount "${P}3" "$T"
 btrfs subvolume create "$T/root" "$T/var" "$T/home" > /dev/null
 
-# Two ostree deployments with different /etc contents. install.sh must
-# take the newest (.0) first and still merge the other one in.
-NEW="$T/root/ostree/deploy/fedora/deploy/deadbeef.0"
-OLD="$T/root/ostree/deploy/fedora/deploy/cafef00d.1"
-for d in "$NEW" "$OLD"; do
+# Three ostree deployments, as the real disk has them. The serial only
+# separates deployments that share a boot checksum, so all three are
+# ".0" and the names order nothing. Whichever was booted most recently
+# holds the live /etc, where an edited profile has the newest mtime. The
+# live one here sorts LAST by name, on purpose: install.sh has to go by
+# modification time, not by directory order.
+OLDEST="$T/root/ostree/deploy/fedora/deploy/00000000aaaa.0"
+MIDDLE="$T/root/ostree/deploy/fedora/deploy/11111111bbbb.0"
+LIVE="$T/root/ostree/deploy/fedora/deploy/ffffffffffff.0"
+for d in "$OLDEST" "$MIDDLE" "$LIVE"; do
   mkdir -p "$d/etc/NetworkManager/system-connections" "$d/etc/ssh"
+  printf 'ssh-ed25519 AAAAREHEARSALHOSTKEY rehearsal stand-in\n' > "$d/etc/ssh/ssh_host_ed25519_key.pub"
+  printf 'REHEARSAL-HOST-KEY-NOT-REAL\n' > "$d/etc/ssh/ssh_host_ed25519_key"
+  printf '[connection]\nid=home\npsk=%s\n' "$(basename "$d" | cut -c1-12)" \
+    > "$d/etc/NetworkManager/system-connections/home.nmconnection"
 done
-printf '[connection]\nid=home\npsk=from-the-newest-deployment\n' > "$NEW/etc/NetworkManager/system-connections/home.nmconnection"
-printf '[connection]\nid=edited-while-rolled-back\n' > "$OLD/etc/NetworkManager/system-connections/guest.nmconnection"
-printf 'edited-while-rolled-back TOO — must NOT overwrite\n' > "$OLD/etc/NetworkManager/system-connections/home.nmconnection"
-printf 'ssh-ed25519 AAAAREHEARSALHOSTKEY rehearsal stand-in\n' > "$NEW/etc/ssh/ssh_host_ed25519_key.pub"
-printf 'REHEARSAL-HOST-KEY-NOT-REAL\n' > "$NEW/etc/ssh/ssh_host_ed25519_key"
-chmod 600 "$NEW/etc/ssh/ssh_host_ed25519_key" "$NEW"/etc/NetworkManager/system-connections/* "$OLD"/etc/NetworkManager/system-connections/*
+printf '[connection]\nid=guest\n' > "$OLDEST/etc/NetworkManager/system-connections/guest.nmconnection"
+chmod 600 "$OLDEST"/etc/ssh/ssh_host_ed25519_key "$MIDDLE"/etc/ssh/ssh_host_ed25519_key \
+  "$LIVE"/etc/ssh/ssh_host_ed25519_key "$OLDEST"/etc/NetworkManager/system-connections/* \
+  "$MIDDLE"/etc/NetworkManager/system-connections/* "$LIVE"/etc/NetworkManager/system-connections/*
+# mtimes: the live deployment's copies were edited last; ostree preserves
+# them when it copies /etc forward.
+touch -d '200 days ago' "$OLDEST"/etc/NetworkManager/system-connections/*
+touch -d '100 days ago' "$MIDDLE"/etc/NetworkManager/system-connections/*
 # Nebula certs where the old rootful quadlet's podman volume kept them,
 # and Bluetooth pairings.
 NEB="$T/var/lib/containers/storage/volumes/nebula-config/_data"

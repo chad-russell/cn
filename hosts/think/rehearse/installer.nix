@@ -97,8 +97,17 @@ in {
       if [ ! -e "$disk" ]; then
         echo FAIL > /rehearsal/result
         echo "REHEARSAL FAILED: fake disk not found at $disk"
-      elif "${bash}" "${fakeLaptop}" "$disk" "${rehearsal.identity}" /rehearsal \
-        && "${bash}" "${install}" \
+      elif ! "${bash}" "${fakeLaptop}" "$disk" "${rehearsal.identity}" /rehearsal; then
+        echo FAIL > /rehearsal/result
+        echo "REHEARSAL FAILED: could not build the fake disk"
+      # First run, deliberately interrupted after it has done real work —
+      # what a power cut or a refused precondition leaves behind. It must
+      # stop …
+      elif THINK_ABORT_AFTER=subvolumes "${bash}" "${install}" > /rehearsal/interrupted.log 2>&1; then
+        echo FAIL > /rehearsal/result
+        echo "REHEARSAL FAILED: the deliberately interrupted install did not stop"
+      # … and running it again must recover without anyone cleaning up.
+      elif "${bash}" "${install}" \
         && "${bash}" "${verifyTarget}" "$disk" /rehearsal > /rehearsal/verify.log 2>&1; then
         echo PASS > /rehearsal/result
       else

@@ -22,7 +22,7 @@ for u in $failed; do
   systemctl status "$u" --no-pager -n 12 2> /dev/null | sed 's/^/    /' | cut -c1-170
 done
 say "display manager" "$(systemctl is-active display-manager.service) ($(systemctl show -p Id --value display-manager.service))"
-say "wayland session(s)" "$(ls /run/current-system/sw/share/wayland-sessions/ 2> /dev/null | tr '\n' ' ')"
+say "desktop session(s) GDM offers" "$(for d in $(echo "$XDG_DATA_DIRS" | tr ':' ' ') /run/current-system/sw/share; do ls "$d/wayland-sessions" 2> /dev/null; done | sort -u | tr '\n' ' ')"
 say "agenix at boot" "$(cat /run/rehearsal-restic-password /run/rehearsal-restic-s3-credentials 2> /dev/null | tr '\n' ';')"
 say "swap" "$(zramctl --output NAME,DISKSIZE,ALGORITHM --noheadings 2> /dev/null | head -1 | tr -s ' ') in use: $(swapon --show=NAME,SIZE --noheadings 2> /dev/null | tr -s ' ' | tr '\n' ' ')"
 say "linger" "$(loginctl show-user crussell -p Linger --value 2> /dev/null)"

@@ -35,14 +35,20 @@ mnt "$T/var" -o subvol=nixos-var "${P}3"
 mnt "$T/boot/efi" /dev/disk/by-uuid/6B85-692E
 
 [ -f "$T/etc/NIXOS" ] && ok "/etc/NIXOS" || fail "/etc/NIXOS missing"
+if [ -f "$OUT/interrupted.log" ] && grep -q "THINK_ABORT_AFTER" "$OUT/interrupted.log"; then
+  ok "an interrupted install was recovered from by simply running it again"
+else
+  fail "the interrupted first run did not happen — the re-run path was not exercised"
+fi
 [ -e "$T/nix/var/nix/profiles/system" ] && ok "system profile registered" || fail "no system profile"
 
 # ── carried-over state ──
 nm="$T/etc/NetworkManager/system-connections"
-want=$(printf '[connection]\nid=home\npsk=from-the-newest-deployment')
+want=$(printf '[connection]\nid=home\npsk=ffffffffffff')
 [ "$(cat "$nm/home.nmconnection" 2> /dev/null)" = "$want" ] \
-  && ok "Wi-Fi profile from the newest deployment (.0) won" || fail "home.nmconnection has the wrong content"
-[ -e "$nm/guest.nmconnection" ] && ok "profile that only exists in the older deployment was merged in" || fail "guest.nmconnection not carried"
+  && ok "Wi-Fi profile: the copy with the newest mtime won (its deployment sorts last by name)" \
+  || fail "home.nmconnection has the wrong content: $(head -c 80 "$nm/home.nmconnection" 2> /dev/null)"
+[ -e "$nm/guest.nmconnection" ] && ok "profile that only exists in an older deployment was merged in" || fail "guest.nmconnection not carried"
 [ "$(stat -c %a "$nm/home.nmconnection")" = 600 ] && ok "Wi-Fi profile still 0600" || fail "Wi-Fi profile mode changed"
 ssh="$T/etc/ssh"
 grep -q REHEARSALHOSTKEY "$ssh/ssh_host_ed25519_key.pub" 2> /dev/null && ok "SSH host key carried over" || fail "ssh host key not carried"
