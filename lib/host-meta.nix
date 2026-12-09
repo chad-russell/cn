@@ -44,6 +44,8 @@
   # ── Overlay-only hosts (resolved via /etc/hosts, not deployed) ─────
   nebula-lh = { nebula = "10.10.0.1"; }; # local lighthouse on bee
   phone = { nebula = "10.10.0.11"; };
+  # think is becoming a NixOS host (hosts/think/), but stays overlay-only
+  # here until the switch: adding `deployUser` makes it a deploy target.
   think = { nebula = "10.10.0.10"; };
   homeassistant = { nebula = "10.10.0.51"; };
 }

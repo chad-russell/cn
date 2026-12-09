@@ -189,6 +189,15 @@
         # not our nixpkgs' forgejo-lts default.
         extraSpecialArgs = { inherit forgejo-pkgs; };
       };
+      # The laptop. BUILD-ONLY until the switch: no `deployUser` in
+      # lib/host-meta.nix, so the deploy/install apps refuse it and
+      # deploy.yml never targets it — `nix flake check` is the only thing
+      # that touches it. hosts/think/README.md has the plan.
+      nixosConfigurations.think = mkHost {
+        hostname = "think";
+        # bubblebox owns ~/.config (see hosts/think/configuration.nix).
+        serverHome = false;
+      };
 
       # ── Packages ─────────────────────────────────────────────────
       packages.x86_64-linux.dsh = dshPkg;
