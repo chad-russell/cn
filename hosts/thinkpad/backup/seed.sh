@@ -27,7 +27,7 @@ ERROR: age identity not found at $IDENTITY
 
 The repo secrets (secrets/*.age) are encrypted to the fleet age public key, so
 think needs the matching private key. Copy it from bees (one-time, like the
-nas/gateway step in AGENTS.md):
+nas/gateway step in secrets/README.md):
 
   ssh -o IdentitiesOnly=yes crussell@10.10.0.6 \\
     'cat ~/.config/age/key.txt' | sudo tee "$IDENTITY" >/dev/null

@@ -3,7 +3,7 @@
 # config.yaml + certs, decrypting the private key from the repo's
 # age-encrypted nebula/pki/thinkpad.key.age.
 #
-# Per the repo convention (see AGENTS.md "Nebula VPN"), nebula PKI
+# Per the repo convention (see nebula/README.md "Agent Quick Reference"), nebula PKI
 # *.key.age files are encrypted to the SSH ed25519 key, NOT the age
 # keys.txt (which is for the old home-manager secrets). So the default
 # identity is ~/.ssh/id_ed25519.

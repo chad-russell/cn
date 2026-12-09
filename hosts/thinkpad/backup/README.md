@@ -37,8 +37,8 @@ backup/
 ## One-time prerequisite: the age identity
 
 The repo's `secrets/*.age` are encrypted to the fleet age public key, so think
-needs the matching private key (same one-time copy documented in the repo-wide
-`AGENTS.md` for `nas`/`gateway`):
+needs the matching private key (same one-time copy documented for
+`nas`/`gateway` in `secrets/README.md`):
 
 ```bash
 ssh -o IdentitiesOnly=yes crussell@10.10.0.6 \
