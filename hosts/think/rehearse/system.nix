@@ -1,0 +1,46 @@
+# What the rehearsal changes about the real think config. Applied with
+# extendModules, so hosts/think/*.nix itself is untouched.
+#
+#  - The restic secrets become throwaway ones, encrypted to a throwaway
+#    age key that fake-laptop.sh plants in the fake /home — so agenix is
+#    exercised for real, at install time and on first boot.
+#  - Nebula is off: a rehearsal VM must never come up on the real
+#    overlay with a stand-in certificate.
+{ lib, rehearsal, ... }:
+
+{
+  age.secrets.restic-password.file =
+    lib.mkForce (rehearsal.secret "restic-password");
+  age.secrets.restic-s3-credentials.file =
+    lib.mkForce (rehearsal.secret "restic-s3-credentials");
+
+  services.nebula.networks.homelab.enable = lib.mkForce false;
+
+  # Be bootable and legible in a VM. The laptop's initrd needs nvme; a VM
+  # needs virtio, and without the disk driver stage 1 cannot even start.
+  boot.initrd.availableKernelModules =
+    lib.mkAfter [ "virtio_pci" "virtio_blk" "virtio_net" ];
+  # Kernel and boot messages on the serial console -> phase2-serial.log.
+  boot.kernelParams = lib.mkAfter [ "console=ttyS0,115200" ];
+
+  # Proof that agenix decrypted the restic secrets on this boot. The
+  # secrets themselves are root-only and the rehearsal logs in as
+  # crussell; the content is a throwaway, so copying it out loses nothing.
+  systemd.services.rehearsal-report = {
+    description =
+      "Rehearsal: report whether agenix installed the restic secrets";
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      for s in restic-password restic-s3-credentials; do
+        f="/run/agenix/$s"
+        if [ -s "$f" ]; then
+          echo "$s: $(head -n1 "$f")" > "/run/rehearsal-$s"
+        else
+          echo "$s: MISSING" > "/run/rehearsal-$s"
+        fi
+        chmod 644 "/run/rehearsal-$s"
+      done
+    '';
+  };
+}

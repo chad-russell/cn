@@ -69,7 +69,10 @@ sudo nixos-rebuild switch --flake 'git+ssh://git@git.crussell.io:2222/chad/cn.gi
 
 ## Install
 
-Install/wipe a new host with nixos-anywhere (requires mandatory safety flag):
+Install/wipe a new host with nixos-anywhere (requires mandatory safety flag).
+**Not for `think`**: the app refuses it (no `installUser`), and wiping is the
+wrong move anyway. Its switch is `hosts/think/install.sh`, which installs
+beside Bluefin and formats nothing ([hosts/think/README.md](../hosts/think/README.md)).
 
 ```bash
 # WARNING: destructive. The flag is mandatory to prevent confusing install with deploy.

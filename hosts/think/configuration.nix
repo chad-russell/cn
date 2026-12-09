@@ -37,16 +37,16 @@
   # ── Boot ─────────────────────────────────────────────────────────
   boot.loader.systemd-boot = {
     enable = true;
-    # The ESP is 600M — too small for several generations of kernel +
-    # initrd. The existing 2G ext4 /boot partition carries them instead
-    # (XBOOTLDR), so the ESP only holds the boot loader itself. Six
-    # generations at roughly 200M each leaves headroom on that 2G; older
-    # system generations still exist in the store (nix.gc keeps 15) and
-    # `nixos-rebuild --rollback` re-adds a pruned entry when selected.
-    xbootldrMountPoint = "/boot";
+    # Kernels and initrds live on the ESP itself — no XBOOTLDR. One
+    # generation is ~55M (14M kernel + 41M initrd) against the ~586M
+    # that was free on the 600M ESP, so six fit with room to spare for
+    # Fedora's loader beside them. Bluefin's 2G /boot is never mounted,
+    # let alone written. Older system generations still exist in the
+    # store (nix.gc keeps 15); `nixos-rebuild --rollback` re-adds a
+    # pruned boot entry when selected.
     configurationLimit = 6;
   };
-  # NixOS defaults the ESP to /boot; here that is the XBOOTLDR partition.
+  # NixOS defaults the ESP to /boot; here that is Bluefin's partition.
   boot.loader.efi.efiSysMountPoint = "/boot/efi";
   boot.loader.efi.canTouchEfiVariables = true;
 
@@ -78,9 +78,11 @@
   services.fstrim.enable = true;
 
   # zram only, as on the Silverblue install (8G zram0, no swap file).
+  # memoryMax is BYTES: `8 * 1024` here once asked for an 8 KiB device,
+  # which fails swap setup on every boot (caught by the rehearsal's boot).
   zramSwap = {
     enable = true;
-    memoryMax = 8 * 1024;
+    memoryMax = 8 * 1024 * 1024 * 1024;
   };
 
   # ── Networking ───────────────────────────────────────────────────

@@ -8,15 +8,13 @@
 
 {
   # ── Sessions ─────────────────────────────────────────────────────
+  # GNOME is the only session (decided 2026-12-09): the compositor stack
+  # that was tried on Bluefin — niri + Ambxst, ShojiWM — is not ported.
+  # GDM picks the sole session by itself. GNOME's module also enables
+  # gnome-keyring and unlocks it at login, which is what opens the
+  # carried-over login keyring.
   services.displayManager.gdm.enable = true;
-  # niri is the daily session; GNOME stays as the full fallback desktop
-  # (and supplies the file chooser / settings panels niri apps use).
-  services.displayManager.defaultSession = "niri";
   services.desktopManager.gnome.enable = true;
-
-  # Adds the niri session, its portal config (gnome + gtk) and
-  # gnome-keyring. No XWayland: niri leaves that to xwayland-satellite.
-  programs.niri.enable = true;
 
   # ── Audio ────────────────────────────────────────────────────────
   # GNOME defaults these on; set explicitly so the niri session keeps
@@ -33,10 +31,10 @@
 
   # ── Desktop utilities (image step 2) ─────────────────────────────
   # Screenshots / recording, clipboard, input, brightness, audio and
-  # network applets — the generic Wayland set the image installed.
+  # network applets — the generic Wayland set the image installed. GNOME
+  # has its own for most of these; they are kept because they are small
+  # and scriptable.
   environment.systemPackages = with pkgs; [
-    # niri has no native XWayland (user config spawns it at startup)
-    xwayland-satellite
     # theme + icons (the dconf layer selects Papirus-Dark for GNOME)
     adw-gtk3
     papirus-icon-theme
