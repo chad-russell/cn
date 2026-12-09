@@ -69,7 +69,9 @@ Last validated via SSH: **2026-09-09**.
 │   │   ├── incidents/         # Post-mortem notes
 │   │   ├── scripts/           # Deploy, SSH, supervisor helpers
 │   │   └── README.md
-│   ├── think/                 # `think` laptop as NixOS — skeleton: built by CI, not installed, not a deploy target
+│   ├── think/                 # `think` laptop as NixOS — built by CI, not installed yet, not a deploy target
+│   │   ├── install.sh          # the switch: installs beside Bluefin, formats nothing
+│   │   └── rehearse/           # `nix run .#think-rehearsal`: rehearse the switch in a VM
 │   └── thinkpad/              # `think` laptop: custom Bluefin image (NOT NixOS deploy target)
 │       ├── Justfile            # `cjust` task runner (entry point for all maintenance)
 │       ├── README.md           # Comprehensive thinkpad-specific guide
@@ -160,7 +162,7 @@ Laptop: think / custom Bluefin (Fedora atomic), tooling under `hosts/thinkpad/`.
 | --------------- | ----------------- | ------------------------------------- | ----------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bees`          | `192.168.20.41`   | `10.10.0.6`                           | NixOS 26.05 | `hosts/bees/`                        | Production server: Caddy (**internal `*.internal.crussell.io` only**), ntfy, datenight, linkding, papra, Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, Jellyseerr, Immich, OpenObserve (central logs), Kaneo. |
 | `bee`           | `192.168.20.105`  | `10.10.0.12` + lighthouse `10.10.0.1` | NixOS 26.05 | `hosts/bee/`                         | Dev server: Nebula lighthouse (local LH `10.10.0.1` + Hetzner relay), Hermes Agent gateway (retiring), dsh web UI, filebrowser quadlet, dev quadlets (gpl/polymer/buildspace), restic backup.                                |
-| `think`          | varies            | `10.10.0.10`                          | Bluefin (atomic) | `hosts/thinkpad/`               | Laptop: custom Bluefin image, bubblebox tools, Nebula client (container). Resolves Nebula overlay names via baked `/usr/etc/hosts` (Containerfile step 3.7). Not a NixOS deploy target. A NixOS successor is taking shape in `hosts/think/` (skeleton: build-only until the switch). |
+| `think`          | varies            | `10.10.0.10`                          | Bluefin (atomic) | `hosts/thinkpad/`               | Laptop: custom Bluefin image, bubblebox tools, Nebula client (container). Resolves Nebula overlay names via baked `/usr/etc/hosts` (Containerfile step 3.7). Not a NixOS deploy target. The NixOS successor lives in `hosts/think/`; `hosts/think/install.sh` performs the switch and `nix run .#think-rehearsal` rehearses it. |
 | `nas`           | `192.168.20.31`   | `10.10.0.3`                           | NixOS 26.05 | `hosts/nas/`                         | NFS storage: media, photos, backups. Btrfs RAID1, btrfs-maintenance. Shared RustFS S3 (`10.10.0.3:9000`, logs parquet).                                                                                                                               |
 | `homeassistant` | `192.168.20.51`   | `10.10.0.51`                          | HAOS        | `hosts/homeassistant/` add-on + docs | Home Assistant OS. Nebula via local add-on.                                                                                                                                                        |
 | `gateway`       | `178.156.171.212` | `10.10.0.2`                           | NixOS 26.05 | `hosts/gateway/`                     | Hetzner Cloud VPS: **Caddy public TLS ingress** for `*.crussell.io` (HTTP-01, reverse-proxies to backends over Nebula). Nebula lighthouse/relay.                                                   |
@@ -210,6 +212,11 @@ Available NixOS hosts (deploy targets): `bee`, `bees`, `nas`, `gateway`.
 `think` (`hosts/think/`) also has a `nixosConfigurations` entry, so
 `nix flake check` builds it — but it is build-only: no `deployUser`, so the
 deploy/install apps refuse it and `deploy.yml` never targets it.
+
+Its switch to NixOS is NOT `nix run .#install` (that wipes): it is
+`hosts/think/install.sh`, which installs beside Bluefin and formats
+nothing. Rehearse it with `nix run .#think-rehearsal` (needs KVM; run on
+bee) before changing `hosts/think/` in ways that affect boot or install.
 
 ## Normal path — PR → checks → auto-deploy
 

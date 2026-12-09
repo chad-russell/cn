@@ -206,6 +206,17 @@
       packages.x86_64-linux.thinkpad-nebula-hosts =
         pkgs.writeText "nebula-hosts" thinkpadHostsText;
 
+      # ── think install rehearsal (hosts/think/rehearse/) ───────────
+      # `nix run .#think-rehearsal` installs the think system onto a disk
+      # image with the ThinkPad's partition layout, through
+      # hosts/think/install.sh, then boots it under OVMF and checks it.
+      # Needs KVM to run; `nix flake check` only builds the VM.
+      packages.x86_64-linux.think-rehearsal-vm =
+        (import ./hosts/think/rehearse { inherit lib pkgs nixpkgs self; }).vm;
+      packages.x86_64-linux.think-rehearsal = (import ./hosts/think/rehearse {
+        inherit lib pkgs nixpkgs self;
+      }).runner;
+
       # ── Eval gate (nix flake check) ──────────────────────────────
       # Eval the full system toplevel for each NixOS host. Catches syntax
       # errors, option typos, and type mismatches without deploying.
@@ -237,6 +248,13 @@
               } >&2 || true
               exit 1
             '';
+
+        # Gate for the rehearsal: lints its scripts and evaluates its VM
+        # derivation. (Building the VM would pull an 11G closure onto the
+        # runner; running it needs KVM. `nix run .#think-rehearsal` does.)
+        think-rehearsal = (import ./hosts/think/rehearse {
+          inherit lib pkgs nixpkgs self;
+        }).evalCheck;
       };
 
       # ── Deploy script (nix run .#deploy) ─────────────────────────
