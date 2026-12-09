@@ -8,8 +8,8 @@ ConditionPathIsDirectory=%h/.config/dconf/bubblebox.d
 
 [Service]
 Type=oneshot
-ExecStartPre=/usr/bin/mkdir -p %h/.local/state/dconf
-ExecStart=/usr/bin/sh -c 'dconf compile %h/.local/state/dconf/.bubblebox.new %h/.config/dconf/bubblebox.d && mv -f %h/.local/state/dconf/.bubblebox.new %h/.local/state/dconf/bubblebox'
+ExecStartPre=/bin/sh -c 'mkdir -p %h/.local/state/dconf'
+ExecStart=/bin/sh -c 'dconf compile %h/.local/state/dconf/.bubblebox.new %h/.config/dconf/bubblebox.d && mv -f %h/.local/state/dconf/.bubblebox.new %h/.local/state/dconf/bubblebox'
 
 [Install]
 WantedBy=default.target
