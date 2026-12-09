@@ -39,7 +39,19 @@ _build
 /data/.local/share/bubblebox/storage
 /data/.local/share/bubblebox/content
 /data/.local/share/Trash
-/data/.var
+
+# ── Flatpak app data: INCLUDED (was excluded wholesale until 2026-12-09) ──
+# ~/.var/app is every Flatpak app's state: browser profiles and logins,
+# Bottles prefixes, Zed/Slack/1Password data. None of that can be rebuilt or
+# re-downloaded, so only re-creatable content is skipped:
+#   - each app's cache dir. Flatpak's layout is ~/.var/app/<appid>/{cache,
+#     config,data}; `*` does not cross `/`, so only that direct child
+#     matches (a config/data subdir named `cache` is still backed up).
+#   - Steam game installs. userdata (saves) and compatdata (Proton
+#     prefixes, which can hold in-prefix saves) stay IN the backup.
+/data/.var/app/*/cache
+/data/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common
+
 /data/Downloads
 
 # ── Logs, temps, VM / disk images (basename glob) ──

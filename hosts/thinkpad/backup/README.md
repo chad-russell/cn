@@ -7,9 +7,10 @@ check. Failures notify the `homelab-backups` ntfy topic.
 **S3-only by design.** The laptop roams, and NFS-to-NAS is fragile off the home
 network. S3 works over any internet connection and matches the policy that
 everything important lives offsite. The NAS hosts (bees/bee) keep the local-copy
-tier; think does not. `~/Code`, `~/.config`, `~/.ssh`, the Gloo stack, etc. ship
-to S3; caches, build artifacts, container storage, flatpak app data (`.var`),
-and VM images are excluded via `excludes`.
+tier; think does not. `~/Code`, `~/.config`, `~/.ssh`, Flatpak app data
+(`~/.var/app`: logins, profiles, Bottles prefixes), the Gloo stack, etc. ship
+to S3; caches, build artifacts, container storage, Steam game installs, and
+VM images are excluded via `excludes`.
 
 ## Files
 
