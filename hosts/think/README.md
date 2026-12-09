@@ -101,9 +101,18 @@ byte-identical. Two consequences are pinned in `configuration.nix`:
 with this ThinkPad's partition layout and UUIDs (below), and it refuses
 to run on a disk it does not recognise.
 
-Do it at the machine, from a NixOS live USB with physical access — not
-over SSH. The config has never booted on this hardware, and a laptop
-that will not boot away from home is a brick until you get there.
+Do it at the machine, with physical access — not over SSH. The config
+has never booted on this hardware, and a laptop that will not boot away
+from home is a brick until you get there.
+
+There are two ways to run it. Both leave Bluefin bootable.
+
+- **Without a USB stick.** A RAM-only installer is put on the laptop
+  beforehand and `kexec` reboots into it: no live system, no network on
+  the day, one command to type. The rehearsal mirrors this route step
+  for step.
+- **With a USB stick.** Nothing is staged; the live system downloads
+  the store from cache.nixos.org.
 
 **Before you go** (on Bluefin; needs sudo):
 
@@ -112,34 +121,101 @@ that will not boot away from home is a brick until you get there.
    and let it finish. Then `sudo systemctl start restic-check.service`
    once: the weekly check had been failing on an ordering cycle (#177),
    so the repo has not been verified in months.
-2. A NixOS live USB: write the installer ISO (MediaWriter is
-   installed). 26.05 is what the config targets; a newer one works too —
-   the ISO only supplies `nixos-install`, the system comes from the
-   flake. It needs internet — Wi-Fi, or a phone over USB.
+2. For the USB route: a NixOS live USB. Write the installer ISO
+   (MediaWriter is installed). 26.05 is what the config targets; a newer
+   one works too — the ISO only supplies `nixos-install`, the system
+   comes from the flake. It needs internet — Wi-Fi, or a phone over USB.
+3. For the kexec route: put the installer on the laptop. From bee or
+   bees, where the store is warm, with the laptop awake and on Nebula:
 
-**On the day** (as root on the live USB):
+   ```bash
+   nix run .#think-stage -- crussell@10.10.0.10
+   ```
+
+   It first checks that the laptop can kexec at all. Then it puts two
+   things in `~/.cache/think-switch` there: the installer
+   (`think-kexec`) and the NixOS system to install, as a store cache on
+   the laptop's own disk — which is why the install needs no network.
+   5G in all: a couple of minutes on the home LAN, around 45 minutes
+   over the relay (it measured 1.8 MB/s). Safe to run again; what already
+   arrived is not sent twice.
+
+### Without a USB stick
+
+At the machine, on mains power:
 
 ```bash
-# The repo. Its key is on the disk being installed, in home:
-mkdir /tmp/h && mount -o subvol=home,ro /dev/nvme0n1p3 /tmp/h
-GIT_SSH_COMMAND='ssh -i /tmp/h/crussell/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new' \
-  git clone git+ssh://git@git.crussell.io:2222/chad/cn.git /tmp/cn
-umount /tmp/h
-
-FLAKE=/tmp/cn /tmp/cn/hosts/think/install.sh     # DISK=/dev/nvme0n1 is the default
+sudo ~/.cache/think-switch/bundle/kexec-boot
 ```
 
-It downloads ~11G of store, then asks for two passwords: root (from
-`nixos-install`) and `crussell`.
+One password prompt, sudo's. The laptop shuts down cleanly and boots
+the installer from memory — the screen may stay dark throughout — which
+runs `install.sh`, verifies, and reboots into NixOS. A few minutes.
+Loading the kernel writes nothing to the disk, so a power cut before
+the install starts costs nothing.
 
-**Use the same password for `crussell` as on Fedora.** The carried-over
-GNOME keyring (`~/.local/share/keyrings/login.keyring`: saved browser
-and app secrets) unlocks with it at login.
+Nobody is there to type a password, so the installer sets none. It
+carries `crussell`'s password hash over from Bluefin's `/etc/shadow`
+instead: the same password keeps working, which is what unlocks the
+carried-over GNOME keyring.
+
+If the install fails, the installer says so and stops, and its log is
+in `~/.cache/think-switch/install.log` — read it after booting Bluefin
+(hold the power button). Running `kexec-boot` again picks up from an
+interrupted run: `install.sh` removes its own partial work first.
+
+If the screen stays dark for more than a quarter of an hour, the
+hand-over did not work on this machine: hold the power button. Bluefin
+comes back.
+
+**If the laptop comes back up in Bluefin.** NixOS may still be
+installed. The installer writes the firmware's boot entry from inside
+the kexec'd system. That worked under OVMF (the rehearsal asserts the
+entry), but a laptop's own firmware may refuse EFI variable writes after
+a kexec. The installer checks, and says so before it reboots, with the
+fix: from Bluefin, `rpm-ostree install efibootmgr`, reboot, then
+
+```bash
+sudo efibootmgr -c -d /dev/nvme0n1 -p 1 -L "Linux Boot Manager" -l '\EFI\SYSTEM\SYSTEMD-BOOTX64.EFI'
+```
+
+After a good first boot, `rm -rf ~/.cache/think-switch` frees the
+installer's 0.6G. (The store cache is deleted by the installer itself.)
+
+### With a USB stick
+
+
+**On the day** (as root on the live USB). The repo is on the disk
+already, in `home`, so there is nothing to clone: mount `home`
+read-only and run the script from there.
+
+```bash
+mkdir /tmp/h && mount -o subvol=home,ro /dev/nvme0n1p3 /tmp/h
+bash /tmp/h/crussell/Code/cn/hosts/think/install.sh
+umount /tmp/h
+```
+
+The script installs from that same checkout. It checks that the checkout
+carries the very script you are running, so it cannot silently install
+from something older. To use another checkout or a URL, pass
+`FLAKE=<path>` in front of the command. `DISK=/dev/nvme0n1` is the
+default.
+
+So this route is: write the stick, boot it, paste those three lines,
+and type one password.
+
+It downloads ~11G of store, then asks for root's password (from
+`nixos-install`). `crussell`'s is not asked for: the script keeps the
+one Bluefin has (below). Only if it cannot find that would it ask —
+and then it has to be **the same password as on Fedora**, because the
+carried-over GNOME keyring (`~/.local/share/keyrings/login.keyring`:
+saved browser and app secrets) unlocks with it at login.
 
 **What the script does**, in order:
 
 - Checks that it is the right disk (partition UUIDs), that it is not
-  running from it, that 30G are free, and that it has not run before.
+  running from it, and that 30G are free. If an earlier run did not
+  finish, it removes what that run left (never a completed install).
 - Snapshots `home` → `home-pre-nixos` (copy-on-write, instant).
 - Creates `nixos-root`, `nixos-nix`, `nixos-var` and mounts the target
   exactly as `disk-config.nix` describes.
@@ -149,6 +225,9 @@ and app secrets) unlocks with it at login.
   Nebula certs from the old podman volume.
 - Refuses to continue without the agenix identity in `home`: a secret
   that cannot be decrypted stops the first boot.
+- Keeps `crussell`'s password: the hash from the newest Bluefin
+  `/etc/shadow` goes into the new system as it is (the rehearsal stages
+  a yescrypt hash, Fedora's scheme, and checks it still logs in).
 - Runs `nixos-install`, then checks that a boot entry was written.
 
 If it is interrupted, or refuses, run it again: it removes its own
@@ -184,28 +263,38 @@ Keep `home-pre-nixos` until the new system has been daily-driven.
 nix run .#think-rehearsal [workdir]     # needs KVM (bee has it); a few minutes
 ```
 
-Builds a stand-in for the ThinkPad's disk — same partitions, same
-filesystem UUIDs, Bluefin-shaped contents including two ostree
-deployments whose `/etc` differ — and runs `install.sh` against it in a
-plain installer VM that sees the host's `/nix/store`. It then asserts
-the result offline, boots the disk under OVMF with the EFI variables the
-install registered, logs in over ssh with the fleet key, and saves
-screenshots of the boot loader and the display manager into the work
-directory.
+A VM stands in for the running Bluefin. It builds a stand-in for the
+ThinkPad's disk — same partitions, same filesystem UUIDs,
+Bluefin-shaped contents including three ostree deployments whose `/etc`
+differ, and the store cache staged in `home` — and interrupts one
+install on purpose. Then it runs the bundle's `kexec-boot`: the same
+hand-over the laptop makes. The switch installer (`kexec.nix`) takes
+over in RAM, recovers from the interrupted run, installs from the staged
+cache with no network, and asserts the result offline. The runner then
+boots the disk under OVMF with the EFI variables the install registered,
+logs in over ssh with the fleet key, saves screenshots of the boot
+loader and the display manager into the work directory, and runs the
+first-boot assertions.
 
-The system it installs is the real config with two substitutions
+The system it installs is the real config with three substitutions
 (`rehearse/system.nix`): throwaway restic secrets encrypted to a
-throwaway age key, so agenix is exercised for real; and Nebula off, so a
-VM can never come up on the real overlay.
+throwaway age key, so agenix is exercised for real; Nebula off, so a VM
+can never come up on the real overlay; and `crussell`'s password is a
+known one, hashed with yescrypt as Fedora does — so the booted system
+can be asked whether that password still logs in, and a wrong one does
+not.
 
-What a pass proves: the install script, the disk layout, systemd-boot
-landing on an ESP that already holds Fedora's loader, carried-over
-state, agenix at first boot, and the display manager starting. What it
-cannot prove: anything about the real hardware (kernel, Wi-Fi firmware,
-GPU, audio). That stays first-boot-on-the-laptop territory.
+What a pass proves: the kexec hand-over, an install with no network from
+the staged store, the install script, the disk layout, systemd-boot
+landing on an ESP that already holds Fedora's loader, a firmware boot
+entry written from the kexec'd installer, carried-over state (the
+password included), agenix at first boot, and the display manager
+starting. What it cannot prove: anything about the real hardware
+(kernel, Wi-Fi firmware, GPU, audio) or the laptop's own firmware. That
+stays first-boot-on-the-laptop territory.
 
-`nix flake check` builds the VM and lints the scripts (`bash -n` and
-shellcheck at warning level); it does not run them.
+`nix flake check` evaluates the VM and the bundle and lints the scripts
+(`bash -n` and shellcheck at warning level); it does not run them.
 
 ## Cutover checklist (user layer, `../thinkpad/bubblebox/`)
 
@@ -243,5 +332,8 @@ think/
 ├── backup.nix           # restic → S3 (native port of the quadlet flow)
 ├── disk-config.nix      # the existing disk + the three nixos-* subvolumes
 ├── install.sh           # the switch: installs beside Bluefin, formats nothing
-└── rehearse/            # nix run .#think-rehearsal: install onto a stand-in disk, then boot it
+├── kexec.nix            # the switch installer: a RAM-only NixOS that runs install.sh
+├── kexec-bundle.nix     # it, as kernel + initrd + a static kexec + kexec-boot (no USB needed)
+├── stage.nix            # nix run .#think-stage: put the bundle and the store cache on the laptop
+└── rehearse/            # nix run .#think-rehearsal: Bluefin stand-in → kexec → installer, then boot it
 ```

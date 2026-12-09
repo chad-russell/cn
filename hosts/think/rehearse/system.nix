@@ -6,9 +6,7 @@
 #    exercised for real, at install time and on first boot.
 #  - Nebula is off: a rehearsal VM must never come up on the real
 #    overlay with a stand-in certificate.
-{ lib, rehearsal, ... }:
-
-{
+{ lib, pkgs, rehearsal, ... }: {
   age.secrets.restic-password.file =
     lib.mkForce (rehearsal.secret "restic-password");
   age.secrets.restic-s3-credentials.file =
@@ -41,6 +39,32 @@
         fi
         chmod 644 "/run/rehearsal-$s"
       done
+    '';
+  };
+
+  # Proof that crussell's Bluefin password still works here, on this
+  # first boot: PAM is asked — with the password, then with a wrong one.
+  # Run as root, because /etc/shadow is root-only; only the verdicts are
+  # copied out.
+  systemd.services.rehearsal-password = {
+    description = "Rehearsal: is crussell's carried-over password accepted?";
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig.Type = "oneshot";
+    path = [ pkgs.pamtester ];
+    script = ''
+      {
+        if printf '%s\n' rehearsal | pamtester login crussell authenticate > /dev/null 2>&1; then
+          echo accepted
+        else
+          echo REFUSED
+        fi
+        if printf '%s\n' not-the-password | pamtester login crussell authenticate > /dev/null 2>&1; then
+          echo "WRONG PASSWORD ACCEPTED"
+        else
+          echo "wrong password refused"
+        fi
+      } > /run/rehearsal-password
+      chmod 644 /run/rehearsal-password
     '';
   };
 }

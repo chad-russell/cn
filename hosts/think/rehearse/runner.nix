@@ -1,21 +1,23 @@
-# Phase 2 of the think rehearsal (the script behind
-# `nix run .#think-rehearsal`): boot the disk install.sh produced, under
-# the same firmware and EFI variable store the installer VM registered
-# systemd-boot in, then look at the result.
+# The script behind `nix run .#think-rehearsal` (./default.nix).
 #
-# Phase 1 — the installer VM itself — is the qemu-vm run script; this
-# driver only sets up the work directory and runs it.
+# Phase 1: run the stand-in VM (./bluefin-standin.nix). It builds the fake
+# ThinkPad disk and kexecs into the switch installer, which installs and
+# powers the VM off. The driver only prepares the work directory — with
+# what the laptop has staged beforehand — starts the VM, and reads the
+# installer's verdict off the serial console.
+#
+# Phase 2: boot the disk that produced, under the same firmware and EFI
+# variable store the installer registered systemd-boot in, and check it.
 #
 # THINK_REHEARSAL_REUSE_INSTALL=1 skips phase 1 and boots the disk a
 # previous passing run left in the work directory (for iterating on
 # phase 2 without reinstalling each time).
-{ lib, pkgs, installer, vm }:
+{ lib, pkgs, standin, vm, kexecBundle, installed }:
 
 let
-  efi = installer.config.virtualisation.efi;
-  qemu =
-    "${installer.config.virtualisation.qemu.package}/bin/qemu-system-x86_64";
-  runInstallerVm = "${vm}/bin/run-${installer.config.system.name}-vm";
+  efi = standin.config.virtualisation.efi;
+  qemu = "${standin.config.virtualisation.qemu.package}/bin/qemu-system-x86_64";
+  runVm = "${vm}/bin/run-${standin.config.system.name}-vm";
 
   # Ask QEMU's monitor for a PNG of the virtual screen.
   screendump = pkgs.writeText "screendump.py" ''
@@ -75,33 +77,71 @@ in ''
 
   REUSE=0
   if [ "''${THINK_REHEARSAL_REUSE_INSTALL:-}" = 1 ] && [ -s "$WD/laptop.img" ] \
-    && [ -e "$WD/efi-vars.fd" ] && [ "$(cat "$WD/result" 2> /dev/null)" = PASS ]; then
+    && [ -e "$WD/efi-vars.fd" ] && grep -a -q 'think-switch: PASS' "$WD/phase1.log" 2> /dev/null; then
     REUSE=1
   fi
 
   if [ "$REUSE" = 1 ]; then
     echo "==> phase 1: skipped — reusing the installed disk from a previous PASS in $WD"
   else
-    # ── phase 1: the installer VM ──
-    rm -f "$WD"/result "$WD"/verify.log "$WD"/efi-vars.fd "$WD"/laptop.img "$WD"/phase*.log "$WD"/bluefin-boot.*
+    # ── phase 1: Bluefin stand-in → kexec → switch installer ──
+    rm -f "$WD"/result "$WD"/efi-vars.fd "$WD"/laptop.img "$WD"/phase*.log "$WD"/bluefin-boot.*
     truncate -s 64G "$WD/laptop.img" # sparse: only what gets written is used
-    echo "==> phase 1: installer VM — builds the fake ThinkPad disk, runs install.sh"
+    # What the laptop has staged beforehand (`nix run .#think-stage`): the
+    # bundle — with the serial console added to the kernel command line —
+    # and the NixOS store as a binary cache. The cache goes into the fake
+    # disk's home, so the installer proves it needs no network.
+    chmod -R u+w "$WD/bundle" 2> /dev/null || true
+    rm -rf "$WD/bundle"
+    cp -a ${kexecBundle}/. "$WD/bundle/"
+    chmod -R u+w "$WD/bundle"
+    echo "console=ttyS0 think-switch.poweroff" > "$WD/bundle/cmdline-extra"
+    mkdir -p "$WD/cache"
+    ${lib.getExe pkgs.nix} copy \
+      --to "file://$WD/cache?compression=zstd&compression-level=3" ${installed}
+    echo "==> phase 1: Bluefin stand-in → kexec → switch installer, installing from the staged store"
     echo "    serial console: $WD/phase1.log"
-    timeout 45m ${runInstallerVm} > "$WD/phase1.log" 2>&1 || true
+    # Own process group, so the wait below can end the whole VM, QEMU included.
+    setsid timeout 45m ${runVm} > "$WD/phase1.log" 2>&1 &
+    vm=$!
+    # The installer prints its verdict, then powers the VM off. Either ends
+    # the wait — a power-off that did not work after a kexec must not cost
+    # the run its 45 minutes — as does the installer landing in its
+    # emergency shell, from which it never comes back by itself.
+    verdict=0
+    while kill -0 "$vm" 2> /dev/null; do
+      if grep -a -q -e 'REHEARSAL FAILED' -e 'Reached target Emergency Mode' "$WD/phase1.log" 2> /dev/null; then
+        break
+      fi
+      if [ "$verdict" = 0 ] && grep -a -q 'think-switch: \(PASS\|FAIL\)' "$WD/phase1.log"; then
+        verdict=1
+        for _ in $(seq 1 12); do
+          kill -0 "$vm" 2> /dev/null || break
+          sleep 5
+        done
+        break
+      fi
+      sleep 5
+    done
+    if kill -0 "$vm" 2> /dev/null; then
+      [ "$verdict" = 1 ] && echo "    (the installer did not power the VM off by itself; stopping it)" >&2
+      kill -TERM -- "-$vm" 2> /dev/null || true
+      sleep 3
+      kill -KILL -- "-$vm" 2> /dev/null || true
+    fi
+    wait "$vm" 2> /dev/null || true
 
-    case "$(cat "$WD/result" 2> /dev/null)" in
-      PASS) echo "    install + offline checks: PASS" ;;
-      *)
-        echo "    FAILED — last output:" >&2
-        tail -60 "$WD/phase1.log" >&2
-        if [ -f "$WD/verify.log" ]; then
-          echo "    --- verify-target.sh:" >&2
-          cat "$WD/verify.log" >&2
-        fi
-        exit 1
-        ;;
-    esac
-    sed 's/^/    /' "$WD/verify.log"
+    if [ "$(cat "$WD/result" 2> /dev/null)" = FAIL ] \
+      || ! grep -a -q 'think-switch: PASS' "$WD/phase1.log"; then
+      echo "    FAILED — what said so:" >&2
+      grep -a -B3 -E 'REHEARSAL FAILED|think-switch: |FAIL  ' "$WD/phase1.log" | tail -40 >&2 || true
+      echo "    --- last output:" >&2
+      tail -25 "$WD/phase1.log" >&2
+      exit 1
+    fi
+    echo "    kexec, install and the installer's offline checks: PASS"
+    sed -n '/think-switch: verify-begin/,/think-switch: verify-end/p' "$WD/phase1.log" \
+      | sed '1d;$d;s/^/    /'
   fi
 
   # ── phase 2: boot what was installed ──
@@ -175,9 +215,9 @@ in ''
     exit 1
   fi
   if [ "$status" = 0 ]; then
-    echo "PASS: install, boot and first-boot checks are all green (${
+    echo "PASS: kexec, install, boot and first-boot checks are all green (${
       toString expectedChecks
-    } checks)"
+    } first-boot checks)"
   else
     echo "FAIL: a first-boot assertion did not hold (see above)" >&2
     exit 1

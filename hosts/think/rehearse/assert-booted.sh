@@ -45,6 +45,10 @@ check "the GNOME session is registered with the display manager" \
 check "GNOME is the only session" \
   'n=0; for d in $(printf "%s\n" $(echo "$XDG_DATA_DIRS" | tr ":" " ") /run/current-system/sw/share | sort -u); do [ -d "$d/wayland-sessions" ] && n=$((n + $(ls "$d/wayland-sessions" | grep -c "\.desktop$"))); done; [ "$n" = 1 ]'
 check "firewall is active" 'test "$(systemctl is-active firewall.service)" = active'
+# PAM was asked on this boot, with the password Bluefin had and with a
+# wrong one (rehearsal-password.service).
+check "crussell's Bluefin password still logs in, and a wrong one does not" \
+  'grep -q "^accepted" /run/rehearsal-password && grep -q "^wrong password refused" /run/rehearsal-password'
 
 # The runner compares this with the number of `check` calls in this file: a
 # run that stops early must never look like a pass.

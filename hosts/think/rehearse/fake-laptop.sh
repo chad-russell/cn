@@ -3,12 +3,14 @@
 # filesystem UUIDs as the real nvme0n1, plus a little Bluefin-shaped state
 # for ../install.sh to carry over. Rehearsal only — destroys <disk>.
 #
-#   fake-laptop.sh <whole-disk device> <rehearsal age identity> <manifest dir>
+#   fake-laptop.sh <whole-disk device> <rehearsal age identity> <dir with cache/> <install.sh> <crussell password hash>
 set -euo pipefail
 
 DISK=$(readlink -f "$1")
 IDENTITY=$2
 OUT=$3
+INSTALL_SH=$4
+PASSWORD_HASH=$5
 
 ESP_ID=6B85692E # vfat volume id == UUID 6B85-692E
 BOOT_UUID=9b976162-d4be-4b8b-a71d-6c5b7a6ec943
@@ -46,7 +48,10 @@ mount "${P}2" "$T/boot"
 mkdir -p "$T/boot/ostree/fedora-aaaa/vmlinuz-dir" "$T/boot/loader.0/entries"
 echo "7.3.4 stand-in kernel" > "$T/boot/ostree/fedora-aaaa/vmlinuz-dir/vmlinuz"
 echo "title Fedora Linux 45 stand-in" > "$T/boot/loader.0/entries/ostree-2.conf"
-(cd "$T" && find esp boot -type f -exec sha256sum {} + | sort) > "$OUT/bluefin-boot.before"
+# Kept aside until home exists; copied there at the end, where the
+# installer's verify-target.sh will find it.
+MANIFEST=$(mktemp)
+(cd "$T" && find esp boot -type f -exec sha256sum {} + | sort) > "$MANIFEST"
 umount "$T/boot" "$T/esp"
 
 # Bluefin's btrfs: root (ostree), var, home.
@@ -70,6 +75,15 @@ for d in "$OLDEST" "$MIDDLE" "$LIVE"; do
     > "$d/etc/NetworkManager/system-connections/home.nmconnection"
 done
 printf '[connection]\nid=guest\n' > "$OLDEST/etc/NetworkManager/system-connections/guest.nmconnection"
+# crussell's password hash in each deployment's /etc/shadow, as Bluefin
+# keeps it: the live deployment's is the newest, so that one must win.
+for d in "$OLDEST" "$MIDDLE" "$LIVE"; do
+  printf 'root:*:20000:0:99999:7:::\ncrussell:$6$not-the-one-to-keep:20100:0:99999:7:::\n' > "$d/etc/shadow"
+  chmod 600 "$d/etc/shadow"
+done
+printf 'root:*:20000:0:99999:7:::\ncrussell:%s:20100:0:99999:7:::\n' "$PASSWORD_HASH" > "$LIVE/etc/shadow"
+touch -d '200 days ago' "$OLDEST/etc/shadow"
+touch -d '100 days ago' "$MIDDLE/etc/shadow"
 chmod 600 "$OLDEST"/etc/ssh/ssh_host_ed25519_key "$MIDDLE"/etc/ssh/ssh_host_ed25519_key \
   "$LIVE"/etc/ssh/ssh_host_ed25519_key "$OLDEST"/etc/NetworkManager/system-connections/* \
   "$MIDDLE"/etc/NetworkManager/system-connections/* "$LIVE"/etc/NetworkManager/system-connections/*
@@ -85,7 +99,22 @@ printf 'rehearsal ca\n' > "$NEB/ca.crt"
 printf 'rehearsal cert\n' > "$NEB/host.crt"
 printf 'rehearsal key\n' > "$NEB/host.key"
 printf '[Info]\nName=Rehearsal Mouse\n' > "$T/var/lib/bluetooth/AA:BB:CC:DD:EE:FF/11_22_33_44_55_66/info"
-# Home as the laptop has it: owned by 1000, agenix identity in place.
+# Home as the laptop has it: a cn checkout carrying this very script (the
+# thing install.sh installs from when no FLAKE is given), owned by 1000.
+CN="$T/home/crussell/Code/cn"
+mkdir -p "$CN/hosts/think"
+cp "$INSTALL_SH" "$CN/hosts/think/install.sh"
+git -c safe.directory='*' -c init.defaultBranch=main init -q "$CN"
+git -c safe.directory='*' -C "$CN" add -A
+git -c safe.directory='*' -C "$CN" -c user.name=rehearsal -c user.email=rehearsal@invalid \
+  commit -q -m "cn stand-in"
+# The staged NixOS store (a file:// binary cache), where the laptop has
+# it: in home, which is why the installer needs no network.
+mkdir -p "$T/home/crussell/.cache/think-switch"
+cp -a "$OUT/cache" "$T/home/crussell/.cache/think-switch/cache"
+install -m 644 "$MANIFEST" "$T/home/crussell/.cache/think-switch/bluefin-boot.before"
+rm -f "$MANIFEST"
+# agenix identity in place.
 mkdir -p "$T/home/crussell/.config/age" "$T/home/crussell/Projects/demo"
 install -m 600 "$IDENTITY" "$T/home/crussell/.config/age/key.txt"
 echo "carried over, unchanged" > "$T/home/crussell/Projects/demo/file.txt"

@@ -1,19 +1,29 @@
 #!/usr/bin/env bash
 # Install NixOS on the ThinkPad BESIDE Bluefin.
 #
-# Run as root from a NixOS live USB (../README.md, "The switch").
+# Run as root, from a NixOS live USB or from the switch installer that
+# kexec.nix boots into (../README.md, "The switch").
 # Formats nothing: the disk keeps its three partitions, three btrfs
 # subvolumes are added next to Bluefin's, and the existing `home` becomes
 # /home exactly as it is — nothing is restored. Bluefin's own boot files
 # are not touched, so it stays bootable until its subvolumes are deleted
 # by hand.
 #
-#   FLAKE=<path or URL to the cn repo> hosts/think/install.sh
+#   hosts/think/install.sh
+#
+# The cn repo is already on the disk being installed (~/Code/cn in home),
+# so nothing needs cloning: unless FLAKE is set, the script installs from
+# that checkout, after checking that it carries this very script.
 #
 # Environment:
+#   FLAKE=<path or URL>   the cn repo to install from (default: the one in home)
 #   DISK=/dev/nvme0n1     whole-disk device; MUST carry the expected UUIDs
 #   THINK_SYSTEM=<path>   install a prebuilt system closure instead of
 #                         evaluating the flake (nixos-install --system)
+#   THINK_SUBSTITUTER=<url>
+#                         with THINK_SYSTEM: fetch that closure from this
+#                         Nix store URL instead of the internet. The kexec
+#                         installer points it at a cache staged on the disk.
 #   THINK_NO_PASSWORD=1   non-interactive: no password prompts
 #
 # hosts/think/rehearse/ runs this script against a disk image with the
@@ -31,6 +41,29 @@ DATA_UUID="2e7eccf3-53e5-4e10-9aae-063eece0403c"
 
 die() { echo "install.sh: $*" >&2; exit 1; }
 step() { echo; echo "==> $*"; }
+
+# The repo is on the disk being installed. Its checkout is usable as the
+# flake only if it carries this very script: that is the one thing that
+# proves it is at least as new as the instructions being run. Anything
+# else (a URL, another path) has to be given as FLAKE.
+find_checkout() { # find_checkout <candidate dir>; prints the path
+  local cand=$1
+  if [ -f "$cand/hosts/think/install.sh" ] \
+    && cmp -s "$cand/hosts/think/install.sh" "$0" \
+    && git -c safe.directory="$cand" -C "$cand" rev-parse HEAD > /dev/null 2>&1; then
+    echo "  installing from the checkout already in home: $cand" >&2
+    echo "  at $(git -c safe.directory="$cand" -C "$cand" log -1 --format='%h %s' | cut -c1-72)" >&2
+    printf '%s\n' "$cand"
+  else
+    die "no usable cn checkout in home — set FLAKE=<path or URL to the cn repo>"
+  fi
+}
+
+# Self-test entry point for the rehearsal: run only the checkout check.
+if [ "${1:-}" = "--find-checkout" ]; then
+  find_checkout "$2"
+  exit
+fi
 
 # ── Preflight ──────────────────────────────────────────────────────
 [ "$(id -u)" -eq 0 ] || die "run as root"
@@ -69,6 +102,7 @@ umnt() { # udev briefly holds freshly mounted filesystems; give it a moment
 }
 cleanup() {
   local i
+  # Last mounted, first unmounted: children before their parents.
   for ((i = ${#MOUNTED[@]} - 1; i >= 0; i--)); do umnt "${MOUNTED[$i]}" || true; done
 }
 trap cleanup EXIT
@@ -161,6 +195,12 @@ mapfile -t DEPLOYMENTS < <(
 [ "${#DEPLOYMENTS[@]}" -gt 0 ] || die "no ostree deployments under $OLD — not the expected disk"
 
 carried=0
+# crussell's password hash from Bluefin's /etc/shadow (never printed):
+# with it the same password keeps working, and it is what unlocks the
+# carried-over GNOME keyring. It also makes an unattended install
+# possible. Newest shadow wins, like the files.
+SHADOW_MTIME=0
+CRUSSELL_HASH=
 carry() { # carry <file> <destination dir> — newest modification time wins
   local dest
   dest=$2/$(basename "$1")
@@ -186,7 +226,19 @@ for d in "${DEPLOYMENTS[@]}"; do
   for f in "$d"/etc/ssh/ssh_host_*; do
     [ -e "$f" ] && carry "$f" "$MNT/etc/ssh"
   done
+  if [ -f "$d/etc/shadow" ]; then
+    h=$(awk -F: '$1 == "crussell" && $2 !~ /^[!*]/ { print $2; exit }' "$d/etc/shadow")
+    m=$(stat -c %Y "$d/etc/shadow")
+    if [ -n "$h" ] && [ "$m" -gt "$SHADOW_MTIME" ]; then
+      CRUSSELL_HASH=$h
+      SHADOW_MTIME=$m
+    fi
+  fi
 done
+if [ -n "$CRUSSELL_HASH" ]; then
+  # Three characters: the scheme ($6$ or $y$), nothing secret.
+  echo "  will keep crussell's password (hash scheme $(printf '%.3s' "$CRUSSELL_HASH"))"
+fi
 # Bluetooth pairings, if any.
 if [ -d "$OLDVAR/lib/bluetooth" ]; then
   mkdir -p "$MNT/var/lib/bluetooth"
@@ -209,7 +261,8 @@ for f in ca.crt host.crt host.key; do
 done
 umnt "$OLDVAR"
 umnt "$OLD"
-MOUNTED=("$MNT/boot/efi" "$MNT/home" "$MNT/var" "$MNT/nix" "$MNT")
+# What is still mounted, in mount order (cleanup unmounts in reverse).
+MOUNTED=("$MNT" "$MNT/nix" "$MNT/var" "$MNT/home" "$MNT/boot/efi")
 
 # The agenix identity is in /home. Without it the restic secrets fail to
 # decrypt during activation, which would stop the first boot in the
@@ -223,16 +276,27 @@ AGE_ID="$MNT/home/crussell/.config/age/key.txt"
 step "Installing (downloads the store, then activates — a few minutes)"
 args=()
 [ -n "${THINK_NO_PASSWORD:-}" ] && args+=(--no-root-passwd)
-if [ -n "${THINK_SYSTEM:-}" ]; then
+if [ -n "${THINK_SYSTEM:-}" ] && [ -n "${THINK_SUBSTITUTER:-}" ]; then
+  # Unattended (the kexec installer): the store is already on this disk.
+  nixos-install --root "$MNT" --system "$THINK_SYSTEM" "${args[@]}" \
+    --substituters "$THINK_SUBSTITUTER" --option require-sigs false
+elif [ -n "${THINK_SYSTEM:-}" ]; then
   nixos-install --root "$MNT" --system "$THINK_SYSTEM" "${args[@]}"
 else
-  : "${FLAKE:?set FLAKE=<path or URL to the cn repo>}"
+  if [ -z "${FLAKE:-}" ]; then
+    FLAKE=$(find_checkout "$MNT/home/crussell/Code/cn")
+  fi
   nixos-install --root "$MNT" --flake "$FLAKE#think" "${args[@]}"
 fi
 
 # ── 7. Password ────────────────────────────────────────────────────
-if [ -z "${THINK_NO_PASSWORD:-}" ]; then
+if [ -n "$CRUSSELL_HASH" ]; then
+  step "Keeping crussell's password from Bluefin"
+  chpasswd_bin=$(ls "$MNT"/nix/store/*-shadow-*/bin/chpasswd | head -n1)
+  printf 'crussell:%s\n' "$CRUSSELL_HASH" | chroot "$MNT" "${chpasswd_bin#"$MNT"}" -e
+elif [ -z "${THINK_NO_PASSWORD:-}" ]; then
   step "Password for crussell"
+  echo "No Bluefin password hash was found, so set one here."
   echo "Use the SAME password as on Fedora: the carried-over GNOME keyring"
   echo "(saved browser and app secrets) unlocks with it at login."
   passwd_bin=$(ls "$MNT"/nix/store/*-shadow-*/bin/passwd | head -n1)

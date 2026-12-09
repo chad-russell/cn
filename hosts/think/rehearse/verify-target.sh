@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # Assert what ../install.sh was supposed to produce on the fake disk.
-# Rehearsal only.   verify-target.sh <whole-disk device> <manifest dir>
+# Rehearsal only.   verify-target.sh <whole-disk device> <output dir> <install.sh>
+#
+# Runs inside the switch installer, right after the install. It needs
+# what fake-laptop.sh staged in home: Bluefin's own file manifest, and
+# the log of the interrupted first run. Results go to <output dir>.
 set -euo pipefail
 
 DISK=$(readlink -f "$1")
 OUT=$2
+INSTALL_SH=$3
 case "${DISK##*/}" in
   nvme* | mmcblk*) P="${DISK}p" ;;
   *) P="$DISK" ;;
@@ -35,12 +40,23 @@ mnt "$T/var" -o subvol=nixos-var "${P}3"
 mnt "$T/boot/efi" /dev/disk/by-uuid/6B85-692E
 
 [ -f "$T/etc/NIXOS" ] && ok "/etc/NIXOS" || fail "/etc/NIXOS missing"
-if [ -f "$OUT/interrupted.log" ] && grep -q "THINK_ABORT_AFTER" "$OUT/interrupted.log"; then
-  ok "an interrupted install was recovered from by simply running it again"
-else
-  fail "the interrupted first run did not happen — the re-run path was not exercised"
+# The profile is a chain of symlinks into /nix/store — absolute, so
+# dangling from this installer, whose own store does not hold the system.
+# Resolve it by hand, and compare with the system this installer was told
+# to install (kexec-bundle.nix puts it on the kernel command line).
+want_sys=$(tr ' ' '\n' < /proc/cmdline | sed -n 's/^think-switch\.system=//p')
+got_sys=
+if [ -L "$T/nix/var/nix/profiles/system" ]; then
+  link=$(readlink "$T/nix/var/nix/profiles/system")
+  case "$link" in /*) ;; *) link="$T/nix/var/nix/profiles/$link" ;; esac
+  [ -L "$link" ] && got_sys=$(readlink "$link")
 fi
-[ -e "$T/nix/var/nix/profiles/system" ] && ok "system profile registered" || fail "no system profile"
+if [ -n "$want_sys" ] && [ "$got_sys" = "$want_sys" ] && [ -e "$T/nix/store/${got_sys#/nix/store/}" ]; then
+  ok "the system profile points at the system this installer was told to install, and it is in the installed store"
+else
+  fail "the system profile does not point at the system to install ('$got_sys', wanted '$want_sys')"
+fi
+new_hash=$(awk -F: '$1 == "crussell" { print $2 }' "$T/etc/shadow" 2> /dev/null || true)
 
 # ── carried-over state ──
 nm="$T/etc/NetworkManager/system-connections"
@@ -77,25 +93,89 @@ cmp -s "$esp/EFI/BOOT/BOOTX64.EFI" "$esp/EFI/systemd/systemd-bootx64.efi" \
   && ok "EFI/BOOT/BOOTX64.EFI (the fallback path) now holds systemd-boot — bootctl always does that" \
   && echo "  info  Fedora's loader at that fallback path is gone; its real one, EFI/fedora, is not"
 
-# ── Bluefin's files: untouched ──
-unmount_all
-mkdir -p "$T/esp" "$T/boot"
-mnt "$T/esp" "${P}1"
-mnt "$T/boot" "${P}2"
-(cd "$T" && find esp boot -type f -exec sha256sum {} + | sort) > "$OUT/bluefin-boot.after"
-diff <(grep ' boot/' "$OUT/bluefin-boot.before") <(grep ' boot/' "$OUT/bluefin-boot.after") > /dev/null \
-  && ok "Bluefin's /boot byte-identical" || fail "Bluefin's /boot was modified"
-while read -r line; do
-  grep -Fxq "$line" "$OUT/bluefin-boot.after" || fail "a file of Fedora's loader changed or disappeared: $line"
-done < <(grep ' esp/EFI/fedora/' "$OUT/bluefin-boot.before")
-ok "Fedora's loader (EFI/fedora) byte-identical"
+# ── the firmware: an entry for the new loader ──
+# Written by this install, from an installer that got here by kexec. If
+# this did not work, the laptop would come back up in Bluefin for good.
+fw=unknown
+if [ -d /sys/firmware/efi/efivars ]; then
+  fw=missing
+  for f in /sys/firmware/efi/efivars/Boot[0-9A-F][0-9A-F][0-9A-F][0-9A-F]-*; do
+    [ -e "$f" ] || continue
+    # A boot entry is attributes(4) + device path length(2), then the
+    # description as UTF-16 — behind the 4 attribute bytes every efivar
+    # carries. Without its NUL bytes, text. (Anchored, so a mere mention
+    # elsewhere in the entry does not count.)
+    if tail -c +11 "$f" | tr -d '\000' | grep -a -q '^Linux Boot Manager'; then fw=present; fi
+  done
+fi
+[ "$fw" = present ] \
+  && ok "the firmware has a boot entry for systemd-boot (EFI variables could be written after a kexec)" \
+  || fail "no firmware boot entry for systemd-boot ($fw): the laptop would keep booting Bluefin"
 
-# ── home: carried in place, plus the snapshot ──
+# ── home, the snapshot, Bluefin's own files, and crussell's password ──
 unmount_all
-mkdir -p "$T/home" "$T/snap"
+mkdir -p "$T/bluefin" "$T/home" "$T/snap" "$T/esp" "$T/boot"
+mnt "$T/bluefin" -o subvol=root,ro "${P}3"
 mnt "$T/home" -o subvol=home "${P}3"
 mnt "$T/snap" -o subvol=home-pre-nixos "${P}3"
+mnt "$T/esp" "${P}1"
+mnt "$T/boot" "${P}2"
+
 [ "$(cat "$T/home/crussell/Projects/demo/file.txt")" = "carried over, unchanged" ] && ok "home content intact" || fail "home content changed"
 [ "$(stat -c %u:%g "$T/home/crussell")" = 1000:1000 ] && ok "home still owned by 1000:1000" || fail "home ownership changed"
 [ -s "$T/home/crussell/.config/age/key.txt" ] && ok "agenix identity still in home" || fail "age identity gone"
 [ "$(cat "$T/snap/crussell/Projects/demo/file.txt")" = "carried over, unchanged" ] && ok "home-pre-nixos snapshot exists with the same content" || fail "snapshot missing or wrong"
+SW="$T/home/crussell/.cache/think-switch"
+
+# The password: expected is the hash in the newest /etc/shadow among
+# Bluefin's deployments. Compared, never printed.
+old_hash=
+old_mtime=0
+for d in $(find "$T/bluefin/ostree/deploy/fedora/deploy" -maxdepth 1 -mindepth 1 -type d -name '*.[0-9]*' | sort); do
+  [ -f "$d/etc/shadow" ] || continue
+  h=$(awk -F: '$1 == "crussell" && $2 !~ /^[!*]/ { print $2; exit }' "$d/etc/shadow")
+  [ -n "$h" ] || continue
+  m=$(stat -c %Y "$d/etc/shadow")
+  if [ "$m" -gt "$old_mtime" ]; then
+    old_hash=$h
+    old_mtime=$m
+  fi
+done
+[ -n "$new_hash" ] && [ "$new_hash" = "$old_hash" ] \
+  && ok "crussell's password hash was carried over from Bluefin (the newest deployment's)" \
+  || fail "crussell's password hash in the new system differs from Bluefin's"
+[ "$(printf '%.3s' "$new_hash")" = '$y$' ] \
+  && ok "and it is a yescrypt hash, Fedora's scheme — carried as is, not re-hashed" \
+  || fail "the carried password hash is not the yescrypt one the rehearsal staged"
+
+(cd "$T" && find esp boot -type f -exec sha256sum {} + | sort) > "$OUT/bluefin-boot.after"
+diff <(grep ' boot/' "$SW/bluefin-boot.before") <(grep ' boot/' "$OUT/bluefin-boot.after") > /dev/null \
+  && ok "Bluefin's /boot byte-identical" || fail "Bluefin's /boot was modified"
+while read -r line; do
+  grep -Fxq "$line" "$OUT/bluefin-boot.after" || fail "a file of Fedora's loader changed or disappeared: $line"
+done < <(grep ' esp/EFI/fedora/' "$SW/bluefin-boot.before")
+ok "Fedora's loader (EFI/fedora) byte-identical"
+
+# ── the re-run ──
+# The stand-in interrupted one run on purpose before handing over; this
+# install recovered from what it left.
+if [ -f "$SW/interrupted.log" ] && grep -q "THINK_ABORT_AFTER" "$SW/interrupted.log"; then
+  ok "an interrupted install was recovered from by simply running it again"
+else
+  fail "the interrupted first run did not happen — the re-run path was not exercised"
+fi
+
+# ── the default flake: the cn checkout already in home ──
+# With no FLAKE given, install.sh (run from a live USB) installs from
+# ~/Code/cn on the disk — provided that checkout carries this very script.
+CN="$T/home/crussell/Code/cn"
+got=$("$BASH" "$INSTALL_SH" --find-checkout "$CN" 2>/dev/null || true)
+[ "$got" = "$CN" ] && ok "a checkout carrying this very script is accepted as the flake" || fail "the on-disk checkout was not accepted: '$got'"
+BAD=$(mktemp -d)
+cp -a "$CN/." "$BAD/"
+echo "# not the same script any more" >> "$BAD/hosts/think/install.sh"
+if "$BASH" "$INSTALL_SH" --find-checkout "$BAD" > /dev/null 2>&1; then
+  fail "a checkout whose install.sh differs was accepted"
+fi
+ok "a checkout whose install.sh differs is refused"
+rm -rf "$BAD"
