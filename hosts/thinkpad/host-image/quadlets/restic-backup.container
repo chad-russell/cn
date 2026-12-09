@@ -17,8 +17,12 @@
 Description=Restic backup (S3 offsite) for think
 Wants=network-online.target
 After=network-online.target
-# Avoid racing the weekly check over the shared repo lock.
-After=restic-check.service
+# Serialising against the weekly check is ONE-directional and lives in
+# restic-check.container (check After=backup). Do not add an After= back
+# here: with both, any time the two timers fired together (Monday just
+# after midnight) systemd found an ordering cycle and dropped the check.
+# That happened 12 times between July and November 2026 before the timer
+# ended up failed with no next run.
 # Notify on failure (template expands %i = this unit's name).
 OnFailure=restic-ntfy-failure@restic-backup.service
 

@@ -6,7 +6,8 @@ laptop, all tied together by a Nebula overlay network.
 
 **Source of truth:** `flake.nix`, `hosts/*/*.nix`, `modules/*.nix`, and live
 host state. Prefer these over older docs when facts disagree. Agent-facing
-operating guide: [AGENTS.md](AGENTS.md).
+operating guide: [AGENTS.md](AGENTS.md), a hub that links to per-host
+runbooks (`hosts/*/README.md`) and reference docs under `docs/`.
 
 ## Hosts
 
@@ -27,14 +28,15 @@ Host addressing and deploy metadata live in [`lib/host-meta.nix`](lib/host-meta.
 
 ```text
 flake.nix              # hosts, deploy/install apps, checks
-hosts/                 # per-machine NixOS configs (see table above)
+hosts/                 # per-machine NixOS configs; bees, bee, nas, gateway have README runbooks
 modules/               # shared NixOS modules (nebula, restic, vector, …)
 lib/                   # host-meta.nix, nfs-mount helper
 pkgs/                  # in-repo packages (dsh)
 nebula/                # overlay network PKI, configs, scripts, reference
 scripts/               # deploy.sh, ci-log.sh, verify-immich.sh
-docs/                  # topic deep-dives (rustfs migration, immich loop, …)
-secrets/               # agenix-encrypted secrets
+docs/                  # reference docs (change-workflow, adding-a-service, home-directory-layout)
+                       # and topic deep-dives (rustfs migration, immich loop, …)
+secrets/               # agenix-encrypted secrets (README has the inventory)
 .forgejo/workflows/    # CI: PR checks, merge → auto-deploy, flake updates
 ```
 

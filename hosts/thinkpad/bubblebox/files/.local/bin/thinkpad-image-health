@@ -21,6 +21,11 @@ set -euo pipefail
 
 NTFY="https://ntfy.internal.crussell.io/homelab-alerts"
 
+# Not a bootc host image (NixOS, say): nothing to judge, and above all no
+# false alert.
+[ -e /usr/lib/host-image-thinkpad-version ] \
+  || { echo "==> not a bootc host image — nothing to check"; exit 0; }
+
 # Let the session and shell settle before judging them (the unit fires at
 # user-manager start; niri + ambxst / shojiwm + shoji-bar-4 come up seconds
 # later).

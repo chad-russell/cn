@@ -8,6 +8,9 @@
 Description=Restic weekly integrity check (S3) for think
 Wants=network-online.target
 After=network-online.target
+# When both timers are due at once (Monday just after midnight), run
+# after the backup. One direction only — the backup has no After= back
+# (that was an ordering cycle; see restic-backup.container).
 After=restic-backup.service
 # Notify on failure (template expands %i = this unit's name).
 OnFailure=restic-ntfy-failure@restic-check.service

@@ -35,7 +35,7 @@ MEM="${ZEN_MEMHIGH:-16G}"
 # Re-launch the flatpak with all forwarded args (URLs, --private-window, etc.).
 # Backgrounded so we can watch for the scope; `wait` at the end preserves
 # desktop-launch semantics (Exec blocks until the app exits).
-/usr/bin/flatpak run --branch=stable --arch=x86_64 --command=launch-script.sh \
+flatpak run --branch=stable --arch=x86_64 --command=launch-script.sh \
   --file-forwarding "$APPID" "$@" &
 fp_pid=$!
 

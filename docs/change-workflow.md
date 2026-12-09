@@ -1,0 +1,99 @@
+# Change Workflow
+
+How changes reach the hosts: branches, PRs, CI checks, auto-deploy, rollback, manual deploys, and installs. The short version is in the root [AGENTS.md](../AGENTS.md#making-changes); this page is the detail. (Moved out of AGENTS.md on 2026-12-09.)
+
+## Agent Identity on Forgejo
+
+Agent sessions act on Forgejo as the `glen` Forgejo user — never `chad` — so Chad's approvals/merges stay distinct from agent-authored changes. Mechanics:
+
+- API/PRs: `secrets/forgejo-token.age` (deployed as `FORGEJO_TOKEN`; scopes `write:repository,write:issue`). Rotate with `forgejo admin user generate-access-token -u glen -t <name> --scopes ...` on the gateway (as the `forgejo` user, `FORGEJO_WORK_DIR=/var/lib/forgejo`), then re-encrypt the agenix file.
+- Pushes: SSH key **"glen forge SSH key (bee)"** (Proton Pass, Glen vault), registered on the glen account. Agent sandboxes can't write `~/.ssh`, so stage it per-call: extract the item's `SshKey.private_key` to a `0600` temp file and push with `GIT_SSH_COMMAND='ssh -F /dev/null -i <keyfile> -o IdentitiesOnly=yes'`.
+- Commits: author as `Glen <glen@noreply.git.crussell.io>` (the account's email, so Forgejo links the avatar).
+- Origin: pushes go to Forgejo (`git.crussell.io/chad/cn`, user `git`, SSH port 2222) over Nebula, where there are no rate limits; the GitHub mirror syncs out automatically.
+- `tea` on bee still carries a `chad` login in `~/.config/tea` (outside agent sandboxes) — agents use the API directly; Chad owns the tea config.
+- **Chad reviews every PR before merge (2026-09-24).** Agents open PRs and watch checks — never merge, never self-approve. After his merge, the deploy/image-build follow-up is agent work again.
+
+## The Normal Path — PR → Checks → Auto-Deploy
+
+Infrastructure changes go through Forgejo Actions (`.forgejo/workflows/`):
+
+1. **Branch + PR.** Push a branch, open a PR against `main` — agents through the API; with Chad's own login, `tea pr create --repo chad/cn --base main --head <branch> ...`.
+2. **PR checks** (`ci.yml`, bees runner, `nix-host` label): `treefmt --ci` then `nix flake check` — the flake's checks BUILD every host toplevel, so this is a real build gate, incremental on bees's persistent store. Branch protection on `main` requires the check before merging.
+3. **Merge → deploy** (`deploy.yml`): for each host, eval the new toplevel and compare against `readlink /run/current-system` on the target; deploy only where they differ (a `modules/` change fans out to every host it touches; a `hosts/bee/`-only change deploys just bee). Remote hosts go through the same `nix run .#deploy --` app as the manual path; the bees self-switch runs detached (`systemd-run`) since activating bees can restart the runner mid-job.
+4. **Watch / retry**: runs at https://git.crussell.io/chad/cn/actions; job logs from any host with gateway root SSH: `scripts/ci-log.sh [run]` (run = the number in the Actions URL, or omit for latest; this Forgejo build predates the Actions log API, so the script reads the zstd logs straight off the gateway's actions_log storage). Failures ping the `cn-ci` ntfy topic (`ntfy.internal.crussell.io/cn-ci`). Retry = re-run the job from the Actions UI; `sudo nixos-rebuild --rollback` on a target (or the manual path below) always remains available.
+
+Job shells execute as `crussell` on bees (host-exec runner, per-host override in `hosts/bees/forgejo-runner.nix`). Single-user forge with registration disabled — only chad/glen can trigger runs — but treat PR job definitions with the same care as shell access to bees.
+
+### What else CI does
+
+- **`thinkpad-image` job** (path-gated, parallel): build once, promote on merge. On a PR whose change touches the image's build inputs, it builds the bootc Containerfile, runs the `thinkpad-image-verify.sh` gates, and pushes the verified image to zot as a candidate; the merge push retags that exact image to `:stable`, so `cjust image-upgrade` on think picks up a merge as soon as the job is green. Logic and rationale live in `hosts/bees/thinkpad-image-ci.sh`.
+- **Deploys queue instead of cancelling.** Two deploys never run at once: a second one waits, because a deploy cancelled mid-switch is worse than a queued one.
+- **Retry after a failed deploy** uses the `workflow_dispatch` trigger ("Run workflow" in the Actions UI): a run on current main re-evaluates drift and deploys only what changed. This Forgejo build has no re-run API.
+
+## Manual Deploy (Fallback)
+
+Standard deploy — use the helper script from bee (or bees):
+
+```bash
+~/Code/cn/scripts/deploy.sh bee          # push local commits, build+switch bee
+~/Code/cn/scripts/deploy.sh bees         # build+switch bees (local switch on bees)
+~/Code/cn/scripts/deploy.sh bee bees     # multiple at once
+~/Code/cn/scripts/deploy.sh gateway      # build on bees, push closure to gateway
+```
+
+The script handles: push-before-pull sequencing (no "local commit not on bees" failures), fully detached deploy so session drops don't abort the build, log tailing with pass/fail detection, and the bee self-deploy bounce trap (schedules the activation via `systemd-run` from root SSH on bee so it survives a hermes-agent restart mid-switch).
+
+Manual fallback (raw commands on bees):
+
+```bash
+ssh -o IdentitiesOnly=yes crussell@10.10.0.6
+cd ~/Code/cn && git pull
+nix run .#deploy -- bees      # local switch on bees (no SSH-to-self)
+nix run .#deploy -- bee       # build on bees, push closure to bee
+nix run .#deploy -- bee bees  # multiple at once
+nix run .#deploy -- gateway   # build on bees, push closure to gateway
+```
+
+Fallback if `bees` is down — pull the flake from the GitHub mirror and build on each target (secrets still decrypt on-target via agenix, so no key material is needed beyond what the target already holds). The mirror lags origin by at most the sync interval (~8h worst case; normally seconds after each push):
+
+```bash
+ssh -o IdentitiesOnly=yes crussell@<host-nebula-ip>
+sudo nixos-rebuild switch --flake github:chad-russell/cn#<host>
+```
+
+Forgejo runs on the gateway, so any host that can reach the overlay can pull origin directly without bees:
+
+```bash
+sudo nixos-rebuild switch --flake 'git+ssh://git@git.crussell.io:2222/chad/cn.git#<host>'
+```
+
+## Install
+
+Install/wipe a new host with nixos-anywhere (requires mandatory safety flag).
+**Not for `think`**: the app refuses it (no `installUser`), and wiping is the
+wrong move anyway. Its switch is `hosts/think/install.sh`, which installs
+beside Bluefin and formats nothing ([hosts/think/README.md](../hosts/think/README.md)).
+
+```bash
+# WARNING: destructive. The flag is mandatory to prevent confusing install with deploy.
+nix run .#install -- bees 192.168.20.41 --i-understand-this-wipes-the-disk
+nix run .#install -- bee 192.168.20.105 --i-understand-this-wipes-the-disk
+```
+
+## Validation Commands
+
+```bash
+# Build gate: every host toplevel (what ci.yml runs) — incremental on bees
+nix flake check
+
+# Eval a single host
+nix eval .#nixosConfigurations.bees.config.networking.hostName --raw
+
+# Build without switching
+nix build .#nixosConfigurations.bees.config.system.build.toplevel
+
+# Format check (no changes if clean)
+nix shell nixpkgs#treefmt nixpkgs#nixfmt-classic -c treefmt --ci
+```
+
+The flake only sees files git tracks: `git add` new files before evaluating.

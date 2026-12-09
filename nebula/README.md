@@ -26,6 +26,44 @@ Overlay CIDR: `10.10.0.0/24`
 | `10.10.0.12` | `bee` Beelink mini PC |
 | `10.10.0.51` | `homeassistant` HAOS (via local add-on) |
 
+## Agent Quick Reference
+
+Moved here from the root `AGENTS.md` on 2026-12-09. Where this page and the Nix configuration disagree, the configuration wins.
+
+**Where the Nix-managed config lives**
+
+- `modules/nebula-client.nix` — shared client defaults for all NixOS server hosts
+- `modules/nebula-hosts.nix` — `/etc/hosts` entries for overlay names, generated from `lib/host-meta.nix`
+- per-host overrides in `hosts/*/configuration.nix`
+
+**Overlay hostnames** — the `/etc/hosts` entries generated from `lib/host-meta.nix`:
+
+| Nebula IP | Name / role |
+| --- | --- |
+| `10.10.0.1` | `nebula-lh` — local lighthouse on `bee` |
+| `10.10.0.2` | `nebula-hetzner` — Hetzner lighthouse/relay |
+| `10.10.0.3` | `nas` |
+| `10.10.0.6` | `bees` — production server |
+| `10.10.0.10` | `think` — laptop |
+| `10.10.0.11` | `phone` |
+| `10.10.0.12` | `bee` — dev server |
+| `10.10.0.51` | `homeassistant` — HAOS |
+
+**Certificates:** NixOS hosts keep theirs at `/etc/nebula/{ca.crt,host.crt,host.key}`; `bee`'s local lighthouse uses `/etc/nebula-lh/{ca.crt,host.crt,host.key}` — see [NixOS Deployment Notes](#nixos-deployment-notes).
+
+**PKI file safety**
+
+- Public certs: `nebula/pki/*.crt` (safe to commit)
+- Encrypted private keys: `nebula/pki/*.key.age` (safe to commit if correctly encrypted)
+- Plain private keys: `nebula/pki/*.key` (gitignored by `nebula/.gitignore`; never commit)
+- CA private key: `nebula/pki/ca.key.age` is critical infrastructure; handle with extra care.
+
+Decrypt Nebula key material with the SSH ed25519 key when needed:
+
+```bash
+age -d -i ~/.ssh/id_ed25519 nebula/pki/bees.key.age > /tmp/bees.key
+```
+
 ## Traffic Flow
 
 At home:
@@ -59,7 +97,7 @@ Nix-managed current config:
 - `modules/nebula-hosts.nix` - `/etc/hosts` entries for overlay names.
 - `hosts/bee/configuration.nix` - `bee` client plus local lighthouse.
 - `hosts/bees/configuration.nix` - `bees` client (service endpoint `10.10.0.6`).
-- `hosts/thinkpad/configuration.nix` - laptop Nebula config (imports `modules/nebula-client.nix`).
+- `hosts/thinkpad/nebula/` - laptop Nebula config (rootful podman quadlet).
 
 Manual/templates:
 
@@ -147,7 +185,6 @@ Deploy NixOS config changes with:
 ```bash
 nix run .#deploy -- bee
 nix run .#deploy -- bees
-nix run .#deploy -- think
 ```
 
 If only certs changed, copy/decrypt cert material on the host and restart:
@@ -163,7 +200,7 @@ systemctl restart nebula@lighthouse.service
 Hetzner is now Nix-managed via `hosts/gateway/configuration.nix`. Live details:
 
 - SSH: `root@178.156.171.212` (or `root@10.10.0.2` via Nebula)
-- OS: NixOS 25.11
+- OS: NixOS 26.05
 - Service: `nebula.service` (native NixOS module)
 - Config/certs live under `/etc/nebula/`
 

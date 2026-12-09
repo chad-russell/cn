@@ -213,12 +213,17 @@ Most of the user layer needs nothing: `home` carries the bubblebox
 wrappers, the dotfile symlinks and the Flatpaks over as they are. What
 remains, in order:
 
-- **Before the switch**, two PRs make the carried-over layer behave on
-  NixOS and make it complete: #180 (a `PATH` that includes NixOS's
-  programs, no `/usr/bin/…` paths, the bootc-era scripts stay quiet) and
-  #179 (Steam, Gradia and Popcorn move into the per-user Flatpak
-  installation, i.e. into `home`). After merging: `git pull` and
-  `cjust bubblebox-apply`, then `cjust flatpak-migrate-to-user`.
+- **Before the switch, on Bluefin**, apply the two merged PRs that make
+  the carried-over layer behave on NixOS and make it complete: #180 (a
+  `PATH` that includes NixOS's programs, no `/usr/bin/…` paths, the
+  bootc-era scripts stay quiet) and #179 (Steam, Gradia and Popcorn move
+  into the per-user Flatpak installation, i.e. into `home`):
+
+  ```
+  cd ~/Code/cn && git pull
+  cjust bubblebox-apply            # no sudo
+  cjust flatpak-migrate-to-user    # sudo: drops the system copies
+  ```
 - **On first NixOS login:** the same password as on Fedora, so the
   carried-over GNOME keyring unlocks. Then open a terminal and check a
   carried tool (`rg --version`) and `flatpak list`.

@@ -76,7 +76,7 @@ T = target gateway (freshly deployed cn `gateway`, forgejo.active).
 
 The pull + restic side (bees, S3, NAS) is host-independent. On a new gateway:
 deploy cn `gateway` (agenix secrets auto-decrypt via the age identity under
-crussell's home — see AGENTS.md Secrets section), then run the
+crussell's home — see secrets/README.md), then run the
 procedure above; `forgejo dump`'s app.ini contains the instance secrets, so
 the restored instance is the SAME instance (same tokens/2FA).
 
