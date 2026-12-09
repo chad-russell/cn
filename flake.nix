@@ -125,10 +125,13 @@
       };
 
       # ── Helper to build a NixOS configuration ────────────────────
-      # Every host gets home-manager (consistent shell/dotfiles for
-      # `crussell`); pass extraModules for host-specific extras.
+      # Every server gets home-manager (consistent shell/dotfiles for
+      # `crussell`); pass extraModules for host-specific extras. A host
+      # whose dotfiles have another owner passes `serverHome = false`
+      # (think: bubblebox manages ~/.config) and gets no home-manager
+      # user at all, so the two managers can never fight over a file.
       mkHost = { hostname, system ? "x86_64-linux", extraModules ? [ ]
-        , extraSpecialArgs ? { }, }:
+        , extraSpecialArgs ? { }, serverHome ? true }:
         nixpkgs.lib.nixosSystem {
           inherit system;
           specialArgs = specialArgs // extraSpecialArgs;
@@ -141,8 +144,16 @@
               nixpkgs.config.allowUnfree = true;
               home-manager.useUserPackages = true;
               home-manager.useGlobalPkgs = true;
-              home-manager.users.${username} = import ./modules/server-home.nix;
             }
+            # A module of its own, at its original list position. Do NOT fold
+            # it into the block above behind a condition: that needs `//`,
+            # which is a SHALLOW merge and replaces the whole `home-manager`
+            # attribute — silently dropping useUserPackages/useGlobalPkgs and
+            # rewriting every server generation (caught by a toplevel
+            # baseline, 2026-12-09).
+            (lib.mkIf serverHome {
+              home-manager.users.${username} = import ./modules/server-home.nix;
+            })
             {
               # experimental-features only. The former `nix.registry.cn.flake
               # = self` (added 2026-05-02 as "self-referential for
