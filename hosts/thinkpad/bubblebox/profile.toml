@@ -50,6 +50,12 @@ apps = [
   # dev + making
   "dev.zed.Zed", "com.bambulab.BambuStudio", "com.usebottles.bottles", "org.gnome.Boxes",
   "org.godotengine.Godot",
+  # games + image editors: Flathub apps that were only ever in the SYSTEM
+  # installation, so the 2026-10-15 migration never saw them. Declaring
+  # them moves them into the per-user installation, i.e. into $HOME --
+  # which is what carries over to NixOS (hosts/think/README.md). App data
+  # in ~/.var/app is shared by both installations.
+  "com.valvesoftware.Steam", "be.alexandervanhee.gradia", "com.jeffser.Popcorn",
   # system tools
   "com.github.tchx84.Flatseal", "io.github.kolunmi.Bazaar", "io.missioncenter.MissionCenter",
   "net.nokyan.Resources", "dev.edfloreshz.CosmicTweaks", "io.github.getnf.embellish",
