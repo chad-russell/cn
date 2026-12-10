@@ -60,16 +60,17 @@ sudo journalctl -u restic-backups-think.service -f
 systemctl list-timers 'restic-*'
 ```
 
-Ad-hoc restic against the same repo. `restic` is not on the system `PATH`,
+Ad-hoc restic against the same repo. `restic` is not on the system `PATH`
 and the credentials are root-only, so this takes the binary from the backup
-unit and the credentials from the unit's own environment file:
+unit, the credentials from the unit's own environment file, and the unit's
+cache directory (without the last, restic warns and runs slower):
 
 ```bash
 R=$(systemctl show -p ExecStart --value restic-backups-think.service \
   | sed -n 1p | sed -E 's/^.*path=([^ ;]+).*$/\1/')
 sudo systemd-run --pipe --wait --collect --quiet \
   -p EnvironmentFile=/run/agenix/restic-s3-credentials \
-  -p Environment="RESTIC_REPOSITORY=s3:https://s3.us-east-2.amazonaws.com/crussell-restic-backups/think RESTIC_PASSWORD_FILE=/run/agenix/restic-password" \
+  -p Environment="RESTIC_REPOSITORY=s3:https://s3.us-east-2.amazonaws.com/crussell-restic-backups/think RESTIC_PASSWORD_FILE=/run/agenix/restic-password RESTIC_CACHE_DIR=/var/cache/restic-backups-think" \
   "$R" snapshots
 ```
 
@@ -80,8 +81,9 @@ the target first and pass it more arguments (`"$R" restore --target
 
 ## Notes
 
-- The restic cache lives in root's `/root/.cache/restic`; deleting it only
-  slows the next run.
+- The restic cache is `/var/cache/restic-backups-think` (the unit sets
+  `RESTIC_CACHE_DIR`; a transient unit has no `$HOME`, hence passing it).
+  Deleting it only slows the next run.
 - Not in the backup, and not in the repo either: the Nebula certs in
   `/etc/nebula`, the NetworkManager profiles, the SSH host keys and the
   Bluetooth pairings. They are hand-placed state, listed in

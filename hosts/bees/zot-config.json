@@ -11,23 +11,6 @@
       "delay": "24h",
       "policies": [
         {
-          "repositories": ["cn/*"],
-          "deleteUntagged": true,
-          "keepTags": [
-            {
-              "patterns": ["^stable$"]
-            },
-            {
-              "patterns": ["^[0-9]+-"],
-              "mostRecentlyPushedCount": 3
-            },
-            {
-              "patterns": ["^ctx-[0-9a-f]+$"],
-              "mostRecentlyPushedCount": 5
-            }
-          ]
-        },
-        {
           "repositories": ["sweatshop/*"],
           "deleteUntagged": true,
           "keepTags": [
