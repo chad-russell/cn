@@ -1,69 +1,68 @@
 # gateway — Hetzner Cloud VPS (public ingress)
 
-The public face of the homelab: it terminates TLS for every `*.crussell.io` name and reverse-proxies to backends over Nebula, serves as a Nebula lighthouse/relay, and hosts Forgejo. The root [AGENTS.md](../../AGENTS.md) holds the rules, the machine registry, and the change workflow; this runbook covers only this host.
+Public edge of the homelab: terminates TLS for all `*.crussell.io` hostnames (Let's Encrypt HTTP-01) and reverse-proxies to backends over Nebula, serves as the public Nebula lighthouse/relay, and hosts Forgejo (`git.crussell.io`). See [AGENTS.md](../../AGENTS.md) for fleet rules and [docs/service-map.md](../../docs/service-map.md) for the complete route map.
 
 ## Host Details
 
-- **Public IP:** `178.156.171.212` (DHCP from Hetzner Cloud)
-- **Nebula IP:** `10.10.0.2` (lighthouse + relay, UDP `4242`)
-- **OS:** NixOS 26.05 on Hetzner Cloud x86_64 (legacy BIOS boot, GRUB)
-- **SSH:** `ssh -o IdentitiesOnly=yes root@10.10.0.2` (Nebula) or `root@178.156.171.212` (public IP) — password auth is disabled (public-facing)
-- **Firewall:** TCP `22`, `80`, `443`; UDP `4242`
+| Field | Value |
+| --- | --- |
+| **Role** | Public TLS ingress (`*.crussell.io`), public Nebula lighthouse + relay, Git forge (`git.crussell.io`), off-box liveness monitor |
+| **Public IP** | `178.156.171.212` (Hetzner Cloud DHCP on `enp1s0`) |
+| **Nebula IP** | `10.10.0.2` (lighthouse + relay, UDP `4242`) |
+| **OS** | NixOS 26.05 on Hetzner Cloud x86_64 (legacy BIOS, GRUB) |
+| **Firewall** | TCP `22`, `80`, `443`, `2222`; UDP `4242` |
+| **SSH** | `ssh -o IdentitiesOnly=yes root@10.10.0.2` (public fallback `root@178.156.171.212`; key-only, `fail2ban` active) |
+| **Deploy** | `nix run .#deploy -- gateway` (run from `bees`) |
+
+## Running Services & Ports
+
+| Unit | Type | Bind / Port | Purpose & Operational Notes |
+| --- | --- | --- | --- |
+| `caddy.service` | system (native NixOS) | TCP `80`, `443` | Terminates TLS for all `*.crussell.io` routes via Let's Encrypt HTTP-01 (no Route53 credentials); proxies over Nebula |
+| `nebula@homelab.service` | system | UDP `4242`, `10.10.0.2` | Public Nebula lighthouse + relay (certs `/etc/nebula/`, PKI `hetzner-lighthouse.*`) |
+| `forgejo.service` | system | `127.0.0.1:3000` (HTTP), TCP `2222` (Git SSH) | Self-hosted Git forge (`git.crussell.io`, SQLite, registration disabled, Actions enabled); state `/var/lib/forgejo` |
+| `forgejo-dump-bounded.timer` | system | nightly | Bounded `forgejo dump` (retain 3) into `dump-temp/`, pulled to `bees` for restic backup |
+| `bees-watch.timer` | system | timer every 2 min | Off-box ping of `bees` (`10.10.0.6`); alerts Discord `#infra` via webhook after 3 consecutive misses (~6 min) |
+| `fail2ban.service` | system | watches `:22` | SSH brute-force protection (`maxretry = 5`, incremental backoff) |
+| `beszel-agent.service` | system | outbound WebSocket | Host metrics pushed to `beszel.internal.crussell.io` over Nebula |
+| `vector.service` | system | outbound (`10.10.0.6:5080`) | Journald → OpenObserve log shipper over Nebula |
+
+### Public Routes (`*.crussell.io`)
+
+Configured in `hosts/gateway/caddy.nix` (public DNS `*.crussell.io` → `178.156.171.212`; `*.internal.crussell.io` resolves directly to `10.10.0.6` and bypasses gateway):
+
+| Public Hostname | Backend | Notes |
+| --- | --- | --- |
+| `homeassistant.crussell.io` | `10.10.0.51:8123` | Home Assistant (direct over Nebula; strips `X-Forwarded-For`) |
+| `jellyfin.crussell.io` | `10.10.0.6:8096` | Jellyfin (`bees`) |
+| `photos.crussell.io` | `10.10.0.6:2283` | Immich (`bees`) |
+| `datenight.crussell.io` | `10.10.0.6:7890` | Date Night restaurant picker (`bees`) |
+| `chex-mix-timer.crussell.io` | `10.10.0.6:8732` | Chex Mix Timer holiday PWA (`bees`) |
+| `kaneo.crussell.io` | `10.10.0.6:5173` | Kaneo PM (`bees`, WebSockets supported) |
+| `glen.crussell.io` | static `/srv/glen-site` | Google OAuth consent branding + privacy policy |
+| `noms.crussell.io` | `10.10.0.6:3097` | Noms food planner (`bees`); `/design/*` served statically from `/srv/noms` |
+| `purlinens-preview.crussell.io` | `10.10.0.12:3002` | Pürlin rebuild preview (`bee`, user unit `purlinens.service`) |
+| `git.crussell.io` | `127.0.0.1:3000` | Forgejo (`gateway`); Git-over-SSH uses `:2222` directly |
+
+## Operations & Traps
+
+- **Lockout-sensitive host:** Never restart `nebula@homelab.service`, `sshd`, networking, or gateway `caddy.service` without explicit confirmation in the same request — remote access often traverses this host.
+- **Adding/changing a public route:** Edit `hosts/gateway/caddy.nix` and deploy `gateway`. Wildcard DNS `*.crussell.io` already points here and Caddy auto-issues the cert on first request via HTTP-01.
+- **Forgejo operations:**
+  - Read CI job logs from any host with gateway root SSH: `scripts/ci-log.sh [run]` (reads zstd logs from Forgejo `actions_log`; see [docs/change-workflow.md](../../docs/change-workflow.md)).
+  - Rotate the agent API token here as the `forgejo` user ([secrets/README.md](../../secrets/README.md)).
+  - Backups and restore procedure: [docs/forgejo-backup/](../../docs/forgejo-backup/README.md).
+- **Minimal-secrets VPS posture:** Public TLS needs no credentials (HTTP-01), and Forgejo dumps are pulled off-box by `bees` so no S3 keys live here. The only agenix secrets on gateway are `discord-infra-webhook.age` (`bees-watch`), `beszel-agent-env.age`, and `openobserve-env.age` (Vector log shipper).
+- **Reinstall & manual state:** Destructive reinstall (preserves public IP): `nix run .#install -- gateway --i-understand-this-wipes-the-disk`. Afterward, place Nebula certs (`/etc/nebula/` from `nebula/pki/hetzner-lighthouse.*`) and the age identity (`/home/crussell/.config/age/key.txt`) by hand ([nebula/README.md](../../nebula/README.md), [secrets/README.md](../../secrets/README.md)).
 
 ## Source Files
 
-All paths are relative to `hosts/gateway/`; `configuration.nix` imports each module.
+All paths are relative to `hosts/gateway/`; `configuration.nix` imports each host module.
 
-- `configuration.nix` — host config
-- `caddy.nix` — native NixOS Caddy, public TLS termination
-- `disk-config.nix`
-- `forgejo.nix` — Forgejo (`git.crussell.io`); backup and restore: [docs/forgejo-backup/](../../docs/forgejo-backup/README.md)
-- `forgejo-dump-bounded.nix` — nightly Forgejo dump into a bounded pull directory
-- `bees-watch.nix` — bees off-box liveness watch → Discord
-
-## Public Ingress
-
-- **Caddy terminates TLS for all `*.crussell.io` public hostnames** (native NixOS Caddy, Let's Encrypt HTTP-01 — no Route53) and reverse-proxies to each backend over the Nebula overlay. This replaced the old nginx TCP-passthrough → bees design, which made bees a single point of failure for all public routes.
-- The VPS carries **no secrets** for ingress — HTTP-01 needs none. The one deliberate exception is the Discord webhook behind `bees-watch.nix` (see that file's header for the rationale).
-- Public DNS: `*.crussell.io` → `178.156.171.212` (gateway). Internal DNS: `*.internal.crussell.io` → `10.10.0.6` (bees) — bypasses the gateway entirely.
-
-## Public Routes
-
-Gateway Caddy → backend over Nebula:
-
-| Public hostname | Backend |
-| --- | --- |
-| `homeassistant.crussell.io` | `10.10.0.51:8123` (HA, direct; X-Forwarded-For stripped — see `hosts/gateway/caddy.nix`) |
-| `jellyfin.crussell.io` | `10.10.0.6:8096` |
-| `photos.crussell.io` | `10.10.0.6:2283` |
-| `datenight.crussell.io` | `10.10.0.6:7890` |
-| `chex-mix-timer.crussell.io` | `10.10.0.6:8732` (holiday party-timer PWA; quadlets on bees) |
-
-> To add/change a public route, edit `hosts/gateway/caddy.nix` and `nix run .#deploy -- gateway`. Adding a new hostname requires it to resolve to the gateway (covered by the `*.crussell.io` wildcard) and Caddy auto-issues its cert on first request via HTTP-01.
-
-## Forgejo
-
-Forgejo itself runs here (`git.crussell.io`). Two things agents do on this host:
-
-- **CI job logs** live in Forgejo's `actions_log` storage; `scripts/ci-log.sh [run]` reads the zstd logs from there over root SSH (see [docs/change-workflow.md](../../docs/change-workflow.md)).
-- **Agent-token rotation** runs here as the `forgejo` user (see [secrets/README.md](../../secrets/README.md)).
-
-Nightly dumps are written by `forgejo-dump-bounded.nix` and pulled to bees by `hosts/bees/forgejo-backup-pull.nix`; the whole scheme is documented in [docs/forgejo-backup/](../../docs/forgejo-backup/README.md).
-
-## Nebula
-
-Nebula certs at `/etc/nebula/{ca.crt,host.crt,host.key}` (deployed manually). PKI source: `nebula/pki/hetzner-lighthouse.{crt,key.age}`. Full reference: [nebula/README.md](../../nebula/README.md).
-
-## Deploy
-
-```bash
-nix run .#deploy -- gateway
-```
-
-Install/rebuild (destructive — same IP preserved):
-
-```bash
-nix run .#install -- gateway --i-understand-this-wipes-the-disk
-```
-
-Use `ssh -o IdentitiesOnly=yes root@178.156.171.212` to verify.
+- `configuration.nix` — host config, public Nebula lighthouse/relay, firewall, `fail2ban`, `gateway-cert` freshness check
+- `caddy.nix` — native NixOS Caddy public TLS termination and routes
+- `disk-config.nix` — Hetzner BIOS/GRUB disk layout
+- `forgejo.nix` — Forgejo (`git.crussell.io`, built-in SSH `:2222`)
+- `forgejo-dump-bounded.nix` — nightly bounded Forgejo dump (retain 3)
+- `bees-watch.nix` — off-box `bees` liveness probe → Discord `#infra`
+- **Shared modules (`modules/`):** `base-server.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `freshness-checks.nix` (does **not** import `nebula-client.nix`)
