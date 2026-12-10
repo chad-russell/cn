@@ -246,11 +246,15 @@ dst = ".local/bin/physcad"
 [[files]]
 dst = ".local/share/applications/physcad.desktop"
 
-# PhysCAD icon (1024px hicolor), copied straight out of the AppImage's own
+# PhysCAD icon, copied straight out of the AppImage's own
 # usr/share/icons/hicolor/1024x1024/apps/physcad.png — the brand mark, stable
-# across versions; re-extract only if PhysCAD ever changes it.
+# across versions; re-extract only if PhysCAD ever changes it. It goes into
+# the 512x512 folder, not 1024x1024: an icon named in a .desktop file is
+# looked up by size folder, and only in folders the icon theme's index lists.
+# The stock index runs 16 to 512. In 1024x1024 it was never found, and the
+# launcher showed a generic icon. (The image keeps its 1024px; it is scaled.)
 [[files]]
-dst = ".local/share/icons/hicolor/1024x1024/apps/physcad.png"
+dst = ".local/share/icons/hicolor/512x512/apps/physcad.png"
 
 # PhysCAD's *.physcad MIME registration + document icon. Byte-identical to
 # what the app itself installs via its "linux integration" — which we DISABLE
@@ -282,6 +286,13 @@ dst = ".local/share/applications/t3code.desktop"
 # usr/share/icons/hicolor/512x512/apps/t3code.png — the largest size
 # upstream ships, the brand mark, stable across versions; re-extract
 # only if T3 Code ever changes it.
+#
+# Icons here are found by name, so nothing may leave an icon-theme.cache in
+# ~/.local/share/icons/hicolor: the toolkit trusts such a cache for as long
+# as the folder's own date is not newer, and icons added beneath it since are
+# then invisible. One written there on 2026-12-08 hid this icon until it was
+# deleted. If you run gtk-update-icon-cache on that folder, run it again
+# after changing anything in it.
 [[files]]
 dst = ".local/share/icons/hicolor/512x512/apps/t3code.png"
 

@@ -389,6 +389,52 @@ remains, in order:
 - `ai.storyteller.artcraft-launcher` was a system Flatpak from a bundle,
   so it is not carried; reinstall it from its bundle if it is wanted.
 
+## After the switch: what the first evening turned up
+
+The switch itself went as rehearsed, on 2026-12-09: kexec on the real
+hardware, the firmware entry written and first in its boot order. What
+was left was the carried-over app layer, and each thing traced to a file
+in `home` that still described Bluefin.
+
+**Flatpak launchers.** Flatpak writes each app's launcher when it
+deploys the app, and names the `flatpak` binary by the path it has at
+that moment. The 41 apps last deployed on Bluefin said
+`/usr/bin/flatpak`, which does not exist on NixOS, and GNOME's desktop
+database refuses a launcher whose program is missing. So those apps were
+missing from GNOME's list, not only failing to launch. The fix is to
+deploy them again here, which rewrites the launchers the way NixOS's
+flatpak writes them (`flatpak run …`, found on the `PATH`; nixpkgs
+patches it for exactly that), with no download since the apps were
+current:
+
+```
+flatpak install --user --reinstall --noninteractive --assumeyes <app-id>
+```
+
+Apps installed from a single-file bundle have no remote to install from
+again; for those six, the one token was edited in place, in flatpak's
+stored copy and in the exported one. Do not add a `/usr/bin/flatpak`
+compatibility symlink: it keeps the wrong files loadable instead of
+correcting them, and unlike `/var/home` these files are generated, and
+will be generated correctly from now on.
+
+**A launcher from before the profile.**
+`~/.local/share/applications/com.slack.Slack.desktop` was a hand-made
+Slack override from October (it added a Wayland flag). It sat in the
+directory GNOME reads first, so it shadowed Flatpak's own launcher.
+Removed. Slack native on Wayland, if wanted, is
+`flatpak override --user --env=ELECTRON_OZONE_PLATFORM_HINT=auto
+com.slack.Slack`.
+
+**Icons.** An icon cache left in `~/.local/share/icons/hicolor` on
+2026-12-08 hid T3 Code's icon (the note in `../thinkpad/bubblebox/
+profile.toml` says why). PhysCAD's icon sat in a `1024x1024` folder, a
+size no icon theme lists, so it was never found; it now lives in
+`512x512`.
+
+**Leftovers.** `~/.cache/think-switch` (the installer, 0.6G) can go once
+NixOS is trusted; keep `install.log` until then.
+
 ## Files
 
 ```
