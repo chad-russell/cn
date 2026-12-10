@@ -38,10 +38,22 @@ Fixes made after the first boot, and what is still open:
   paths. The bubblebox engine ≤ 0.4.2 bound `/var/home` into its
   sandboxes, which broke every `writable_home` tool (ghostty and others:
   `bwrap: Can't mount on symlink destination /var/home`). Fixed in
-  bubblebox 0.4.3 (chad/bubblebox branch `fix/var-home-symlink`, PR
-  open); a locally built 0.4.3 is installed on think. **Follow-up:**
-  tag v0.4.3 after the merge, then bump `bubblebox_version` in
-  [`../thinkpad/Justfile`](../thinkpad/Justfile) (still 0.4.2).
+  bubblebox 0.4.3 (chad/bubblebox#14, tag `v0.4.3`), which is the
+  `bubblebox_version` pinned in [`../thinkpad/Justfile`](../thinkpad/Justfile).
+- **Keyring: Bluefin used oo7, NixOS GNOME runs gnome-keyring.** Secrets
+  stored after Bluefin's oo7 migration live in
+  `~/.local/share/keyrings/v1/login.keyring`, a format gnome-keyring
+  never reads; it only sees the older `login.keyring` beside it. Electron
+  apps whose safe-storage key was only in v1 generate a fresh key on
+  first launch and lose what they encrypted — T3 Code renamed its saved
+  remote connections to `connection-catalog.json.<hash>.undecryptable`
+  and then tried to re-pair over SSH. Recovery: read the old key with
+  `oo7-cli -k ~/.local/share/keyrings/v1/login.keyring -s <login
+  password> lookup --secret-only application=<app>
+  xdg:schema=chrome_libsecret_os_crypt_password_v2`, store it with
+  `secret-tool store` under the same attributes, and restore the
+  `.undecryptable` file. Do it from a script — pasting a `read -s`
+  line into zsh eats the next pasted line as the password.
 - **`/usr/bin/flatpak → /run/current-system/sw/bin/flatpak`** (tmpfiles):
   ~110 carried-over Flatpak exports (`.desktop` and D-Bus `.service`
   files) still `Exec=/usr/bin/flatpak`, written on Fedora; without it
