@@ -11,11 +11,10 @@
 # rule-less policy (observed 2026-09-17: 39 tags accumulating, 31G).
 # Always anchor: "^stable$" / "^[0-9a-f]{7,40}$".
 #
-# The `cn/*` policy is left in place on purpose: it is what lets zot's GC
-# age out the Bluefin host images that were published here until the
-# thinkpad moved to NixOS (2026-12-09). Nothing pushes to it any more.
-# Remove the policy together with /var/lib/zot's `cn/` directory, once
-# those blobs are confirmed gone.
+# Only sweatshop/* has a policy. Every other repository (comfylab/app,
+# tastyquant/app, and anything added later) matches none, so retention
+# never deletes their tags. (The `cn/*` policy went away on 2026-12-10
+# with the Bluefin host image it retained.)
 
 { config, lib, ... }:
 
