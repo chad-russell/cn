@@ -1,5 +1,5 @@
-id = "85ee41bb315c15eabe364af68e1bf8ed077b7d23926874db2de80005e6f21592"
-created_at = 1796883436
+id = "59f5953e522c63db109db0534c5a6d711fc63755e344de77ba4be669783e4fe3"
+created_at = 1796910823
 roots = [
     "age",
     "age-keygen",
@@ -262,7 +262,7 @@ blob = "64a93a29d2eca3cc39e9406a2fd969a62533ece670da0066cd22279575018edf"
 
 [[file]]
 dst = ".zshenv"
-blob = "18bb157a7240e7ebf4bffb2d0ea656c38b7f07a223acc672cfe714ada23b1303"
+blob = "9e4cc7f0fbd649a5004a739ea9781b212648a36d65220228a636944fd6027cca"
 
 [[file]]
 dst = ".aws/config"
@@ -598,7 +598,7 @@ blob = "3aa0e562d127b337a377af8d4277a06baf0d019e1e988bc1fb802959803b4863"
 
 [[file]]
 dst = ".local/bin/t3code"
-blob = "05ee4297cd936a0ac7bc0495065a1e951fd0b29327c8a0cb5187c18618a2a596"
+blob = "3147bccab8b23fd48138fdc84678491b97e533d145e2239441be4ec8e16525c5"
 
 [[file]]
 dst = ".local/share/applications/t3code.desktop"

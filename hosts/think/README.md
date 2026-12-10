@@ -160,6 +160,7 @@ sandboxed. The boundary, enforced by `serverHome = false` in
 | restic backup | user units (`[[units]]`) |
 | GDM, GNOME, portals, audio | the Flatpak app set (`[flatpak]`) |
 | podman, flatpak daemon, bubblebox runtime deps | the bubblebox engine (pinned release in `~/.local/bin`) |
+| coding-agent CLIs + agenix secrets (`modules/ai-harnesses.nix`, `agent-secrets.nix`) | T3 Code desktop AppImage launcher (`~/.local/bin/t3code`) |
 
 One owner per file. That is also why this host gets no home-manager user:
 `modules/server-home.nix` writes `~/.zshrc` and friends, which bubblebox

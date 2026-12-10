@@ -1,6 +1,7 @@
 { config, lib, pkgs, unstable, llm-agents, ... }:
 
 let
+  cfg = config.services.t3code-nix;
   agents = llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
   # Resolve harnesses from the host profile, including Cursor's nixpkgs build.
   t3code = agents.t3code.override { providerPackages = [ ]; };
@@ -16,57 +17,66 @@ let
 in {
   imports = [ ./agent-secrets.nix ];
 
-  # Manage the T3 Code CLIs for bee and bees together. T3 Code inherits
-  # the system profile over SSH.
-  environment.systemPackages = [
-    agents.codex
-    agents.claude-code
-    opencode
-    agents.antigravity-cli
-    unstable.cursor-cli
-    t3code
-    pkgs.cloudflared
-  ];
-
-  # Keep the user manager running at boot without an SSH session.
-  users.users.crussell.linger = true;
-  systemd.user.services.t3code-nix = {
-    description = "T3 Code server (Nix)";
-    wantedBy = [ "default.target" ];
-    unitConfig.ConditionUser = "crussell";
-    environment.PATH =
-      lib.mkForce "/run/wrappers/bin:/run/current-system/sw/bin";
-    serviceConfig = {
-      WorkingDirectory = "%h";
-      # Provider + Forgejo tokens for harnesses spawned by T3 Code (OpenCode's
-      # {env:GLOO_API_KEY}, etc.). Boot-started user units don't source
-      # /etc/zshenv, so load the four shared agenix env files directly.
-      EnvironmentFile = [
-        config.age.secrets.zai-api-key.path
-        config.age.secrets.gloo-api-key.path
-        config.age.secrets.openrouter-api-key.path
-        config.age.secrets.forgejo-token.path
-      ];
-      # Let an existing SSH-managed server finish before taking over its
-      # port and ~/.t3 data. A busy port skips startup without a retry loop.
-      ExecCondition = pkgs.writeShellScript "t3code-port-available" ''
-        listeners=$(${pkgs.iproute2}/bin/ss -Hlt 'sport = :${t3Port}') || exit 255
-        if [ -n "$listeners" ]; then
-          echo "T3 Code port ${t3Port} is in use. Leaving the existing listener running."
-          exit 1
-        fi
-      '';
-      ExecStart = "${t3code}/bin/t3 --mode desktop --no-browser "
-        + "--host 127.0.0.1 --port ${t3Port} --base-dir %h/.t3";
-      Restart = "on-failure";
-      RestartSec = "5s";
-    };
+  options.services.t3code-nix.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description =
+      "Install the headless T3 Code server CLI and run t3code-nix.service (servers only; disable on desktop hosts using the T3 Code AppImage).";
   };
 
-  # Use Numtide's signed builds for the pinned harness packages.
-  nix.settings = {
-    extra-substituters = [ "https://cache.numtide.com" ];
-    extra-trusted-public-keys =
-      [ "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=" ];
+  config = {
+    # Shared coding-agent CLIs across bee, bees, and think so every NixOS host
+    # tracks the same pinned harness versions.
+    environment.systemPackages = [
+      agents.codex
+      agents.claude-code
+      opencode
+      agents.antigravity-cli
+      unstable.cursor-cli
+      pkgs.cloudflared
+    ] ++ lib.optional cfg.enable t3code;
+
+    # Keep the user manager running at boot without an SSH session (servers).
+    users.users.crussell.linger = lib.mkIf cfg.enable true;
+
+    systemd.user.services.t3code-nix = lib.mkIf cfg.enable {
+      description = "T3 Code server (Nix)";
+      wantedBy = [ "default.target" ];
+      unitConfig.ConditionUser = "crussell";
+      environment.PATH =
+        lib.mkForce "/run/wrappers/bin:/run/current-system/sw/bin";
+      serviceConfig = {
+        WorkingDirectory = "%h";
+        # Provider + Forgejo tokens for harnesses spawned by T3 Code (OpenCode's
+        # {env:GLOO_API_KEY}, etc.). Boot-started user units don't source
+        # /etc/zshenv, so load the four shared agenix env files directly.
+        EnvironmentFile = [
+          config.age.secrets.zai-api-key.path
+          config.age.secrets.gloo-api-key.path
+          config.age.secrets.openrouter-api-key.path
+          config.age.secrets.forgejo-token.path
+        ];
+        # Let an existing SSH-managed server finish before taking over its
+        # port and ~/.t3 data. A busy port skips startup without a retry loop.
+        ExecCondition = pkgs.writeShellScript "t3code-port-available" ''
+          listeners=$(${pkgs.iproute2}/bin/ss -Hlt 'sport = :${t3Port}') || exit 255
+          if [ -n "$listeners" ]; then
+            echo "T3 Code port ${t3Port} is in use. Leaving the existing listener running."
+            exit 1
+          fi
+        '';
+        ExecStart = "${t3code}/bin/t3 --mode desktop --no-browser "
+          + "--host 127.0.0.1 --port ${t3Port} --base-dir %h/.t3";
+        Restart = "on-failure";
+        RestartSec = "5s";
+      };
+    };
+
+    # Use Numtide's signed builds for the pinned harness packages.
+    nix.settings = {
+      extra-substituters = [ "https://cache.numtide.com" ];
+      extra-trusted-public-keys =
+        [ "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=" ];
+    };
   };
 }

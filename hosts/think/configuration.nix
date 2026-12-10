@@ -27,13 +27,19 @@
 
 {
   imports = [
-    ../../modules/agent-secrets.nix
+    ../../modules/ai-harnesses.nix
     ../../modules/nebula-hosts.nix
     ../../modules/nebula-client.nix
     ./backup.nix
     ./desktop.nix
     ./disk-config.nix
   ];
+
+  # Shared agent CLIs (codex, claude-code, opencode 2.x, antigravity-cli,
+  # cursor-cli, cloudflared) + agent-secrets (/run/agenix/* + /etc/zshenv)
+  # come from modules/ai-harnesses.nix; T3 Code itself stays the self-updating
+  # desktop AppImage managed by bubblebox (~/.local/bin/t3code).
+  services.t3code-nix.enable = false;
 
   networking.hostName = "think";
 
