@@ -100,23 +100,32 @@ in {
         result=FAIL
       fi
 
-      # Did the firmware get a boot entry for the new loader? After a kexec a
-      # few machines refuse EFI variable writes: NixOS would be installed,
-      # but the firmware would keep booting Bluefin.
+      # Did the firmware take the new loader as its first choice? bootctl
+      # puts its "Linux Boot Manager" entry in front of the boot order. After
+      # a kexec a few machines refuse EFI variable writes: NixOS would be
+      # installed, but the firmware would keep booting Bluefin. This goes by
+      # the order rather than by such an entry existing: this ThinkPad has
+      # had systemd-boot before, and still carries old entries by that name.
       fw_entry=unknown
-      if [ -d /sys/firmware/efi/efivars ]; then
+      efi=/sys/firmware/efi/efivars
+      if [ -d "$efi" ]; then
         fw_entry=missing
-        for f in /sys/firmware/efi/efivars/Boot[0-9A-F][0-9A-F][0-9A-F][0-9A-F]-*; do
-          [ -e "$f" ] || continue
-          # A boot entry is attributes(4) + device path length(2), then
-          # the description as UTF-16 — behind the 4 attribute bytes every
-          # efivar carries. Without its NUL bytes, text. (Anchored, so a
-          # mere mention does not count: this decides whether the laptop's
-          # owner has anything left to do.)
-          if tail -c +11 "$f" | tr -d '\000' | grep -a -q -e '^Linux Boot Manager' -e '^NixOS'; then
-            fw_entry=present
-          fi
-        done
+        # 4 attribute bytes, then the order as little-endian 16-bit numbers.
+        first=$(tail -c +5 "$efi/BootOrder-8be4df61-93ca-11d2-aa0d-00e098032b8c" 2> /dev/null \
+          | od -An -v -tu2 | awk 'NR == 1 { print $1; exit }')
+        if [ -n "$first" ]; then
+          for f in "$efi/Boot$(printf '%04X' "$first")"-*; do
+            [ -e "$f" ] || continue
+            # A boot entry is attributes(4) + device path length(2), then
+            # the description as UTF-16 — behind the 4 attribute bytes every
+            # efivar carries. Without its NUL bytes, text. (Anchored, so a
+            # mere mention does not count: this decides whether the laptop's
+            # owner has anything left to do.)
+            if tail -c +11 "$f" | tr -d '\000' | grep -a -q -e '^Linux Boot Manager' -e '^NixOS'; then
+              fw_entry=present
+            fi
+          done
+        fi
       fi
 
       # Keep the logs on the disk, in home, where they can be read from
@@ -163,7 +172,7 @@ in {
       if [ "$fw_entry" = present ]; then
         echo "Rebooting into NixOS. Bluefin stays in the firmware boot menu (F12)."
       else
-        echo "The firmware has no boot entry for NixOS yet, so the laptop will"
+        echo "The firmware does not try the NixOS loader first, so the laptop will"
         echo "come back up in Bluefin. That is fixed from there: hosts/think/README.md,"
         echo "under 'If the laptop comes back up in Bluefin'."
       fi

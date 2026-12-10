@@ -93,24 +93,32 @@ cmp -s "$esp/EFI/BOOT/BOOTX64.EFI" "$esp/EFI/systemd/systemd-bootx64.efi" \
   && ok "EFI/BOOT/BOOTX64.EFI (the fallback path) now holds systemd-boot — bootctl always does that" \
   && echo "  info  Fedora's loader at that fallback path is gone; its real one, EFI/fedora, is not"
 
-# ── the firmware: an entry for the new loader ──
-# Written by this install, from an installer that got here by kexec. If
-# this did not work, the laptop would come back up in Bluefin for good.
+# ── the firmware: the new loader is its first choice ──
+# bootctl puts its entry in front of the boot order, from an installer that
+# got here by kexec. By the order, not by such an entry existing: the real
+# ThinkPad still carries old ones by that name. If this did not work, the
+# laptop would come back up in Bluefin for good.
 fw=unknown
-if [ -d /sys/firmware/efi/efivars ]; then
+efi=/sys/firmware/efi/efivars
+if [ -d "$efi" ]; then
   fw=missing
-  for f in /sys/firmware/efi/efivars/Boot[0-9A-F][0-9A-F][0-9A-F][0-9A-F]-*; do
-    [ -e "$f" ] || continue
-    # A boot entry is attributes(4) + device path length(2), then the
-    # description as UTF-16 — behind the 4 attribute bytes every efivar
-    # carries. Without its NUL bytes, text. (Anchored, so a mere mention
-    # elsewhere in the entry does not count.)
-    if tail -c +11 "$f" | tr -d '\000' | grep -a -q '^Linux Boot Manager'; then fw=present; fi
-  done
+  # 4 attribute bytes, then the order as little-endian 16-bit numbers.
+  first=$(tail -c +5 "$efi/BootOrder-8be4df61-93ca-11d2-aa0d-00e098032b8c" 2> /dev/null \
+    | od -An -v -tu2 | awk 'NR == 1 { print $1; exit }')
+  if [ -n "$first" ]; then
+    for f in "$efi/Boot$(printf '%04X' "$first")"-*; do
+      [ -e "$f" ] || continue
+      # A boot entry is attributes(4) + device path length(2), then the
+      # description as UTF-16 — behind the 4 attribute bytes every efivar
+      # carries. Without its NUL bytes, text. (Anchored, so a mere mention
+      # elsewhere in the entry does not count.)
+      if tail -c +11 "$f" | tr -d '\000' | grep -a -q '^Linux Boot Manager'; then fw=present; fi
+    done
+  fi
 fi
 [ "$fw" = present ] \
-  && ok "the firmware has a boot entry for systemd-boot (EFI variables could be written after a kexec)" \
-  || fail "no firmware boot entry for systemd-boot ($fw): the laptop would keep booting Bluefin"
+  && ok "the firmware's first choice is systemd-boot (EFI variables could be written after a kexec)" \
+  || fail "systemd-boot is not the firmware's first choice ($fw): the laptop would keep booting Bluefin"
 
 # ── home, the snapshot, Bluefin's own files, and crussell's password ──
 unmount_all

@@ -23,8 +23,12 @@ pkgs.writeShellScriptBin "think-stage" ''
     fail() { echo "think-stage: $*" >&2; exit 1; }
     [ "$(cat /proc/sys/kernel/kexec_load_disabled 2> /dev/null || echo 1)" = 0 ] \
       || fail "kexec is disabled in the running kernel; reboot the laptop and try again"
-    lockdown=$(cat /sys/kernel/security/lockdown 2> /dev/null || echo '[none]')
-    [ "$lockdown" = "[none]" ] || fail "kernel lockdown is $lockdown: it would refuse the switch installer"
+    # The file lists every level with the current one in brackets:
+    # "[none] integrity confidentiality".
+    lockdown=$(sed -n 's/.*\[\([^]]*\)\].*/\1/p' /sys/kernel/security/lockdown 2> /dev/null)
+    [ "$lockdown" = none ] || fail "kernel lockdown is '${
+      "lockdown:-unknown"
+    }': it would refuse the switch installer"
     [ -e /dev/disk/by-uuid/6B85-692E ] || fail "no disk with the expected ESP"
     [ -s "$HOME/.config/age/key.txt" ] \
       || fail "~/.config/age/key.txt is missing: agenix could not decrypt secrets at first boot"
@@ -39,8 +43,12 @@ pkgs.writeShellScriptBin "think-stage" ''
   mkdir -p "$work/cache"
   ${lib.getExe pkgs.nix} copy \
     --to "file://$work/cache?compression=zstd&compression-level=3" ${thinkSystem}
+  # A copy of the store's files is read-only: make it writable before
+  # replacing it, and before adding to it below.
+  chmod -R u+w "$work/bundle" 2> /dev/null || true
   rm -rf "$work/bundle"
   cp -a ${bundle}/. "$work/bundle/"
+  chmod -R u+w "$work/bundle"
   # Nothing is appended to the installer's kernel command line.
   : > "$work/bundle/cmdline-extra"
 
