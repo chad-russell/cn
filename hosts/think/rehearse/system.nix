@@ -11,6 +11,12 @@
     lib.mkForce (rehearsal.secret "restic-password");
   age.secrets.restic-s3-credentials.file =
     lib.mkForce (rehearsal.secret "restic-s3-credentials");
+  age.secrets.zai-api-key.file = lib.mkForce (rehearsal.secret "zai-api-key");
+  age.secrets.gloo-api-key.file = lib.mkForce (rehearsal.secret "gloo-api-key");
+  age.secrets.openrouter-api-key.file =
+    lib.mkForce (rehearsal.secret "openrouter-api-key");
+  age.secrets.forgejo-token.file =
+    lib.mkForce (rehearsal.secret "forgejo-token");
 
   services.nebula.networks.homelab.enable = lib.mkForce false;
 

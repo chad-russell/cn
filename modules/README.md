@@ -11,7 +11,8 @@ Shared NixOS modules. Each host's `configuration.nix` lists what it imports; ser
 - `freshness-checks.nix` — periodic health checks with ntfy alerting
 - `beszel-agent.nix` — Beszel agent (default-on for importers; imported by bees, bee, nas, gateway)
 - `vector-log-shipper.nix` — journald→OpenObserve Vector agent (default-on for importers)
-- `ai-harnesses.nix` — agent harness CLIs for bee and bees (codex, Claude Code, OpenCode, Cursor, Antigravity, T3 Code, cloudflared) and the `t3code-nix` user service
+- `agent-secrets.nix` — shared user-readable agenix env files (`zai-api-key`, `gloo-api-key`, `openrouter-api-key`, `forgejo-token`) for `bee`, `bees`, and `think`
+- `ai-harnesses.nix` — agent harness CLIs for bee and bees (codex, Claude Code, OpenCode, Cursor, Antigravity, T3 Code, cloudflared) and the `t3code-nix` user service (imports `agent-secrets.nix`)
 - `dsh.nix` — DeepSeek Harness (dsh) web UI on bee
 - `sweatshop-sandbox-host.nix` — sweatshop sandbox host: rootless podman API over TCP on Nebula
 - `port-previews.nix` — per-worktree preview stacks
