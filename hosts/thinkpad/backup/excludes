@@ -7,7 +7,8 @@
 #      (The **/ form has quirks with dotted / deep paths and is avoided.)
 #   2. /data/<path> — literal home-relative path, root-anchored. Use this for
 #      location-specific dirs where a bare basename would be too broad.
-#      (/data is the bind target in restic-backup.container; change together.)
+#      (/data is a historical prefix: the Bluefin-era container bound home
+#      there. hosts/think/backup.nix rewrites it to the real home path.)
 
 # ── Build artifacts & language caches (basename catchall) ──
 node_modules

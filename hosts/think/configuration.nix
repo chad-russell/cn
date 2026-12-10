@@ -5,10 +5,12 @@
 # host-image/, removed 2026-12-10); README.md maps each of its steps to
 # where it landed here and in desktop.nix/backup.nix.
 #
-# STATUS: skeleton. `nix flake check` evaluates and builds this toplevel
-# on every PR, but nothing is installed and nothing deploys it: think has
-# no `deployUser` in lib/host-meta.nix (so the deploy/install apps refuse
-# it) and .forgejo/workflows/deploy.yml hardcodes the server host list.
+# STATUS: the laptop's only OS since 2026-12-10 (Bluefin removed from
+# the disk the day after the switch). `nix flake check` evaluates and
+# builds this toplevel on every PR, but nothing deploys it: think has
+# no `deployUser` in lib/host-meta.nix (so the deploy/install apps
+# refuse it) and .forgejo/workflows/deploy.yml hardcodes the server
+# host list. It is applied on the laptop with `nixos-rebuild`.
 #
 # OWNERSHIP BOUNDARY — one owner per thing:
 #   NixOS (this dir)  kernel, boot, firmware, networking, Nebula,
@@ -39,15 +41,17 @@
   boot.loader.systemd-boot = {
     enable = true;
     # Kernels and initrds live on the ESP itself — no XBOOTLDR. One
-    # generation is ~55M (14M kernel + 41M initrd) against the ~586M
-    # that was free on the 600M ESP, so six fit with room to spare for
-    # Fedora's loader beside them. Bluefin's 2G /boot is never mounted,
-    # let alone written. Older system generations still exist in the
-    # store (nix.gc keeps 15); `nixos-rebuild --rollback` re-adds a
-    # pruned boot entry when selected.
+    # generation is ~55M (14M kernel + 41M initrd) on the 600M ESP, so
+    # six fit with room to spare (Fedora's loader used to share it; it
+    # was removed on 2026-12-10). The 2G ext4 partition that was
+    # Bluefin's /boot is never mounted, let alone written. Older system
+    # generations still exist in the store (nix.gc keeps 15);
+    # `nixos-rebuild --rollback` re-adds a pruned boot entry when
+    # selected.
     configurationLimit = 6;
   };
-  # NixOS defaults the ESP to /boot; here that is Bluefin's partition.
+  # NixOS defaults the ESP to /boot; here /boot is a plain directory and
+  # the ESP is the 600M vfat partition, mounted at /boot/efi.
   boot.loader.efi.efiSysMountPoint = "/boot/efi";
   boot.loader.efi.canTouchEfiVariables = true;
 
@@ -102,11 +106,11 @@
   };
 
   # ── Nebula ───────────────────────────────────────────────────────
-  # Defaults come from modules/nebula-client.nix and match the old
-  # rootful-quadlet config (hosts/thinkpad/nebula/config.yaml): dual
-  # lighthouses, Hetzner relay, roaming client. Certs are NOT managed by
+  # Defaults come from modules/nebula-client.nix: dual
+  # lighthouses, Hetzner relay, roaming client — the same shape as the
+  # rootful-quadlet config think had on Bluefin. Certs are NOT managed by
   # the module — place ca.crt / host.crt / host.key in /etc/nebula/
-  # before first boot (README.md).
+  # (README.md, "Disk layout").
   services.nebula.networks.homelab.tun.device = "nebula0";
 
   # ── Tailscale: installed, on demand ──────────────────────────────

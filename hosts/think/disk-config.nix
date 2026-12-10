@@ -1,24 +1,22 @@
 # ── think: disk layout ──────────────────────────────────────────────
 #
-# DESCRIBES the disk this ThinkPad T14 Gen 6 already has; it does not
-# create anything (unlike the servers' disko layouts). Nothing is
-# formatted, so Bluefin's own boot entry stays intact as a fallback.
+# DESCRIBES the disk this ThinkPad T14 Gen 6 has; it does not create
+# anything (unlike the servers' disko layouts). The subvolumes were made
+# by hand, and a reinstall has to make them again (README.md,
+# "Reinstall").
 #
-#   nvme0n1p1  600M  vfat   ESP  → /boot/efi  (NixOS kernel + initrd land
-#                                    here too: ~55M per generation against
-#                                    the ~586M that was free)
-#   nvme0n1p2  2G    ext4   Bluefin's /boot — not mounted by NixOS, untouched
+#   nvme0n1p1  600M  vfat   ESP  → /boot/efi  (systemd-boot; NixOS
+#                                    kernel + initrd land here too: ~55M
+#                                    per generation)
+#   nvme0n1p2  2G    ext4   unused: Bluefin's /boot until 2026-12-10
 #   nvme0n1p3  475G  btrfs
-#     root         ostree deployment root   (Bluefin)
-#     var          Bluefin /var
-#     home      →  /home       carried over in place
+#     home      →  /home       carried over in place from Bluefin
 #     nixos-root →  /
 #     nixos-nix  →  /nix
 #     nixos-var  →  /var
 #
-# install.sh creates the three nixos-* subvolumes beside Bluefin's and
-# mounts all of this under /mnt. `home` is the existing subvolume: same
-# logins, Flatpak app data and bubblebox store, no restore.
+# `home` is the subvolume Bluefin already had: same logins, Flatpak app
+# data and bubblebox store, nothing restored.
 
 let
   btrfs = subvol: {

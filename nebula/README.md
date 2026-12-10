@@ -97,7 +97,7 @@ Nix-managed current config:
 - `modules/nebula-hosts.nix` - `/etc/hosts` entries for overlay names.
 - `hosts/bee/configuration.nix` - `bee` client plus local lighthouse.
 - `hosts/bees/configuration.nix` - `bees` client (service endpoint `10.10.0.6`).
-- `hosts/think/configuration.nix` - `think` laptop client (native `nebula@homelab`, `10.10.0.10`). `hosts/thinkpad/nebula/` (rootful podman quadlet) is the legacy Bluefin setup, rollback only.
+- `hosts/think/configuration.nix` - `think` laptop client (native `nebula@homelab`, `10.10.0.10`). Its certs are hand-placed in `/etc/nebula/` (from `pki/thinkpad.*`), not managed by the module.
 
 Manual/templates:
 

@@ -176,34 +176,6 @@
 
       # ── Packages ─────────────────────────────────────────────────
       packages.x86_64-linux.dsh = dshPkg;
-      # ── think install rehearsal (hosts/think/rehearse/) ───────────
-      # `nix run .#think-rehearsal` installs the think system onto a disk
-      # image with the ThinkPad's partition layout, through
-      # hosts/think/install.sh, then boots it under OVMF and checks it.
-      # Needs KVM to run; `nix flake check` only builds the VM.
-      packages.x86_64-linux.think-rehearsal-vm =
-        (import ./hosts/think/rehearse { inherit lib pkgs nixpkgs self; }).vm;
-      packages.x86_64-linux.think-rehearsal = (import ./hosts/think/rehearse {
-        inherit lib pkgs nixpkgs self;
-      }).runner;
-
-      # ── The switch without a USB stick (hosts/think/kexec.nix) ────
-      # `think-kexec` is the installer the laptop is kexec'd into.
-      # `think-stage` puts it, and the NixOS system as a binary cache on
-      # the laptop's own disk, on the laptop. Run from bee or bees, where
-      # the store is warm:   nix run .#think-stage -- crussell@10.10.0.10
-      packages.x86_64-linux.think-kexec =
-        (import ./hosts/think/kexec-bundle.nix { inherit lib pkgs nixpkgs; }) {
-          thinkSystem =
-            self.nixosConfigurations.think.config.system.build.toplevel;
-        };
-      packages.x86_64-linux.think-stage = import ./hosts/think/stage.nix {
-        inherit lib pkgs;
-        bundle = self.packages.x86_64-linux.think-kexec;
-        thinkSystem =
-          self.nixosConfigurations.think.config.system.build.toplevel;
-      };
-
       # ── Eval gate (nix flake check) ──────────────────────────────
       # Eval the full system toplevel for each NixOS host. Catches syntax
       # errors, option typos, and type mismatches without deploying.
@@ -211,14 +183,7 @@
       checks.x86_64-linux = (builtins.listToAttrs (builtins.map (host: {
         name = host;
         value = self.nixosConfigurations.${host}.config.system.build.toplevel;
-      }) (builtins.attrNames self.nixosConfigurations))) // {
-        # Gate for the rehearsal: lints its scripts and evaluates its VM
-        # derivation. (Building the VM would pull an 11G closure onto the
-        # runner; running it needs KVM. `nix run .#think-rehearsal` does.)
-        think-rehearsal = (import ./hosts/think/rehearse {
-          inherit lib pkgs nixpkgs self;
-        }).evalCheck;
-      };
+      }) (builtins.attrNames self.nixosConfigurations)));
 
       # ── Deploy script (nix run .#deploy) ─────────────────────────
       apps.x86_64-linux.deploy = {
@@ -327,11 +292,6 @@
               nix run github:nix-community/nixos-anywhere -- --flake .#$HOST $SSH_USER@$IP
             ''
           }/bin/install";
-      };
-
-      apps.x86_64-linux.think-stage = {
-        type = "app";
-        program = "${self.packages.x86_64-linux.think-stage}/bin/think-stage";
       };
     };
 }
