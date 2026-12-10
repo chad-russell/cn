@@ -43,7 +43,7 @@ FEED_URL="https://physcad.io/updates/latest-linux.yml"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/physcad-launcher"
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "physcad: missing dependency: $1" >&2; exit 1; }; }
-need curl; need openssl
+need curl; need sha512sum; need base64
 
 # The AppImage currently installed (highest version; sort -V).
 installed() {
@@ -66,7 +66,10 @@ say() {
 # (electron-builder standard). Size is a cheap second check.
 verify() {
   local f="$1" want="$2" want_size="${3:-}" got have_size
-  got="$(openssl dgst -sha512 -binary "$f" | openssl base64 -A)" || return 1
+  # coreutils only (sha512sum hex -> raw -> base64): openssl is not on a
+  # stock NixOS PATH. The hex->raw step is plain printf, no xxd needed.
+  got="$(sha512sum "$f" | cut -d' ' -f1)" || return 1
+  got="$(printf '%b' "$(sed 's/../\\x&/g' <<<"$got")" | base64 -w0)"
   if [ "$got" != "$want" ]; then
     echo "physcad: sha512 mismatch for $f" >&2
     echo "  want: $want" >&2
@@ -162,6 +165,18 @@ fi
 # the "Cannot mount AppImage" runtime error (the runtime prints that to
 # stdout, its fuse error to stderr), retry with --appimage-extract-and-run
 # (see the FUSE note in the header).
+# NixOS: a type-2 AppImage's runtime and its Electron payload expect an FHS
+# /lib (libglib, libnss, ...) that NixOS does not have. appimage-run
+# (programs.appimage in hosts/think) extracts it once into
+# ~/.cache/appimage-run/<sha256> and runs AppRun in a bwrap FHS env, still
+# exporting $APPIMAGE as the real file, so electron-updater keeps updating
+# it in place. Bluefin keeps the direct FUSE path below.
+if [ -e /etc/NIXOS ]; then
+  command -v appimage-run >/dev/null 2>&1 \
+    || { echo "physcad: appimage-run not on PATH (programs.appimage.enable in hosts/think)" >&2; exit 1; }
+  exec appimage-run "$appimage" "$@"
+fi
+
 out="$(mktemp)"; err="$(mktemp)"; rc=0
 "$appimage" "$@" >"$out" 2>"$err" || rc=$?
 if [ "$rc" -ne 0 ] && grep -q 'Cannot mount AppImage' "$out" "$err"; then
