@@ -3,8 +3,9 @@
 #   1. build the image            (image/build.sh)
 #   2. seed the config volume     (seed.sh)
 #
-# The Quadlet itself ships IN THE HOST IMAGE (host-image/quadlets/
-# nebula.container, enabled at boot) — nothing installs into /etc anymore.
+# Bluefin only. The Quadlet SHIPPED in the Bluefin host image
+# (nebula.container, enabled at boot). On NixOS, Nebula is native:
+# `nebula@homelab` (hosts/think/configuration.nix).
 # Re-run this after editing config.yaml (seed) or the container image (build);
 # then `sudo systemctl restart nebula`.
 #

@@ -2,8 +2,9 @@
 # One-shot setup for the on-demand Tailscale container:
 #   1. pull the upstream image (idempotent)
 #
-# The Quadlet ships IN THE HOST IMAGE (host-image/quadlets/tailscale.container,
-# on-demand by design — no boot enablement). Start with
+# Bluefin only. The Quadlet SHIPPED in the Bluefin host image
+# (tailscale.container, on-demand by design). On NixOS:
+# `sudo systemctl start tailscaled`. On Bluefin, start with
 # `sudo systemctl start tailscale`.
 #
 # Idempotent — safe to re-run. Re-running picks up an updated image and/or an

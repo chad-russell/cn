@@ -121,9 +121,9 @@ Release notes: https://github.com/tailscale/tailscale/releases
 ## Files
 
 - `tailscale.container` — the rootful Quadlet unit (no `[Install]` by design).
-- (the Quadlet itself ships in the HOST IMAGE — `host-image/quadlets/
-  tailscale.container`, baked with no boot enablement; there is no
-  install step anymore)
+- (the Quadlet itself SHIPPED in the Bluefin host image: its
+  `quadlets/tailscale.container`, baked with no boot enablement; the image
+  sources were removed from the repo on 2026-12-10, git history has them)
 - `setup.sh` — pull the upstream image (the `cjust tailscale` entry point).
 
 ## Notes / gotchas

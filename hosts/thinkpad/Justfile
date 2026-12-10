@@ -1,12 +1,12 @@
-# cjust — post-install & maintenance tasks for the thinkpad atomic host.
+# cjust — post-install & maintenance tasks for the thinkpad (think).
 #
 # Entry point is the `cjust` shell function (bubblebox/files/.zshrc):
 #   cjust            → fuzzy recipe chooser (`just --choose`, needs fzf)
 #   cjust <recipe>   → run a recipe directly
 #   cjust -l         → list all recipes
 #
-# thinkpad-only. Recipes assume a Fedora Silverblue/bootc host with `just` and
-# `fzf` baked into the host image (host-image/Containerfile). Both are
+# thinkpad-only. Recipes assume the NixOS `think` host (hosts/think/),
+# which ships `just`, `fzf` and `python3` system-wide. Those are
 # host-native on purpose: `cjust` must work before any tool sandbox is set up,
 # and the menu must not depend on the thing it bootstraps.
 #
@@ -23,8 +23,8 @@
 # Path to the bubblebox profile — single source of truth for the root list
 # (was: a hand-maintained `bubblebox_tools` string that had to be kept in sync
 # with this file's `packages` list). Recipes below read this via a python3
-# one-liner at runtime (tomllib is in stdlib since 3.11; the host image ships
-# python3). `bubblebox build` gracefully skips any "virtual entrypoint" whose
+# one-liner at runtime (tomllib is in stdlib since 3.11; NixOS ships
+# python3 system-wide here). `bubblebox build` gracefully skips any "virtual entrypoint" whose
 # `package` field points at another package (e.g. age-keygen → age) — no
 # Containerfile of its own to build, no error.
 bubblebox_profile := justfile_directory() + "/bubblebox/profile.toml"
@@ -51,7 +51,7 @@ bubblebox_bin := env_var_or_default("BUBBLEBOX_BIN", env_var_or_default("HOME", 
 # profile is the single source of truth.
 
 # Full first-run setup: all bubblebox tools. Run this on a fresh
-# install (after the host image is booted). Idempotent. The bubblebox SOURCE
+# install (after NixOS is installed). Idempotent. The bubblebox SOURCE
 # is declared in bubblebox/profile.toml (profile-authoritative) — no separate
 # `source add` step. Dotfiles and units are applied by `bubblebox-apply`.
 # (opencode retired 2026-09-02; hermes desktop + dsh CLI removed from this
@@ -59,8 +59,8 @@ bubblebox_bin := env_var_or_default("BUBBLEBOX_BIN", env_var_or_default("HOME", 
 [group('setup')]
 setup: bubblebox-install bubblebox-doctor bubblebox-apply bubblebox-fj
     @echo "==> Setup complete."
-    @echo "    If host-image deps changed (just/fzf/nodejs/npm), rebuild & reboot:"
-    @echo "      cjust image-rebuild && systemctl reboot"
+    @echo "    OS-level deps live in hosts/think/ now: apply with"
+    @echo "      cd ~/Code/cn && git pull && sudo nixos-rebuild switch --flake .#think"
 
 # (gnome-right-click-resize retired: resize-with-right-button is declared in
 #  bubblebox/files/.config/dconf/bubblebox.d/00-thinkpad.)
@@ -75,8 +75,8 @@ setup: bubblebox-install bubblebox-doctor bubblebox-apply bubblebox-fj
 # land on disk. We build from git HEAD because the GitHub *release* tag lags
 # ~a year behind master, and active icon updates only land on master.
 #
-# Kept out of the host image on purpose — icons are easy to iterate on per-user
-# and don't deserve an image rebuild + reboot cycle. (Niri has no icon-theme
+# Kept out of hosts/think/ on purpose — icons are easy to iterate on per-user
+# and don't deserve a nixos-rebuild. (Niri has no icon-theme
 # knob in config.kdl — it's a cursor compositor, not a theming layer. GTK apps
 # under Niri read ~/.config/gtk-{3,4}.0/settings.ini for icon-theme-name; GNOME
 # reads org.gnome.desktop.interface via dconf. Both are set here so the theme
@@ -405,8 +405,8 @@ t3code-status:
 
 # ═══════════════════════════════════════════════════════════════════════════
 # desktoppak — RETIRED 2026-09-01. The bwrap-payload experiment lost to the
-# normal bootc/image path; compositors ship in the host image (see
-# host-image/Containerfile). One final cleanup recipe remains for the live
+# normal Bluefin image path (the compositor stack was not ported to NixOS;
+# GNOME is the only session). One final cleanup recipe remains for the live
 # host's /usr/local leftovers; once it has run once, this whole section can
 # be deleted. It is kept only so the removal is a discoverable cjust verb
 # instead of tribal knowledge.
@@ -692,107 +692,29 @@ bubblebox-fj: bubblebox-link-profile
     {{ bubblebox_bin }} run fj -- version
     {{ bubblebox_bin }} export fj
 
-# host image (bootc)
-# ═══════════════════════════════════════════════════════════════════════════
-#
-# The NORMAL flow is registry-driven, built on bees:
-#   a PR that touches the image builds + verifies it once; MERGING it
-#   promotes that exact image to 10.10.0.6:5000/cn/thinkpad-host:stable
-#   (ci.yml thinkpad-image job; hosts/bees/thinkpad-image-ci.sh). So after a
-#   merge, once that job is green: `cjust image-upgrade`, then reboot.
-#   The daily thinkpad-image-build.timer (05:10) still rebuilds for Fedora
-#   base/dnf updates. `cjust image-rebuild` = build NOW without a merge
-#   (e.g. pull today's Fedora updates); rarely needed.
-#
-# BREAK-GLASS (bees/Nebula down only): build locally from host-image/ —
-#   cd hosts/thinkpad/host-image && ./build.sh && ./switch.sh && reboot
-# A local build lands on a DIFFERENT bootc reference (containers-storage:),
-# so moving back to the registry flow later is another switch. See
-# host-image/README.md. Deliberately NOT cjust recipes: the menu should
-# point at the normal flow, and a mis-fired break-glass is costly.
-
-# Build on bees NOW (pulls origin/main there), wait, then pull + stage here.
-# Requires: SSH key to bees (same ed25519 as elsewhere) + Nebula up.
-# Not needed after a merge (CI already promoted the image; use image-upgrade);
-# this is for "rebuild against today's Fedora updates".
-#
-# Waits with `systemctl start --wait`, which returns when the oneshot finishes
-# (non-zero if the build failed). The old version followed the log with
-# `journalctl -f`, which never exits on its own, so the image-upgrade step
-# below never ran and the recipe had to be Ctrl-C'd (2026-11). The log is
-# streamed alongside and stopped once the build returns.
-[group('host image')]
-image-rebuild:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    echo "==> building on bees (pulls origin/main there; ~6 min with a warm cache) ..."
-    ssh -o IdentitiesOnly=yes crussell@10.10.0.6 '
-      sudo journalctl -u thinkpad-image-build.service -f -n 0 -o cat & tail_pid=$!
-      rc=0; sudo systemctl start --wait thinkpad-image-build.service || rc=$?
-      sleep 1; sudo kill "$tail_pid" 2>/dev/null || true
-      exit "$rc"'
-    echo
-    echo "==> build published; pulling + staging on this host"
-    {{ just_executable() }} --justfile "{{ justfile_directory() }}/Justfile" image-upgrade
-
-# One-time: adopt the bees registry image as the host's boot image. (sudo)
-# Only for first adoption or changing image reference; for routine updates
-# use `image-upgrade`. Reboot after. See host-image/switch.sh.
-[group('host image')]
-image-switch:
-    {{ justfile_directory() }}/host-image/switch.sh
-
-# Routine: pull the latest :stable from bees's registry + stage a new deployment.
-# (sudo) Downloads only changed layers. Reboot to go live.
-[group('host image')]
-image-upgrade:
-    {{ justfile_directory() }}/host-image/upgrade.sh
-
-# One-time, AFTER rebooting into an image with the baked units (3.9): remove
-# the /etc copies the old install.sh flow left behind — /etc SHADOWS /usr, so
-# until they're gone the baked quadlets/timers aren't the ones running.
-# Safe post-reboot: identical content, and the baked versions are already
-# active. Removes: quadlet copies, restic timers, ntfy template, the
-# hand-made nebula wants symlink (the image ships its own).
-[group('host image')]
-image-adopt-units:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    for f in \
-        /etc/containers/systemd/nebula.container \
-        /etc/containers/systemd/tailscale.container \
-        /etc/containers/systemd/restic-backup.container \
-        /etc/containers/systemd/restic-check.container \
-        /etc/systemd/system/restic-backup.timer \
-        /etc/systemd/system/restic-check.timer \
-        "/etc/systemd/system/restic-ntfy-failure@.service" \
-        /etc/systemd/system/multi-user.target.wants/nebula.service; do
-      if [ -e "$f" ] || [ -L "$f" ]; then sudo rm -f "$f" && echo "removed $f"; fi
-    done
-    sudo systemctl daemon-reload
-    echo "==> baked units now authoritative (host-image/quadlets + systemd/)"
-
-
 # ═══════════════════════════════════════════════════════════════════════════
 # system
 # ═══════════════════════════════════════════════════════════════════════════
 
-# Build the nebula image + (re)seed its config volume (idempotent). The
-# Quadlet itself ships in the host image; after re-seeding, restart with
-# `sudo systemctl restart nebula`.
+# Bluefin only (legacy): build the nebula image + (re)seed its config
+# volume (idempotent). The Quadlet shipped in the Bluefin host image. On
+# NixOS, Nebula is native: `nebula@homelab` (hosts/think/configuration.nix).
+# After re-seeding on Bluefin, restart with `sudo systemctl restart nebula`.
 [group('system')]
 nebula:
     {{ justfile_directory() }}/nebula/setup.sh
 
-# Build the restic image + seed creds + init the S3 repo (daily backup +
-# weekly check timers ship in the host image). S3-only; see backup/README.md.
-# Idempotent — re-run after editing backup/excludes.
+# Bluefin only (legacy): build the restic image + seed creds + init the S3
+# repo. S3-only; see backup/README.md. On NixOS, backup is native:
+# `restic-backups-think.timer` (hosts/think/backup.nix), which reads this
+# same backup/excludes — editing it needs no re-run here, only a rebuild.
 [group('system')]
 backup:
     {{ justfile_directory() }}/backup/setup.sh
 
-# Pull the upstream image (the on-demand Tailscale Quadlet ships in the host
-# image, NOT enabled at boot). Start it manually when needed:
+# Bluefin only (legacy): pull the upstream image (the on-demand Tailscale
+# Quadlet shipped in the Bluefin host image, NOT enabled at boot). On
+# NixOS, run `sudo systemctl start tailscaled` instead. On Bluefin:
 #   sudo systemctl start tailscale
 #   sudo podman exec tailscale tailscale up   # first time only (browser auth)
 # See tailscale/README.md. Idempotent.
@@ -802,19 +724,19 @@ tailscale:
 
 # Authorize this host's own ed25519 pub key for inbound SSH (remote access
 # over Nebula from bee/bees). Idempotent. The SAME keypair lives on bee and
-# bees. The key-only-auth drop-in + `systemctl enable sshd` ship in the HOST
-# IMAGE (host-image/etc/ssh/sshd_config.d/, Containerfile 3.9) — this
-# recipe is only the per-host authorized_keys state.
+# bees. The key-only-auth drop-in + enabling sshd are part of the NixOS
+# config (hosts/think/configuration.nix, `services.openssh`) — this recipe
+# is only the per-host authorized_keys state.
 #
 # Why key-only (baked): crussell has a password set, and sshd binds to ALL interfaces
 # (Nebula 10.10.0.10 + LAN/WiFi). Disabling password auth avoids opening a new
 # LAN brute-force surface and matches the gateway posture. To allow password
-# auth again, delete /etc/ssh/sshd_config.d/10-key-only.conf and restart sshd.
+# auth again, change `services.openssh.settings` there and rebuild.
 #
 # Connect from bee/bees over Nebula:
 #   ssh -o IdentitiesOnly=yes crussell@10.10.0.10
 # Authorize the shared ed25519 key only (per-host key STATE — the key-only
-# drop-in and `systemctl enable sshd` ship in the host image, Containerfile 3.9).
+# drop-in and enabling sshd are part of the NixOS config).
 [group('system')]
 ssh:
     #!/usr/bin/env bash
@@ -833,63 +755,16 @@ ssh:
     echo "    ssh -o IdentitiesOnly=yes crussell@10.10.0.10"
     sudo ss -tlnp 2>/dev/null | grep ':22 ' || true
 
-# Sync the Nebula overlay hostnames into the live /etc/hosts NOW, without
-# waiting for the next image upgrade + reboot. (sudo)
-#
-# The host image already bakes these entries into /usr/etc/hosts (Containerfile
-# step 3.7), and ostree flows image defaults into /etc on upgrade — this recipe
-# is the stopgap for a host that hasn't rebooted onto a hosts-carrying image
-# yet. It appends the EXACT same fragment (hosts/thinkpad/host-image/
-# nebula-hosts, generated from lib/host-meta.nix by
-# `nix run .#render-thinkpad-hosts`), so when the image later ships the same
-# bytes there is no conflict — ostree's 3-way merge stays clean and /etc/hosts
-# keeps tracking the image default.
-#
-# Idempotent: no-ops when the file already ends with the current fragment;
-# refreshes (marker-block replace) if host-meta.nix changed since the last sync.
-# Do NOT hand-edit /etc/hosts afterwards — a modified file stops cleanly
-# tracking image updates.
-[group('system')]
-hosts-sync:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    frag="{{ justfile_directory() }}/host-image/nebula-hosts"
-    hosts=/etc/hosts
-    [ -f "$frag" ] || { echo "ERROR: $frag missing (run from the cn repo)." >&2; exit 1; }
-    # Already synced (file ends with exactly this fragment)? Untouched no-op —
-    # important on an image-managed host: rewriting would mark /etc/hosts
-    # user-modified and stop clean ostree merges.
-    if tail -n "$(wc -l < "$frag")" "$hosts" | diff -q - "$frag" >/dev/null 2>&1; then
-        echo "==> /etc/hosts already ends with the current fragment — nothing to do."
-        getent hosts bees || true
-        exit 0
-    fi
-    # Drop any previously synced block (marker line through EOF), then append
-    # the fresh fragment. Safe: our block is always the file's tail.
-    if grep -q '^# --- Nebula overlay hosts' "$hosts"; then
-        echo "  replacing previously synced block (host-meta changed?)"
-        sudo sed -i '\|^# --- Nebula overlay hosts|,$d' "$hosts"
-    fi
-    # Ensure the file ends with a newline before appending.
-    [ -n "$(tail -c 1 "$hosts")" ] && printf '\n' | sudo tee -a "$hosts" >/dev/null
-    sudo tee -a "$hosts" < "$frag" >/dev/null
-    echo "==> appended Nebula overlay hosts to /etc/hosts:"
-    tail -n +1 "$frag" | sed 's/^/    /'
-    echo "==> resolution check:"
-    getent hosts bees bee nas nebula-hetzner nebula-lh homeassistant
-
-# Show the current state of this machine: host-image version, bootc deployment,
-# bubblebox mounts + wrappers, and linked user units.
+# Show the current state of this machine: the NixOS generation, bubblebox
+# mounts + wrappers, and linked user units.
 # Read-only.
 [group('system')]
 status:
     #!/usr/bin/env bash
     set -uo pipefail
-    echo "=== host image ==="
-    cat /usr/lib/host-image-thinkpad-version 2>/dev/null || echo "(no version file)"
-    echo
-    echo "=== bootc ==="
-    bootc status 2>&1 | head -30 || true
+    echo "=== NixOS ==="
+    readlink /run/current-system
+    nixos-rebuild list-generations 2>/dev/null | tail -3
     echo
     echo "=== bubblebox mounts ==="
     mount | grep '/bubblebox/' || echo "(none mounted)"

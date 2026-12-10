@@ -1,42 +1,49 @@
-# ThinkPad -- atomic workstation repo
+# ThinkPad -- the `think` user layer
 
-> **The base OS is now NixOS** ([`../think/`](../think/README.md), switched
-> 2026-12-09). Bluefin stays installed and bootable as the fallback, so the
-> Bluefin tooling here is kept for rollback, not deleted.
+> **The base OS is NixOS** ([`../think/`](../think/README.md), switched
+> from Bluefin on 2026-12-09). Bluefin stays installed and bootable as the
+> fallback.
 >
 > - **Still live:** `bubblebox/` (the user layer: tools, dotfiles, units,
 >   Flatpaks, dconf defaults) and the `Justfile` `cjust bubblebox-*` /
 >   setup recipes. `wycliffe-vpn/` (a plain rootful podman script) still
->   works where podman does.
-> - **Legacy (Bluefin only):** `host-image/` (bootc image, its CI and zot
->   registry builds), the `nebula/` quadlet (now native `nebula@homelab`),
->   the `backup/` quadlets (now `restic-backups-think`), the `tailscale/`
->   quadlet (now `services.tailscale`, on demand), and the image/bootc
->   `cjust` recipes (`image-*`, `hosts-sync`, `status`'s bootc half).
+>   works where podman does. `backup/excludes` is read by the NixOS backup.
+> - **Legacy (Bluefin only):** the `nebula/` and `tailscale/` seeding
+>   scripts and the `backup/` image build + seeding (now native
+>   `nebula@homelab`, `services.tailscale`, `restic-backups-think`).
+> - **Removed on 2026-12-10, with the switch daily-driven:** the bootc host
+>   image (`host-image/`), the CI job and nightly build on bees that built
+>   it, the `image-*` / `hosts-sync` `cjust` recipes, and the laptop-side
+>   `thinkpad-image-update` timer + `thinkpad-image-health` gate. Git
+>   history has all of it; `hosts/think/README.md` maps each Containerfile
+>   step to where it landed in NixOS.
+> - **Inert under GNOME:** the niri, COSMIC and ShojiWM user-layer pieces
+>   are still declared in the profile (NixOS offers GNOME as the only
+>   session). They can be dropped from `bubblebox/profile.toml`.
 
-This repo holds machine-specific infrastructure for a Fedora-based atomic (bootc)
-host.
+This directory holds the think's user layer and the Bluefin-era tooling
+that outlived it. The OS itself is configured in [`../think/`](../think/README.md).
 
 ## Main projects here
 
 ```text
 .
-|-- host-image/     # minimal bootc host image
-|-- nebula/         # Nebula VPN container/service
-|-- backup/         # restic S3 backup (units in host-image/; image build + seeding here)
-|-- wycliffe-vpn/   # on-demand GlobalProtect wrapper
-
---- bubblebox/      # declarative host profile (packages + dotfiles + units)
+|-- bubblebox/      # declarative host profile (packages + dotfiles + units)
     |-- profile.toml   # desired package set + [[files]] + [[units]] declarations
     |-- files/         # host-native dotfiles, mirroring $HOME (managed by `bubblebox apply`)
     --- units/         # systemd user units (managed by `bubblebox apply`)
+|-- Justfile        # `cjust` recipes: bubblebox, app launchers, flatpak
+|-- backup/         # restic excludes (shared with NixOS) + Bluefin-only image/seeding
+|-- wycliffe-vpn/   # on-demand GlobalProtect wrapper
+|-- nebula/         # Bluefin only: image build + config seeding
+|-- tailscale/      # Bluefin only: image pull
 ```
 
 ## Guiding principle
 
 Keep the host small and explicit.
 
-- host OS changes belong in `host-image/`
+- host OS changes belong in `../think/` (NixOS; applied on the laptop)
 - apps and dev tools should prefer bubblebox sandboxes, Flatpaks, or other
   isolated models over being layered onto the host
 - persistent mutable state should live in obvious, named locations
@@ -49,8 +56,8 @@ Keep the host small and explicit.
 
 `cjust` is the single entry point for setting up and maintaining this machine.
 It's a thin wrapper (defined in `bubblebox/files/.zshrc`) around the task runner
-`just`, pointing at `hosts/thinkpad/Justfile`. `just` and `fzf` are baked into
-the host image so it works before any sandbox is set up.
+`just`, pointing at `hosts/thinkpad/Justfile`. `just` and `fzf` ship with the
+NixOS host (`hosts/think/`), so it works before any sandbox is set up.
 
 ```bash
 cjust                  # fuzzy recipe chooser (just --choose)
@@ -58,7 +65,7 @@ cjust setup              # first run: install pinned engine + doctor + apply
 cjust bubblebox-apply    # apply the committed profile + lock (tools, dotfiles, units)
 cjust bubblebox-upgrade  # pull whatever CI last published, apply, update the lock
 cjust bubblebox-plan     # dry-run (add --refresh to preview an upgrade)
-cjust status           # show host-image / bootc / bubblebox state
+cjust status           # show the NixOS generation / bubblebox state
 cjust -l               # list all recipes
 ```
 
@@ -132,9 +139,10 @@ cjust physcad-status    # installed vs published (the app updates itself)
 
 First time on a fresh host: `cjust bubblebox-apply` (links the launcher +
 desktop entry) then `cjust physcad-install` — or just launch it from the app
-grid. FUSE2 for the AppImage mount path is baked into the host image
-(`fuse-libs` **and** `fuse`, which owns the setuid `fusermount`); if mounting
-ever fails anyway, the launcher retries once with
+grid. On NixOS the launcher runs the AppImage through `appimage-run`;
+nix-ld's library set also carries libfuse 2 for payloads run directly (see
+`../think/configuration.nix`). If mounting ever fails anyway, the launcher
+retries once with
 `--appimage-extract-and-run` (slower, still correct, still self-updating).
 
 PhysCAD also self-registers a **duplicate** menu entry on first launch
@@ -199,7 +207,7 @@ cjust t3code-status   # installed vs published (the app updates itself)
 
 First time on a fresh host: `cjust bubblebox-apply` (links the launcher +
 desktop entry + icon) then `cjust t3code-install` — or just launch it
-from the app grid. FUSE2 rides the same host-image setup as PhysCAD.
+from the app grid. FUSE2 rides the same NixOS setup as PhysCAD.
 To migrate the old manually-downloaded AppImage without re-downloading:
 move it to `~/.local/opt/t3code/T3-Code-x86_64.AppImage` (exact name —
 `cjust t3code-install` then verifies it against the feed and replaces it
@@ -207,63 +215,38 @@ if it isn't the latest), and delete the old copy wherever it lived.
 
 ## Current architecture
 
-### `host-image/`
-A minimal bootc-managed host image. It is intentionally small: host-level
-choices that truly belong in the base OS (convenience packages, disabling
-SELinux, adding `distrobox` -- the base image's `toolbox` stays -- the niri
-compositor stack; `nodejs` stays for the npm-managed dev CLIs --
-railway, agent-browser). See
-`host-image/README.md`.
-
-The image is built **on bees** and published to bees's zot registry
-(`10.10.0.6:5000/cn/thinkpad-host:stable`, Nebula-only): merging an image PR
-promotes the exact image CI built and verified for it (no rebuild), and the
-daily `thinkpad-image-build.timer` rebuilds for Fedora updates (on-demand:
-`cjust image-rebuild`). See `host-image/README.md`. `cjust image-upgrade`
-pulls only the changed layers and stages the new deployment; it goes live on
-the next reboot. The bubblebox timer `thinkpad-image-update.timer` automates
-the routine path (daily stage + ntfy lag alert; see
-`bubblebox/files/.local/bin/thinkpad-image-update`), and
-`thinkpad-image-health.service` gates every boot -- it asserts the booted
-image's load-bearing artifacts (session, shell, version stamp) and pings
-ntfy if one is missing. Recovery stays manual by design:
-`bootc rollback` + reboot. Local `./build.sh`
-remains as the break-glass path. See `hosts/bees/thinkpad-registry.nix` for
-the registry + build service.
+### The host image (removed)
+The bootc image that used to be built here (`host-image/`, its CI job and
+nightly build on bees, the `thinkpad-image-update` timer on the laptop)
+was removed from the repo on 2026-12-10, the day after the NixOS switch.
+Nothing builds or ships it any more. Git history has it up to then, and
+[`../think/README.md`](../think/README.md) ("Ported from the image") records
+where each of its steps went.
 
 ### `nebula/`
-Rootful Podman/Quadlet-based Nebula VPN setup. The Quadlet ships in the host
-image (`host-image/quadlets/`); this dir keeps the container image build and
-one-time secret seeding (`setup.sh`).
+Bluefin only. The rootful Podman quadlet shipped in the Bluefin host image;
+this dir keeps the container image build and one-time secret seeding
+(`setup.sh`). On NixOS, Nebula is a native service, `nebula@homelab`
+(`10.10.0.10`), from `hosts/think/configuration.nix`.
 
 ### Nebula overlay hostnames
-
-Every NixOS host resolves overlay names (`bees`, `bee`, `nas`, ...) through
-`modules/nebula-hosts.nix` <- `lib/host-meta.nix`. The thinkpad gets the same
-entries by baking the rendered fragment into the **host image**
-(`host-image/Containerfile` step 3.7 -> `/usr/etc/hosts`): ostree 3-way merges
-image defaults into the live `/etc/hosts` on every upgrade, so `ping bees`
-works and future `host-meta.nix` edits flow in automatically -- as long as the
-live `/etc/hosts` is never hand-edited (a modified copy stops tracking the
-image).
-
-```bash
-# after editing lib/host-meta.nix (anywhere the flake runs):
-nix run .#render-thinkpad-hosts   # regenerate hosts/thinkpad/host-image/nebula-hosts
-# `nix flake check` fails if the committed fragment is stale.
-
-# on the thinkpad, before the next image upgrade + reboot (sudo):
-cjust hosts-sync                  # append the same fragment to /etc/hosts now
-```
-
-`hosts-sync` is idempotent and appends the exact bytes the image will later
-ship, so the eventual ostree merge stays clean.
+`think` resolves the overlay names (`bees`, `bee`, `nas`, ...) the same way
+every other host does: `modules/nebula-hosts.nix`, generated from
+`lib/host-meta.nix`. An edit to `host-meta.nix` reaches the laptop with the
+next `nixos-rebuild switch`. (Under Bluefin this went through a rendered
+fragment baked into the image and `cjust hosts-sync`; both are gone.)
 
 ### `wycliffe-vpn/`
 On-demand Wycliffe GlobalProtect container workflow. See
 `wycliffe-vpn/README.md`.
 
-### ShojiWM (the second compositor; 2026-11)
+### ShojiWM (the Bluefin-era second compositor; 2026-11)
+**Not ported to NixOS.** think runs GNOME as its only session (decided
+2026-12-09), so nothing below is active; it describes the Bluefin host
+image and is kept as the record. The user-layer pieces it mentions
+(`~/.config/shojiwm`, the config under `bubblebox/files/`) are still
+declared in the profile and can be dropped.
+
 The Hyprland + MangoWM trial concluded; both were **removed** (image
 Containerfile + bubblebox `[[files]]` + the `hyprland/` kit — git history
 keeps the runbook). Umbriel + DMS held the second-session slot next and were
@@ -342,9 +325,8 @@ Current tools (defined in `~/Code/bubblebox-pkgs/`):
   `systemd-run --user` so the shell inside the terminal has full host access
   (PATH, `/dev/fuse`, host tools, etc.).
 - `vicinae` -- launcher daemon; bubblebox wrapper with GPU + D-Bus access via
-  its entrypoint. Fallback launcher -- the primary desktop shell is our
-  niri-caelestia-shell fork, which ships in the host image (see
-  `host-image/README.md`).
+  its entrypoint. It was the fallback launcher under the niri session, which
+  is not ported to NixOS; the unit is still declared and can be dropped.
 - `yazi`, `zoxide` -- file manager and `cd` replacement.
 
 (AI coding agents are not bubblebox tools -- see the note where the hermes
@@ -472,11 +454,10 @@ Examples:
 
 ## Notes
 
-- `host-image/` ships the desktop stack: niri (compositor) + our
-  niri-caelestia-shell fork (desktop shell, built at a pinned commit), plus
-  the small set of host-resident tools (just, fzf, nodejs/npm for the
-  npm-managed dev CLIs).
-- Dev tools live in bubblebox sandboxes, not on the host image.
+- The host OS is NixOS (`../think/`): GNOME as the only session, plus
+  the small set of host-resident tools (just, fzf, python3 for `cjust`;
+  nodejs/npm for the npm-managed dev CLIs).
+- Dev tools live in bubblebox sandboxes, not on the host.
 - The T3 Code desktop app runs here as the agent control surface (see the
   T3 Code section above); agent processes themselves run on the linked
   environments (bee over SSH), not locally. (opencode was retired

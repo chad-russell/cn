@@ -49,7 +49,7 @@
     ./comfyui.nix
     ./backup.nix
     ./beszel.nix
-    ./thinkpad-registry.nix
+    ./zot-registry.nix
     ./e610-watchdog.nix
     ./forgejo-runner.nix
     # Nightly rsync pull of gateway's Forgejo dumps into restic scope

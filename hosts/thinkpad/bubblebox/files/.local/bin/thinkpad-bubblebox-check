@@ -16,7 +16,7 @@
 # upgrade is a reviewed `cjust bubblebox-upgrade` + commit, not a silent
 # background mutation.
 #
-# ALERT MODEL (silent when healthy, like thinkpad-image-update):
+# ALERT MODEL (silent when healthy):
 #   - cache unreachable (away from home / Nebula down) → silent skip
 #   - nothing to do → silent
 #   - drift / updates / plan failure → ONE ntfy ping per distinct state (a

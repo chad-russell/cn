@@ -28,7 +28,7 @@ All paths are relative to `hosts/bees/`; `configuration.nix` imports each module
 - `datenight.nix` + `datenight/` — Date Night restaurant picker
 - `beszel.nix` — Beszel monitoring hub (see [Beszel](#beszel-resource-monitoring))
 - `openobserve.nix` + `openobserve.container` — central log search (single-node, parquet in RustFS on nas, fed by the fleet-wide Vector shipper; UI at `logs.internal.crussell.io`)
-- `thinkpad-registry.nix` + `zot.container` + `zot-config.json` + `thinkpad-image-{build,ci,verify}.sh` + `thinkpad-build-storage.conf` — zot OCI registry (thinkpad host images; retention policies per repo in `zot-config.json`) + daily build/publish service
+- `zot-registry.nix` + `zot.container` + `zot-config.json` — zot OCI registry at `10.10.0.6:5000` (Nebula-only) serving CI-built images for bee's quadlets (sweatshop, comfylab) and tastyquant; retention policies per repo in `zot-config.json`. It also hosted the thinkpad's Bluefin host image until 2026-12-09; the nightly build service that published it is gone, and the `cn/*` retention policy stays only to age those images out
 - `comfyui.nix`, `llama-server.nix` — ComfyUI image/video generation and a llama.cpp inference server (Strix Halo)
 - `nsfw-suite.nix` — private image suite (nsfw.internal.crussell.io, `127.0.0.1:8097`)
 - `e610-watchdog.nix` — E610 NIC link watchdog

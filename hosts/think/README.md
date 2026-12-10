@@ -1,8 +1,10 @@
 # think — NixOS config for the ThinkPad T14 Gen 6
 
-The NixOS config `think` runs. It replaced the bootc host image in
-[`../thinkpad/host-image/`](../thinkpad/host-image/README.md), which is now
-legacy (rollback only). Status: **installed 2026-12-09** with
+The NixOS config `think` runs. It replaced the Bluefin (bootc) host image
+the laptop ran until 2026-12-09; the image's sources, its CI job and
+nightly build, and the laptop-side update timer were removed from the repo
+on 2026-12-10 (git history has them).
+Status: **installed 2026-12-09** with
 [`install.sh`](install.sh) (see "The switch"); running
 `nixos-system-think` 26.05. Built by CI, not a deploy target.
 
@@ -101,8 +103,59 @@ Fixes made after the first boot, and what is still open:
 - **Leftovers:** `~/.local/bin/buzz` is a dangling symlink to a retired
   tool (safe to delete). The niri/Ambxst/ShojiWM user-layer pieces are
   inert under GNOME (see "Not ported yet"). `~/.cache/think-switch` (the
-  switch installer, 0.6G) can go once NixOS is trusted; keep
-  `install.log` until then.
+  switch installer, 0.6G) is already gone (checked 2026-12-10).
+- **Bootc tooling is out of the repo (2026-12-10):** the `host-image/`
+  sources, the `thinkpad-image` CI job and nightly build on bees, the
+  `image-*` and `hosts-sync` `cjust` recipes, and the bubblebox
+  `thinkpad-image-update` timer and `thinkpad-image-health` gate. The
+  timer unit was still enabled on this machine until
+  `cjust bubblebox-apply` took the removal; Bluefin itself is untouched
+  and still boots.
+
+## Disk space
+
+One 475G btrfs volume holds everything: Bluefin (its deployments and the
+ostree repo), NixOS (`/nix`, `/var`, `/`), and `home`, which both share.
+On 2026-12-10 it was **91% full: 423G used, 47G free**, a day after the
+switch.
+
+What was measured, as `crussell` (no sudo):
+
+| Where | Size | What it is |
+|---|---|---|
+| `~/.local/share/Trash` | 53G | the trash. Not in the backup |
+| `~/.local/share/containers` | 48G | podman storage. Not in the backup |
+| `~/.var/app` | 40G | Flatpak app data; Steam is 22G, Bottles 5.5G |
+| `~/.local/share/flatpak` | 20G | Flatpak deployments |
+| `~/.npm` | 11G | npm cache |
+| `~/.cache` | 10G | tool caches (playwright, uv, pnpm, appimage-run, …) |
+| `~/.local/share/bubblebox` | 9.6G | the bubblebox content store (7G) and pnpm |
+| `/nix/store` | 13G | all of NixOS; `nix.gc` runs weekly |
+
+That is roughly 215G under `home` and 13G in the store. The other ~190G
+is outside what a non-root user can read: most likely Bluefin's ostree
+deployments and repo in the `root` and `var` subvolumes, and the
+`home-pre-nixos` snapshot. **That has not been measured.** NixOS is not
+what fills this disk: the store is 13G and garbage-collected, and the
+biggest single item is the trash.
+
+To see where the rest is, at the laptop (sudo):
+
+```bash
+sudo btrfs subvolume list /
+sudo mount -o subvol=/ /dev/nvme0n1p3 /mnt
+sudo btrfs filesystem du -s /mnt/*/     # total and exclusive per subvolume
+```
+
+`btrfs filesystem du` accounts for shared extents, which `du` across a
+snapshot does not. Do not enable qgroups just for this; they cost write
+performance and need a long rescan.
+
+What can be reclaimed without sudo, largest first: empty the trash
+(53G), `podman system prune` for unused images (the 48G store has not
+been itemised; check `podman system df` first), `flatpak uninstall
+--unused`, `npm cache clean --force`. Steam and Bottles are app data, so
+they are a call to make by hand.
 
 ## Why this shape
 
@@ -124,6 +177,10 @@ One owner per file. That is also why this host gets no home-manager user:
 already manages.
 
 ## Ported from the image
+
+The Containerfile itself is in git history (`hosts/thinkpad/host-image/`,
+removed 2026-12-10). Each of its steps landed somewhere in `hosts/think/`
+or was left behind on purpose:
 
 | Containerfile / unit | Where |
 |---|---|
@@ -194,9 +251,10 @@ Done 2026-12-09; kept as the record of how, and for a reinstall.
 with this ThinkPad's partition layout and UUIDs (below), and it refuses
 to run on a disk it does not recognise.
 
-Do it at the machine, with physical access — not over SSH. The config
-has never booted on this hardware, and a laptop that will not boot away
-from home is a brick until you get there.
+Do it at the machine, with physical access — not over SSH: a laptop that
+will not boot away from home is a brick until you get there. The config
+has booted on this hardware since 2026-12-09, so for a reinstall that is
+a precaution, not an unknown.
 
 There are two ways to run it. Both leave Bluefin bootable.
 

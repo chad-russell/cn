@@ -296,17 +296,6 @@ dst = ".local/share/applications/t3code.desktop"
 [[files]]
 dst = ".local/share/icons/hicolor/512x512/apps/t3code.png"
 
-# think host-image consumer: daily `bootc upgrade` stage + ntfy lag alert
-# (the sudoers grant it relies on is baked into the image -- Containerfile
-# step 3.8). Full story in the script header.
-[[files]]
-dst = ".local/bin/thinkpad-image-update"
-
-# Post-boot sanity gate -- the boot-time counterpart of bees's build-time
-# image gates. Silent when healthy; ntfy ping (with rollback hint) when the
-# booted image is missing its load-bearing artifacts.
-[[files]]
-dst = ".local/bin/thinkpad-image-health"
 # bubblebox drift + update check (read-only `plan --json`; ntfy on drift or
 # new CI builds; never applies). Full story in the script header.
 [[files]]
@@ -342,25 +331,9 @@ enable = true
 name = "ambxst"
 enable = true
 
-# think host-image pipeline consumer (see .local/bin/thinkpad-image-update):
-# stages the latest bees build daily and pings ntfy when the booted image
-# lags the registry by >7 days. Service declared for the timer's Unit=.
-[[units]]
-name = "thinkpad-image-update.service"
 
-[[units]]
-name = "thinkpad-image-update.timer"
-enable = true
-
-# Post-boot health gate (see .local/bin/thinkpad-image-health): runs once
-# per boot, asserts the booted image's load-bearing artifacts, pings ntfy
-# on failure. No auto-rollback by design -- see the script header.
-[[units]]
-name = "thinkpad-image-health.service"
-enable = true
-
-# Daily bubblebox drift + update check (see .local/bin/thinkpad-bubblebox-check):
-# the user-layer counterpart of thinkpad-image-update. Reports only.
+# Daily bubblebox drift + update check (see .local/bin/thinkpad-bubblebox-check).
+# Reports only.
 [[units]]
 name = "thinkpad-bubblebox-check.service"
 

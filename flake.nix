@@ -89,31 +89,6 @@
         (n: h: "          ${n}) SSH_USER=\"${h.installUser}\" ;;") deployable);
       availableHosts = lib.concatStringsSep " " (lib.attrNames deployable);
 
-      # ── Thinkpad /etc/hosts fragment (generated, drift-guarded) ────
-      # The thinkpad isn't NixOS but should resolve the same Nebula overlay
-      # hostnames every server gets via modules/nebula-hosts.nix. Rendered
-      # here from the SAME source + rule (lib/host-meta.nix), so fleet and
-      # laptop can never drift. The rendered copy is committed at
-      # hosts/thinkpad/host-image/nebula-hosts (inside the image build
-      # context); `nix flake check` fails if it goes stale. Regenerate:
-      #   nix run .#render-thinkpad-hosts
-      thinkpadHostsHeader =
-        "# --- Nebula overlay hosts (generated from lib/host-meta.nix — do not edit) ---";
-      thinkpadHostsText = thinkpadHostsHeader + "\n" + lib.concatLines
-        (lib.mapAttrsToList (name: h: "${h.nebula}	${h.hostsName or name}")
-          hostMeta);
-      # Complete /etc/hosts for the image: the stock Fedora loopback block +
-      # the fragment. The image gets this via COPY (RUN can't write /etc/hosts
-      # — buildah runtime-masks it, so RUN appends never commit to the layer;
-      # COPY writes the layer tarball directly). At deploy time bootc turns
-      # the image's /etc into /usr/etc defaults and ostree 3-way merges them
-      # into the live /etc/hosts on upgrade.
-      thinkpadEtcHostsText = ''
-        127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4
-        ::1         localhost localhost.localdomain localhost6 localhost6.localdomain6
-
-      '' + thinkpadHostsText;
-
       # ── Shared args passed to all NixOS hosts ────────────────────
       specialArgs = {
         unstable = import nixpkgs-unstable {
@@ -189,10 +164,10 @@
         # not our nixpkgs' forgejo-lts default.
         extraSpecialArgs = { inherit forgejo-pkgs; };
       };
-      # The laptop. BUILD-ONLY until the switch: no `deployUser` in
+      # The laptop. Not a deploy target: no `deployUser` in
       # lib/host-meta.nix, so the deploy/install apps refuse it and
-      # deploy.yml never targets it — `nix flake check` is the only thing
-      # that touches it. hosts/think/README.md has the plan.
+      # deploy.yml never targets it. `nix flake check` builds it here;
+      # it is applied on the laptop itself (hosts/think/README.md).
       nixosConfigurations.think = mkHost {
         hostname = "think";
         # bubblebox owns ~/.config (see hosts/think/configuration.nix).
@@ -201,11 +176,6 @@
 
       # ── Packages ─────────────────────────────────────────────────
       packages.x86_64-linux.dsh = dshPkg;
-      # Rendered /etc/hosts fragment for the thinkpad host image (inspection:
-      # nix build .#thinkpad-nebula-hosts && cat result).
-      packages.x86_64-linux.thinkpad-nebula-hosts =
-        pkgs.writeText "nebula-hosts" thinkpadHostsText;
-
       # ── think install rehearsal (hosts/think/rehearse/) ───────────
       # `nix run .#think-rehearsal` installs the think system onto a disk
       # image with the ThinkPad's partition layout, through
@@ -242,30 +212,6 @@
         name = host;
         value = self.nixosConfigurations.${host}.config.system.build.toplevel;
       }) (builtins.attrNames self.nixosConfigurations))) // {
-        # Drift guard: the committed thinkpad hosts fragment must match the
-        # rendering of lib/host-meta.nix byte-for-byte. Fails with a diff
-        # and the fix command when host-meta.nix is edited without
-        # regenerating (see apps.render-thinkpad-hosts).
-        thinkpad-nebula-hosts =
-          if builtins.readFile ./hosts/thinkpad/host-image/nebula-hosts
-          == thinkpadHostsText
-          && builtins.readFile ./hosts/thinkpad/host-image/etc-hosts
-          == thinkpadEtcHostsText then
-            pkgs.runCommand "thinkpad-nebula-hosts" { } "touch $out"
-          else
-            pkgs.runCommand "thinkpad-nebula-hosts" { } ''
-              echo "ERROR: thinkpad hosts files are stale against lib/host-meta.nix." >&2
-              echo "Fix: nix run .#render-thinkpad-hosts && commit the result" >&2
-              echo "--- committed (left) vs expected (right) ---" >&2
-              diff ${./hosts/thinkpad/host-image/nebula-hosts} ${
-                pkgs.writeText "expected-frag" thinkpadHostsText
-              } >&2 || true
-              diff ${./hosts/thinkpad/host-image/etc-hosts} ${
-                pkgs.writeText "expected-full" thinkpadEtcHostsText
-              } >&2 || true
-              exit 1
-            '';
-
         # Gate for the rehearsal: lints its scripts and evaluates its VM
         # derivation. (Building the VM would pull an 11G closure onto the
         # runner; running it needs KVM. `nix run .#think-rehearsal` does.)
@@ -381,37 +327,6 @@
               nix run github:nix-community/nixos-anywhere -- --flake .#$HOST $SSH_USER@$IP
             ''
           }/bin/install";
-      };
-
-      # ── Thinkpad hosts codegen ─────────────────────────────────────
-      # Regenerate hosts/thinkpad/host-image/nebula-hosts from
-      # lib/host-meta.nix. Run from a repo checkout (it writes into the
-      # working tree — a flake fetched from a registry is read-only), then
-      # commit the result; `nix flake check` enforces freshness.
-      # NOTE: the target is a RELATIVE path (the app runs in the caller's
-      # cwd, and `nix run .#…` implies the cwd is the repo root);
-      # self.outPath can't be used — in a dirty tree it's the read-only
-      # store copy.
-      apps.x86_64-linux.render-thinkpad-hosts = {
-        type = "app";
-        program = "${
-            pkgs.writeShellScriptBin "render-thinkpad-hosts" ''
-              set -euo pipefail
-              target="hosts/thinkpad/host-image/nebula-hosts"
-              target_full="hosts/thinkpad/host-image/etc-hosts"
-              if [ ! -f flake.nix ] || [ ! -f lib/host-meta.nix ]; then
-                echo "ERROR: run from the cn repo root (this writes into the working tree)." >&2
-                exit 1
-              fi
-              cp -f ${pkgs.writeText "nebula-hosts" thinkpadHostsText} "$target"
-              cp -f ${
-                pkgs.writeText "etc-hosts" thinkpadEtcHostsText
-              } "$target_full"
-              chmod 644 "$target" "$target_full"
-              echo "rendered ''${target} + ''${target_full}:"
-              cat "$target_full"
-            ''
-          }/bin/render-thinkpad-hosts";
       };
 
       apps.x86_64-linux.think-stage = {
