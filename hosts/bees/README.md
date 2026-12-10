@@ -30,6 +30,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `kaneo.service` + `kaneo-postgres.service` | quadlets | `:5173` (bridge `kaneo.network`) | Project management (public via gateway `kaneo.crussell.io`; daily `kaneo-db-dump.timer`; see [docs/kaneo/](../../docs/kaneo/README.md)) |
 | `chex-mix-timer-{frontend,backend,redis}.service` | quadlets | `:8732` (frontend; bridge `chex-mix-timer.network`) | Holiday party-timer PWA (public via gateway `chex-mix-timer.crussell.io`; VAPID keys in `chex-mix-timer-env.age`; `chex-mix-timer-secret-sync` restarts backend on key rotation) |
 | `openobserve.service` | quadlet | `10.10.0.6:5080` | Central log search + OTLP/JSON ingest (`logs.internal.crussell.io`; parquet stored in nas RustFS `10.10.0.3:9000`) |
+| `harmonia.socket` + `harmonia.service` | system | `127.0.0.1:5001` | Signed Nix binary cache (`nix-cache.internal.crussell.io`; priority `30`; port `5001` because `zot` holds `5000`) |
 | `zot.service` | quadlet | `10.10.0.6:5000` | Nebula-only OCI registry for CI-built images (`sweatshop/app`, `comfylab/app`, `tastyquant/app`) |
 | `jellyfin.service` | quadlet | `:8096` | Media server (`jellyfin.crussell.io` via gateway + `jellyfin.internal.crussell.io`) |
 | `sonarr.service` | quadlet | `:8989` | TV automation (`sonarr.internal.crussell.io`) |
@@ -110,7 +111,7 @@ All paths are relative to `hosts/bees/`; `configuration.nix` imports each host m
 - `immich-native.nix`, `immich-quadlet.nix`, `immich-{server,machine-learning}.container` — Immich stack + nightly `pg_dump`
 - `kaneo.nix` + `kaneo*.{container,network}` — Kaneo PM stack + nightly `pg_dump`
 - `chex-mix-timer.nix` + `chex-mix-timer*.{container,network}` — Chex Mix Timer PWA stack + secret-sync
-- `ntfy.nix`, `datenight.nix` + `datenight/`, `nsfw-suite.nix`, `beszel.nix` — native host services
+- `ntfy.nix`, `datenight.nix` + `datenight/`, `nsfw-suite.nix`, `beszel.nix`, `harmonia.nix` — native host services
 - `openobserve.nix` + `openobserve.container` — central log search
 - `zot-registry.nix` + `zot.container` + `zot-config.json` — Nebula-only OCI registry
 - `comfyui.nix`, `llama-server.nix` — on-demand Strix Halo GPU workloads

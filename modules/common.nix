@@ -13,8 +13,22 @@
   i18n.defaultLocale = "en_US.UTF-8";
 
   # ── Nix settings ─────────────────────────────────────────────────
-  nix.settings.trusted-users = [ "root" "crussell" ];
-  nix.settings.auto-optimise-store = true;
+  nix.settings = lib.mkMerge [
+    {
+      trusted-users = [ "root" "crussell" ];
+      auto-optimise-store = true;
+    }
+    # Pull pre-built closures from bees's signed Harmonia cache on every other
+    # host; bees itself is the cache server and must not query itself.
+    (lib.mkIf (config.networking.hostName != "bees") {
+      extra-substituters = [ "https://nix-cache.internal.crussell.io" ];
+      extra-trusted-public-keys = [
+        "nix-cache.internal.crussell.io-1:W0rxhqFxfTDPl6i0g3B7euYCC4OX5iubtnBuK2BGRbk="
+      ];
+      # Fail fast when think is away from Nebula so builds fall through cleanly.
+      connect-timeout = 5;
+    })
+  ];
 
   # Flakes only. With channels on, NIX_PATH carries
   # /nix/var/nix/profiles/per-user/root/channels, which nobody populates,

@@ -21,6 +21,7 @@ Every file is encrypted to the single age key below. "Consumed by" is where the 
 | `forgejo-runner-token-bees.age` | Runner registration token for `bees` (`nix-host` label) | `hosts/bees/forgejo-runner.nix` |
 | `forgejo-token.age` | `FORGEJO_TOKEN` — the agent's API token | login shells (`modules/server-shell.nix`), `modules/agent-secrets.nix` (`bee`, `bees`, `think`), dsh-web (`modules/dsh.nix`) |
 | `gloo-api-key.age` | `GLOO_API_KEY` — Gloo AI platform access for work sessions and the Hermes gateway | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `hosts/bee/` |
+| `harmonia-signing-key.age` | Nix binary cache private signing key (`nix-cache.internal.crussell.io-1`) | `hosts/bees/harmonia.nix` |
 | `hermes-bee-env-glen.age` | Hermes Agent gateway environment on bee | `hosts/bee/` |
 | `hindsight-env.age` | `HINDSIGHT_API_LLM_API_KEY` + `HINDSIGHT_CP_ACCESS_KEY` | `hosts/bee/hindsight.nix` |
 | `kaneo-env.age` | Kaneo `POSTGRES_PASSWORD` + `AUTH_SECRET` | `hosts/bees/kaneo.nix` |
