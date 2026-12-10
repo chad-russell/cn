@@ -17,9 +17,10 @@
     };
 
     # ── Hermes Agent (gateway on bee) ─────────────────────────────
-    # Does NOT follow our nixpkgs: Hermes needs nodejs_26 which nixos-25.11
-    # doesn't ship. The module builds its own package internally.
-    hermes-agent = { url = "github:NousResearch/hermes-agent"; };
+    # Does NOT follow our nixpkgs: the module builds its own package
+    # internally with its pinned Python/Node toolchain. Pinned to v1.0.0
+    # ("The Olympus Release").
+    hermes-agent = { url = "github:NousResearch/hermes-agent/v1.0.0"; };
 
     # Keep Numtide's nixpkgs pin so its harnesses can use upstream cache paths.
     llm-agents.url = "github:numtide/llm-agents.nix";
@@ -138,9 +139,7 @@
       # ── NixOS Configurations ─────────────────────────────────────
       nixosConfigurations.bee = mkHost {
         hostname = "bee";
-        # bee overrides the hermes-agent package (extraDependencyGroups mirrors
-        # upstream `full`), so it needs the flake input directly.
-        extraSpecialArgs = { inherit hermes-agent preview sagent; };
+        extraSpecialArgs = { inherit preview sagent; };
         extraModules = [
           hermes-agent.nixosModules.default
           # hermes-webui.nixosModules.default  # retired 2026-09-01
