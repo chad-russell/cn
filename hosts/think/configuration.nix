@@ -202,6 +202,14 @@
     fuse3
     composefs
     util-linux
+    # A linker, which rustc cannot bring itself. The Rust toolchain here is
+    # the official one: rustup's, in ~/.cargo, first on PATH and kept
+    # current by `rustup update`. It runs on the host, where NixOS ships no
+    # C compiler, so `cargo build` stopped at "linker `cc` not found".
+    # Anything else that compiles C on the host (pip, node-gyp, cgo) needs
+    # the same. Projects that want a whole sandboxed toolchain declare one
+    # instead (bubblebox.toml with base = "rust-dev").
+    gcc
   ];
 
   # ── Foreign binaries ─────────────────────────────────────────────
