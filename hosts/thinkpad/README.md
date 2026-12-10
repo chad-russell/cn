@@ -1,5 +1,19 @@
 # ThinkPad -- atomic workstation repo
 
+> **The base OS is now NixOS** ([`../think/`](../think/README.md), switched
+> 2026-12-09). Bluefin stays installed and bootable as the fallback, so the
+> Bluefin tooling here is kept for rollback, not deleted.
+>
+> - **Still live:** `bubblebox/` (the user layer: tools, dotfiles, units,
+>   Flatpaks, dconf defaults) and the `Justfile` `cjust bubblebox-*` /
+>   setup recipes. `wycliffe-vpn/` (a plain rootful podman script) still
+>   works where podman does.
+> - **Legacy (Bluefin only):** `host-image/` (bootc image, its CI and zot
+>   registry builds), the `nebula/` quadlet (now native `nebula@homelab`),
+>   the `backup/` quadlets (now `restic-backups-think`), the `tailscale/`
+>   quadlet (now `services.tailscale`, on demand), and the image/bootc
+>   `cjust` recipes (`image-*`, `hosts-sync`, `status`'s bootc half).
+
 This repo holds machine-specific infrastructure for a Fedora-based atomic (bootc)
 host.
 

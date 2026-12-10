@@ -1,5 +1,8 @@
 # Wycliffe GlobalProtect VPN
 
+> Not tied to Bluefin: `connect.sh` is a rootful `podman run`, and think's
+> NixOS config enables podman, so it works on either OS.
+
 Connect to the Wycliffe GlobalProtect VPN (portal
 `wycliffe.gpcloudservice.com`) from a **rootful podman container** running
 the official [GlobalProtect-openconnect](https://github.com/yuezk/GlobalProtect-openconnect)
@@ -28,7 +31,7 @@ Forcing it into a boot service would be the wrong shape.
 ## Usage
 
 ```bash
-cd ~/Code/cn/hosts/thinkpad/wycliffe
+cd ~/Code/cn/hosts/thinkpad/wycliffe-vpn
 ./connect.sh
 ```
 

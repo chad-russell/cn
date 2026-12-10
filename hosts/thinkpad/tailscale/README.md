@@ -1,5 +1,9 @@
 # Tailscale (on-demand)
 
+> **Legacy (Bluefin only).** On NixOS (since 2026-12-09) think runs native
+> `services.tailscale`, not started at boot (`sudo systemctl start tailscaled`;
+> see [`../../think/configuration.nix`](../../think/configuration.nix)).
+
 A rootful Podman Quadlet for [Tailscale](https://tailscale.com) on the
 ThinkPad, mirroring the `../nebula/` pattern. Deliberately **on-demand**: the
 unit is installed but **not enabled at boot** and **not started** by setup, so

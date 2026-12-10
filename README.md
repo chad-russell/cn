@@ -1,7 +1,7 @@
 # cn
 
 Unified NixOS configurations for my homelab infrastructure — one flake, every
-machine: home servers, the public ingress VPS, the NAS, and a Bluefin-based
+machine: home servers, the public ingress VPS, the NAS, and a NixOS
 laptop, all tied together by a Nebula overlay network.
 
 **Source of truth:** `flake.nix`, `hosts/*/*.nix`, `modules/*.nix`, and live
@@ -18,7 +18,7 @@ runbooks (`hosts/*/README.md`) and reference docs under `docs/`.
 | `gateway` | Hetzner Cloud VPS | Public TLS ingress (Caddy, HTTP-01), Nebula lighthouse/relay |
 | `nas` | NFS storage server | NFS + Samba exports, shared RustFS S3 (10.10.0.3:9000), btrfs maintenance |
 | `homeassistant` | HAOS appliance | Home Assistant OS + local Nebula add-on, incident notes |
-| `think` | ThinkPad | Custom Bluefin (bootc) image — managed by its `Justfile`/`cjust`, not a NixOS deploy target |
+| `think` | ThinkPad | NixOS laptop since 2026-12-09 (`hosts/think/`, applied on the laptop, not a deploy target); user layer via bubblebox/`cjust` in `hosts/thinkpad/`. Bluefin kept as fallback boot |
 
 Host addressing and deploy metadata live in [`lib/host-meta.nix`](lib/host-meta.nix)
 — the single source of truth. Add a host there and the deploy scripts and
