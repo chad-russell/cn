@@ -54,12 +54,29 @@ Fixes made after the first boot, and what is still open:
   `secret-tool store` under the same attributes, and restore the
   `.undecryptable` file. Do it from a script — pasting a `read -s`
   line into zsh eats the next pasted line as the password.
-- **`/usr/bin/flatpak → /run/current-system/sw/bin/flatpak`** (tmpfiles):
-  ~110 carried-over Flatpak exports (`.desktop` and D-Bus `.service`
-  files) still `Exec=/usr/bin/flatpak`, written on Fedora; without it
-  D-Bus activation failed (Sushi/NautilusPreviewer) and those menu
-  entries were dead. The drop condition is in the comment in
-  `configuration.nix`.
+- **Flatpak launchers.** Flatpak writes each app's launcher when it
+  deploys the app, naming the `flatpak` binary by the path it has at
+  that moment. The 41 apps last deployed on Bluefin said
+  `/usr/bin/flatpak`, which does not exist here, and GNOME's desktop
+  database refuses a launcher whose program is missing. So those apps
+  were missing from GNOME's list, D-Bus activation failed
+  (Sushi/NautilusPreviewer), and the menu entries were dead. Fixed by
+  deploying them again on 2026-12-09, which rewrites the launchers the
+  way flatpak is built to write them on NixOS (`flatpak`, found on the
+  `PATH`; nixpkgs patches it for exactly that), with no download since
+  the apps were current:
+
+  ```
+  flatpak install --user --reinstall --noninteractive --assumeyes <app-id>
+  ```
+
+  Apps installed from a single-file bundle have no remote to install
+  from again; for those six, the one token was edited in place, in
+  flatpak's stored copy and in the exported one. There is no
+  `/usr/bin/flatpak` compatibility symlink, on purpose: it would keep
+  wrong files loadable instead of correcting them, and unlike
+  `/var/home` these files are generated, and generated correctly from
+  now on.
 - **AppImages** (t3code, physcad): the bubblebox launchers hash with
   coreutils (no `openssl` on a stock NixOS `PATH`) and exec
   `appimage-run` when `/etc/NIXOS` exists. nix-ld carries
@@ -68,9 +85,24 @@ Fixes made after the first boot, and what is still open:
 - **Channels off** (`nix.channel.enable = false`): `NIX_PATH` is just the
   system's flake nixpkgs, so `nix-shell -p` stops warning about root's
   missing channels.
+- **A launcher from before the profile.**
+  `~/.local/share/applications/com.slack.Slack.desktop` was a hand-made
+  Slack override from October (it added a Wayland flag). It sat in the
+  directory GNOME reads first, so it shadowed Flatpak's own launcher.
+  Removed. Slack native on Wayland, if wanted, is
+  `flatpak override --user --env=ELECTRON_OZONE_PLATFORM_HINT=auto
+  com.slack.Slack`.
+- **Icons.** An icon cache left in `~/.local/share/icons/hicolor` on
+  2026-12-08 hid T3 Code's icon; deleting it was the fix (the note in
+  `../thinkpad/bubblebox/profile.toml` says how that happens).
+  PhysCAD's icon sat in a `1024x1024` folder, a size no icon theme
+  lists, so it was never found by name; it now lives in `512x512`
+  (`profile.toml`).
 - **Leftovers:** `~/.local/bin/buzz` is a dangling symlink to a retired
   tool (safe to delete). The niri/Ambxst/ShojiWM user-layer pieces are
-  inert under GNOME (see "Not ported yet").
+  inert under GNOME (see "Not ported yet"). `~/.cache/think-switch` (the
+  switch installer, 0.6G) can go once NixOS is trusted; keep
+  `install.log` until then.
 
 ## Why this shape
 
