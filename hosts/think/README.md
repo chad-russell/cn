@@ -1,16 +1,76 @@
 # think — NixOS config for the ThinkPad T14 Gen 6
 
-NixOS successor to the bootc host image in [`../thinkpad/host-image/`](../host-image/README.md).
-Status: **not installed yet**. Built by CI, not a deploy target; the
-switch itself is [`install.sh`](install.sh) (see "The switch").
+The NixOS config `think` runs. It replaced the bootc host image in
+[`../thinkpad/host-image/`](../thinkpad/host-image/README.md), which is now
+legacy (rollback only). Status: **installed 2026-12-09** with
+[`install.sh`](install.sh) (see "The switch"); running
+`nixos-system-think` 26.05. Built by CI, not a deploy target.
 
 | | |
 |---|---|
 | Evaluates and builds | every PR (`nix flake check` builds this toplevel like the servers') |
-| Installed | no |
-| Deployable | no — no `deployUser` in `lib/host-meta.nix`, so `nix run .#deploy` / `.#install` refuse it and `deploy.yml` (hardcoded host list) never contacts it |
+| Installed | yes, 2026-12-09, beside Bluefin (still bootable from the firmware menu) |
+| Deployable | no — no `deployUser` in `lib/host-meta.nix`, so `nix run .#deploy` / `.#install` refuse it and `deploy.yml` (hardcoded host list) never contacts it. Apply changes on the laptop (below) |
+| Session | GNOME only |
+| Nebula | native `nebula@homelab`, `10.10.0.10` |
+| Backup | `restic-backups-think.timer` (+ weekly `restic-backups-think-check.timer`) |
 | User layer | unchanged for now: [`../thinkpad/bubblebox/`](../thinkpad/README.md) stays the dotfile/tool/unit owner |
-| Switch | [`install.sh`](install.sh): installs beside Bluefin and formats nothing. Rehearsed end to end with `nix run .#think-rehearsal` |
+| Switch | done with [`install.sh`](install.sh): installed beside Bluefin, formatted nothing. Rehearsed end to end with `nix run .#think-rehearsal` |
+
+## Applying changes
+
+At the laptop (sudo asks for a password, so not from an agent shell):
+
+```bash
+cd ~/Code/cn && git pull && sudo nixos-rebuild switch --flake .#think
+```
+
+Building `.#think` on bees first does not help: the laptop has no remote
+builder or substituter yet (see "Not ported yet"), so it builds what it
+needs itself. Roll back with `sudo nixos-rebuild switch --rollback` or by
+picking an older generation in systemd-boot.
+
+## After the switch
+
+Fixes made after the first boot, and what is still open:
+
+- **`/var/home → /home`** is kept (tmpfiles) for carried-over absolute
+  paths. The bubblebox engine ≤ 0.4.2 bound `/var/home` into its
+  sandboxes, which broke every `writable_home` tool (ghostty and others:
+  `bwrap: Can't mount on symlink destination /var/home`). Fixed in
+  bubblebox 0.4.3 (chad/bubblebox#14, tag `v0.4.3`), which is the
+  `bubblebox_version` pinned in [`../thinkpad/Justfile`](../thinkpad/Justfile).
+- **Keyring: Bluefin used oo7, NixOS GNOME runs gnome-keyring.** Secrets
+  stored after Bluefin's oo7 migration live in
+  `~/.local/share/keyrings/v1/login.keyring`, a format gnome-keyring
+  never reads; it only sees the older `login.keyring` beside it. Electron
+  apps whose safe-storage key was only in v1 generate a fresh key on
+  first launch and lose what they encrypted — T3 Code renamed its saved
+  remote connections to `connection-catalog.json.<hash>.undecryptable`
+  and then tried to re-pair over SSH. Recovery: read the old key with
+  `oo7-cli -k ~/.local/share/keyrings/v1/login.keyring -s <login
+  password> lookup --secret-only application=<app>
+  xdg:schema=chrome_libsecret_os_crypt_password_v2`, store it with
+  `secret-tool store` under the same attributes, and restore the
+  `.undecryptable` file. Do it from a script — pasting a `read -s`
+  line into zsh eats the next pasted line as the password.
+- **`/usr/bin/flatpak → /run/current-system/sw/bin/flatpak`** (tmpfiles):
+  ~110 carried-over Flatpak exports (`.desktop` and D-Bus `.service`
+  files) still `Exec=/usr/bin/flatpak`, written on Fedora; without it
+  D-Bus activation failed (Sushi/NautilusPreviewer) and those menu
+  entries were dead. The drop condition is in the comment in
+  `configuration.nix`.
+- **AppImages** (t3code, physcad): the bubblebox launchers hash with
+  coreutils (no `openssl` on a stock NixOS `PATH`) and exec
+  `appimage-run` when `/etc/NIXOS` exists. nix-ld carries
+  appimageTools' FHS library set plus `fuse` (libfuse 2), so payloads run
+  outside `appimage-run` — chiefly the `~/.t3/bin/t3` shim — still load.
+- **Channels off** (`nix.channel.enable = false`): `NIX_PATH` is just the
+  system's flake nixpkgs, so `nix-shell -p` stops warning about root's
+  missing channels.
+- **Leftovers:** `~/.local/bin/buzz` is a dangling symlink to a retired
+  tool (safe to delete). The niri/Ambxst/ShojiWM user-layer pieces are
+  inert under GNOME (see "Not ported yet").
 
 ## Why this shape
 
@@ -58,15 +118,15 @@ codegen glue — all bootc-era.
   (decided 2026-12-09). niri, Ambxst and ShojiWM were not ported. Their
   user-layer pieces (`~/.config/niri`, the `ambxst` unit, …) are still
   declared in `../thinkpad/bubblebox/`; they are inert under GNOME and
-  can be dropped from the profile after the switch.
+  can be dropped from the profile.
 - **bees as remote builder / substituter** for the laptop.
 - **NixOS↔bubblebox integration** (module, Nix-built packages). Deliberately
   deferred until the switch has been daily-driven.
 
 ## Disk layout
 
-`disk-config.nix` DESCRIBES the disk; `install.sh` is what adds to it.
-Nothing is formatted.
+`disk-config.nix` DESCRIBES the disk; `install.sh` is what added to it.
+Nothing was formatted.
 
 ```
 nvme0n1p1  600M  vfat   ESP → /boot/efi   Fedora's loader, untouched
@@ -97,6 +157,7 @@ byte-identical. Two consequences are pinned in `configuration.nix`:
 
 ## The switch
 
+Done 2026-12-09; kept as the record of how, and for a reinstall.
 `install.sh` does the whole thing. It is rehearsed against a disk image
 with this ThinkPad's partition layout and UUIDs (below), and it refuses
 to run on a disk it does not recognise.
@@ -300,6 +361,8 @@ stays first-boot-on-the-laptop territory.
 (`bash -n` and shellcheck at warning level); it does not run them.
 
 ## Cutover checklist (user layer, `../thinkpad/bubblebox/`)
+
+The first two items were done at the 2026-12-09 switch.
 
 Most of the user layer needs nothing: `home` carries the bubblebox
 wrappers, the dotfile symlinks and the Flatpaks over as they are. What

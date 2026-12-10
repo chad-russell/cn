@@ -141,7 +141,19 @@
   # layer, .desktop files, Flatpak app data — so keep it resolving while
   # the `home` subvolume is reused (README.md, "Carrying home over").
   # Remove once nothing references the old path.
-  systemd.tmpfiles.rules = [ "L+ /var/home - - - - /home" ];
+  #
+  # /usr/bin/flatpak likewise: every carried-over Flatpak export (~110
+  # .desktop and D-Bus .service files under ~/.local/share/flatpak) was
+  # written on Fedora with `Exec=/usr/bin/flatpak run ...`, and flatpak
+  # only rewrites an app's exports when that app is redeployed. Without
+  # it D-Bus-activated apps fail ("Failed at step EXEC spawning
+  # /usr/bin/flatpak", e.g. Sushi/NautilusPreviewer) and those menu
+  # entries are dead. Drop once `grep -rl /usr/bin/flatpak
+  # ~/.local/share/flatpak/app/*/current/active/export` comes back empty.
+  systemd.tmpfiles.rules = [
+    "L+ /var/home - - - - /home"
+    "L+ /usr/bin/flatpak - - - - /run/current-system/sw/bin/flatpak"
+  ];
 
   # ── SSH: key-only, no root login ─────────────────────────────────
   # Parity with the image's sshd drop-in
@@ -204,16 +216,38 @@
   # nix-ld: dynamically linked prebuilt binaries. The bubblebox engine's
   # release build is one — this is exactly how it already runs on bee,
   # where the nightly package CI uses the plain release binaries.
-  programs.nix-ld.enable = true;
-  # type-2 AppImages (PhysCAD, T3 Code). The image shipped FUSE 2 for the
-  # mount-and-run path (step 1.5); appimage-run hands an AppImage an FHS
-  # view instead, and the launchers already fall back to extracting.
-  programs.appimage.enable = true;
+  #
+  # nix-ld's library set is the same FHS set appimage-run uses (glib,
+  # gtk3, nss, X11/xcb, alsa, mesa, ...), so prebuilt desktop binaries
+  # that run OUTSIDE appimage-run still load: chiefly the `t3` CLI shim
+  # T3 Code writes to ~/.t3/bin, which execs the AppImage directly
+  # through a FUSE mount, and any other Electron/AppImage payload run by
+  # hand. Without it every one of them dies on libglib-2.0.so.0.
+  programs.nix-ld = {
+    enable = true;
+    # + fuse (libfuse.so.2): the type-2 runtime's own mount path, which
+    # the `t3` shim uses (`--appimage-mount`); image step 1.5 shipped it.
+    libraries = let a = pkgs.appimageTools.defaultFhsEnvArgs;
+    in a.multiPkgs pkgs ++ a.targetPkgs pkgs ++ [ pkgs.fuse ];
+  };
+  # type-2 AppImages (PhysCAD, T3 Code). Their bubblebox launchers exec
+  # `appimage-run` on NixOS (extract once, run in a bwrap FHS env), which
+  # keeps $APPIMAGE pointing at the real file so electron-updater still
+  # updates in place. binfmt also lets a bare `./Foo.AppImage` run.
+  programs.appimage = {
+    enable = true;
+    binfmt = true;
+  };
 
   # ── Nix ──────────────────────────────────────────────────────────
   # Same policy as modules/base-server.nix.
   nix.settings.trusted-users = [ "root" "crussell" ];
   nix.settings.auto-optimise-store = true;
+  # Flakes only. With channels on, NIX_PATH carries
+  # /nix/var/nix/profiles/per-user/root/channels, which nobody populates,
+  # so every `nix-shell -p` warns. Off, NIX_PATH is just
+  # nixpkgs=flake:nixpkgs — the system's own pinned nixpkgs.
+  nix.channel.enable = false;
   nix.gc = {
     automatic = true;
     dates = "weekly";

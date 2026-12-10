@@ -34,8 +34,8 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 | Adding or updating a service (NixOS module, quadlet, Caddy route) | [docs/adding-a-service.md](docs/adding-a-service.md) |
 | Creating or deleting anything under `~crussell` on bee/bees | [docs/home-directory-layout.md](docs/home-directory-layout.md) |
 | Home Assistant (HAOS) | [hosts/homeassistant/README.md](hosts/homeassistant/README.md) |
-| The `think` laptop as NixOS (the switch, `install.sh`; rehearsed with `nix run .#think-rehearsal`) | [hosts/think/README.md](hosts/think/README.md) |
-| The `think` laptop today (Bluefin image tooling: host-image, nebula, backup, bubblebox, tailscale, wycliffe-vpn) | [hosts/thinkpad/README.md](hosts/thinkpad/README.md) |
+| The `think` laptop's OS (NixOS since 2026-12-09: applying changes, post-switch notes, the switch/`install.sh`, `nix run .#think-rehearsal`) | [hosts/think/README.md](hosts/think/README.md) |
+| The `think` user layer (bubblebox profile, `cjust`) — plus the legacy Bluefin tooling (host-image, nebula/backup/tailscale quadlets), rollback only | [hosts/thinkpad/README.md](hosts/thinkpad/README.md) |
 | A past project: Forgejo backup, Immich loop, Kaneo, RustFS migration | `docs/<topic>/` |
 
 ## Repository Map
@@ -48,11 +48,11 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 ├── treefmt.toml              # nixfmt-classic formatter config
 ├── hosts/                    # Per-host config; every deploy target has a README runbook
 │   ├── bee/  bees/  nas/  gateway/   # NixOS deploy targets
-│   ├── think/                        # `think` laptop as NixOS — built by CI, not installed yet, not a deploy target
-│   │   ├── install.sh                # the switch: installs beside Bluefin, formats nothing
+│   ├── think/                        # `think` laptop's NixOS (installed 2026-12-09) — built by CI, applied on the laptop, not a deploy target
+│   │   ├── install.sh                # the switch (done): installed beside Bluefin, formatted nothing
 │   │   └── rehearse/                 # `nix run .#think-rehearsal`: rehearse the switch in a VM
 │   ├── homeassistant/                # HAOS docs + helper scripts, Nebula add-on, incident post-mortems
-│   └── thinkpad/                     # `think` laptop today: custom Bluefin image (NOT a NixOS deploy target)
+│   └── thinkpad/                     # `think` user layer (bubblebox/, Justfile); Bluefin image tooling is legacy/rollback only
 ├── modules/                  # Shared NixOS modules (see modules/README.md)
 ├── lib/host-meta.nix         # Single source of truth: host → IPs + deploy metadata
 ├── nebula/                   # Overlay network: PKI, config templates, scripts, README
@@ -93,7 +93,7 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
   └─────────────────────────────────────────────────┘
 
 Also on LAN: homeassistant / HAOS at 192.168.20.51, Nebula 10.10.0.51.
-Laptop: think / custom Bluefin (Fedora atomic), tooling under `hosts/thinkpad/`.
+Laptop: think / NixOS 26.05 (`hosts/think/`, Bluefin kept as fallback boot), user layer under `hosts/thinkpad/`.
 ```
 
 Public DNS: `*.crussell.io` → `178.156.171.212` (gateway). Internal DNS: `*.internal.crussell.io` → `10.10.0.6` (bees) — internal clients reach bees directly over the overlay, bypassing the gateway.
@@ -104,7 +104,7 @@ Public DNS: `*.crussell.io` → `178.156.171.212` (gateway). Internal DNS: `*.in
 | --- | --- | --- | --- | --- | --- |
 | `bees` | `192.168.20.41` | `10.10.0.6` | NixOS 26.05 | `hosts/bees/` | Production server: Caddy (**internal `*.internal.crussell.io` only**), ntfy, datenight, linkding, papra, Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, Immich, OpenObserve (central logs), Kaneo, Chex Mix Timer. |
 | `bee` | `192.168.20.105` | `10.10.0.12` + lighthouse `10.10.0.1` | NixOS 26.05 | `hosts/bee/` | Dev server: Nebula lighthouse (local LH `10.10.0.1` + Hetzner relay), Hermes Agent gateway (retiring), dsh web UI, sweatshop + sandbox previews, hindsight, filebrowser, artifacts, comfylab, tastyquant, restic backup. |
-| `think` | varies | `10.10.0.10` | Bluefin (atomic) | `hosts/thinkpad/` | Laptop: custom Bluefin image, bubblebox tools, Nebula client (container). Resolves Nebula overlay names via baked `/usr/etc/hosts` (Containerfile step 3.7). Not a NixOS deploy target. The NixOS successor lives in `hosts/think/`: `hosts/think/install.sh` performs the switch and `nix run .#think-rehearsal` rehearses it. |
+| `think` | varies | `10.10.0.10` | NixOS 26.05 | `hosts/think/` (user layer `hosts/thinkpad/bubblebox/`) | Laptop: GNOME, bubblebox tools + Flatpaks, native Nebula (`nebula@homelab`), restic to S3. Switched from Bluefin 2026-12-09 via `hosts/think/install.sh`; Bluefin stays bootable as the fallback. Not a deploy target — applied on the laptop with `nixos-rebuild`. |
 | `nas` | `192.168.20.31` | `10.10.0.3` | NixOS 26.05 | `hosts/nas/` | NFS storage: media, photos, backups. Btrfs RAID1, btrfs-maintenance. Shared RustFS S3 (`10.10.0.3:9000`, logs parquet). |
 | `homeassistant` | `192.168.20.51` | `10.10.0.51` | HAOS | `hosts/homeassistant/` (add-on + docs) | Home Assistant OS. Nebula via local add-on. |
 | `gateway` | `178.156.171.212` | `10.10.0.2` | NixOS 26.05 | `hosts/gateway/` | Hetzner Cloud VPS: **Caddy public TLS ingress** for `*.crussell.io` (HTTP-01, reverse-proxies to backends over Nebula). Nebula lighthouse/relay. Forgejo (`git.crussell.io`). |
@@ -141,10 +141,10 @@ Home Assistant SSH: see `hosts/homeassistant/README.md` and helper scripts under
 
 **Deploy origin is `bees`.** All NixOS builds and deploys originate from `bees` itself — the most powerful machine and always on. Builds happen on `bees`; the resulting closure is pushed to the target over Nebula and switched. When the target *is* `bees`, the deploy script does a direct local switch (no SSH-to-self). Deploy targets: `bee`, `bees`, `nas`, `gateway`.
 
-`think` (`hosts/think/`) also has a `nixosConfigurations` entry, so `nix flake check` builds it — but it is build-only: no `deployUser`, so the deploy/install apps refuse it and `deploy.yml` never targets it.
+`think` (`hosts/think/`) runs NixOS and has a `nixosConfigurations` entry, so `nix flake check` builds it — but it is not a deploy target: no `deployUser`, so the deploy/install apps refuse it and `deploy.yml` never targets it. After merge, apply it at the laptop (passworded sudo): `cd ~/Code/cn && git pull && sudo nixos-rebuild switch --flake .#think`. Building it on bees first warms nothing for the laptop (no remote builder/substituter yet).
 
-**Its switch is NOT `nix run .#install`** (that wipes a disk): it is
-`hosts/think/install.sh`, which installs beside Bluefin and formats nothing.
+**Never `nix run .#install` it** (that wipes a disk): its install was
+`hosts/think/install.sh`, which installed beside Bluefin and formatted nothing.
 Rehearse changes to `hosts/think/` that affect boot or install with
 `nix run .#think-rehearsal` (needs KVM; run it on bee).
 

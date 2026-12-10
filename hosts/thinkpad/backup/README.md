@@ -1,5 +1,9 @@
 # backup/ — restic offsite backup for think
 
+> **Legacy (Bluefin only).** On NixOS (since 2026-12-09) think backs up with
+> the native `restic-backups-think` timer from [`../../think/backup.nix`](../../think/backup.nix)
+> — same S3 repo and policy. The quadlets below apply only when booted into Bluefin.
+
 S3-only restic backup of `/var/home/crussell`, run as a rootful Podman Quadlet
 (mirroring `../nebula/`). Daily backup + forget/prune; weekly 5% integrity
 check. Failures notify the `homelab-backups` ntfy topic.
