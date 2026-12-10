@@ -203,6 +203,31 @@ if [ -x "$HOME/.local/bin/t3code" ]; then
   export T3CODE_DESKTOP_LAUNCHER_PATH="$HOME/.local/bin/t3code"
 fi
 
+# Load provider + Forgejo tokens when launched from the desktop menu (no login
+# shell, so .zshenv never ran). Prefer NixOS agenix files in /run/agenix
+# (modules/agent-secrets.nix), falling back to the .zshenv tmpfs cache on
+# non-NixOS. Pre-existing env vars are left untouched.
+_t3_load_secret() {
+  local var="$1" path="$2"
+  if [ -z "${!var:-}" ] && [ -r "$path" ]; then
+    set -a
+    # shellcheck disable=SC1090
+    . "$path"
+    set +a
+  fi
+}
+_t3_load_secret ZHIPU_API_KEY /run/agenix/zai-api-key
+_t3_load_secret OPENROUTER_API_KEY /run/agenix/openrouter-api-key
+_t3_load_secret GLOO_API_KEY /run/agenix/gloo-api-key
+_t3_load_secret FORGEJO_TOKEN /run/agenix/forgejo-token
+if { [ -z "${ZHIPU_API_KEY:-}" ] || [ -z "${OPENROUTER_API_KEY:-}" ] || [ -z "${GLOO_API_KEY:-}" ] || [ -z "${FORGEJO_TOKEN:-}" ]; } \
+   && [ -r "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/cn-secrets.env" ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/cn-secrets.env"
+  set +a
+fi
+
 # Run it. The normal path is the AppImageKit FUSE mount; if that fails
 # with the "Cannot mount AppImage" runtime error (the runtime prints
 # that to stdout, its fuse error to stderr), retry with

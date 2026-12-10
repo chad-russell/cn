@@ -18,13 +18,13 @@ Every file is encrypted to the single age key below. "Consumed by" is where the 
 | `chex-mix-timer-env.age` | Web Push VAPID key pair | `hosts/bees/chex-mix-timer.nix` |
 | `discord-infra-webhook.age` | Discord webhook for the bees liveness watch | `hosts/gateway/bees-watch.nix` |
 | `forgejo-runner-token.age`, `forgejo-runner-token-bees.age` | Runner registration tokens for bee and bees — separate on purpose, since a shared file makes both runners churn | `hosts/bee/`, `hosts/bees/` |
-| `forgejo-token.age` | `FORGEJO_TOKEN` — the agent's API token | login shells (`modules/server-shell.nix`), dsh-web (`modules/dsh.nix`) |
-| `gloo-api-key.age` | `GLOO_API_KEY` — Gloo AI platform access for work sessions and the Hermes gateway | login shells, `hosts/bee/` |
+| `forgejo-token.age` | `FORGEJO_TOKEN` — the agent's API token | login shells (`modules/server-shell.nix`), `modules/agent-secrets.nix` (`bee`, `bees`, `think`), dsh-web (`modules/dsh.nix`) |
+| `gloo-api-key.age` | `GLOO_API_KEY` — Gloo AI platform access for work sessions and the Hermes gateway | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `hosts/bee/` |
 | `hermes-bee-env-glen.age` | Hermes Agent gateway environment on bee | `hosts/bee/` |
 | `hindsight-env.age` | `HINDSIGHT_API_LLM_API_KEY` + `HINDSIGHT_CP_ACCESS_KEY` | `hosts/bee/hindsight.nix` |
 | `kaneo-env.age` | Kaneo `POSTGRES_PASSWORD` + `AUTH_SECRET` | `hosts/bees/kaneo.nix` |
 | `openobserve-env.age` | OpenObserve root login (also the OTLP basic auth for every Vector shipper) and S3 keys that **duplicate `rustfs-env.age` — rotate both together** | `hosts/bees/`, `modules/vector-log-shipper.nix` (all four hosts) |
-| `openrouter-api-key.age`, `zai-api-key.age` | Provider API keys | login shells; `zai-api-key` also on bee |
+| `openrouter-api-key.age`, `zai-api-key.age` | Provider API keys | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`); `zai-api-key` also on bee |
 | `proton-pass-env.age` | Proton Pass agent token + encryption key for bee | `hosts/bee/` |
 | `restic-s3-credentials.age` | S3 credentials shared by all machines | `modules/restic-backup.nix`, `hosts/bees/` |
 | `restic-password-{bees,bee,think}.age` | Per-machine restic repository passwords | `modules/restic-backup.nix` |

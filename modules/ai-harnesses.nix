@@ -1,4 +1,4 @@
-{ lib, pkgs, unstable, llm-agents, ... }:
+{ config, lib, pkgs, unstable, llm-agents, ... }:
 
 let
   agents = llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
@@ -14,6 +14,8 @@ let
     ln -s ${agents.opencode2}/bin/opencode2 $out/bin/opencode
   '';
 in {
+  imports = [ ./agent-secrets.nix ];
+
   # Manage the T3 Code CLIs for bee and bees together. T3 Code inherits
   # the system profile over SSH.
   environment.systemPackages = [
@@ -36,6 +38,15 @@ in {
       lib.mkForce "/run/wrappers/bin:/run/current-system/sw/bin";
     serviceConfig = {
       WorkingDirectory = "%h";
+      # Provider + Forgejo tokens for harnesses spawned by T3 Code (OpenCode's
+      # {env:GLOO_API_KEY}, etc.). Boot-started user units don't source
+      # /etc/zshenv, so load the four shared agenix env files directly.
+      EnvironmentFile = [
+        config.age.secrets.zai-api-key.path
+        config.age.secrets.gloo-api-key.path
+        config.age.secrets.openrouter-api-key.path
+        config.age.secrets.forgejo-token.path
+      ];
       # Let an existing SSH-managed server finish before taking over its
       # port and ~/.t3 data. A busy port skips startup without a retry loop.
       ExecCondition = pkgs.writeShellScript "t3code-port-available" ''

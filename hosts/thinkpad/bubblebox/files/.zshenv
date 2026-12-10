@@ -27,52 +27,41 @@ export XCURSOR_SIZE=24
 # Suppress GTK/Qt noise for CLI tools
 export GIO_EXTRA_MODULES=
 
-# ── Secrets → shell env (agenix, tmpfs-cached) ────────────────────────
-# Decrypt age secrets with the agenix identity at ~/.config/age/key.txt,
-# exporting the vars into this shell so any child process (other CLIs, agents,
-# scripts) inherits them. Plaintext is cached ONLY in $XDG_RUNTIME_DIR
-# (per-login tmpfs: gone at logout, never on persistent disk, never
-# committed). Decrypted at most once per login session; every later shell just
-# sources the cache. Silent and non-fatal when the repo/identity/age binary is
-# absent, so shell startup can't break. Idempotent: a pre-existing var (e.g.
-# ZHIPU_API_KEY) is left untouched. Adding another secret = add another age
-# file to the decrypt step (cache filename is generic on purpose).
+# ── Secrets → shell env (agenix) ──────────────────────────────────────
+# Prefer NixOS agenix files in /run/agenix (modules/agent-secrets.nix,
+# owner crussell, tmpfs-backed). Fall back to decrypting the same .age
+# files into $XDG_RUNTIME_DIR/cn-secrets.env on non-NixOS (Bluefin
+# rollback). Silent and non-fatal when absent; pre-existing env vars are
+# left untouched.
 #
-# Currently sourced secrets:
-#   secrets/zai-api-key.age           → ZHIPU_API_KEY   (dsh login shells;
-#                                                      agent lanes read it
-#                                                      from agenix env files)
-#   secrets/hermes-thinkpad-env.age   → OPENAI_API_KEY  (hermes; same Z.AI
-#                                                      key value as above,
-#                                                      remapped for hermes'
-#                                                      OpenAI-compatible
-#                                                      provider resolver)
-#   (hermes-thinkpad-env.age retired 2026-09-08 HML-9: the thinkpad agent
-#    install is long gone — desktop talks to bee over SSH. Drop-in slot
-#    kept: re-create the .age file and the decrypt loop picks it up again.)
+# Currently sourced secrets (matches modules/server-shell.nix):
+#   zai-api-key        → ZHIPU_API_KEY
+#   openrouter-api-key → OPENROUTER_API_KEY
+#   gloo-api-key       → GLOO_API_KEY
+#   forgejo-token      → FORGEJO_TOKEN
 #
 # NOTE: this only covers shells + their children. GUI apps launched directly
-#       by the compositor (niri/COSMIC `spawn`, not from a terminal) read the
-#       systemd user session env (environment.d), not .zshenv — so they won't
-#       see these vars. The hermes desktop wrapper at
-#       dotfiles/.local/bin/hermes-desktop sources this same cache before
-#       exec'ing the Electron app, so compositor-launched hermes desktop does
-#       see OPENAI_API_KEY.
-if [ -z "${ZHIPU_API_KEY:-}" ] || [ -z "${OPENAI_API_KEY:-}" ]; then
+#       by the compositor don't read .zshenv — ~/.local/bin/t3code sources
+#       these same /run/agenix files (with cn-secrets.env fallback) before
+#       exec'ing the AppImage.
+[ -z "${ZHIPU_API_KEY:-}" ]      && [ -r /run/agenix/zai-api-key ]        && { set -a; . /run/agenix/zai-api-key; set +a; }
+[ -z "${OPENROUTER_API_KEY:-}" ] && [ -r /run/agenix/openrouter-api-key ] && { set -a; . /run/agenix/openrouter-api-key; set +a; }
+[ -z "${GLOO_API_KEY:-}" ]       && [ -r /run/agenix/gloo-api-key ]       && { set -a; . /run/agenix/gloo-api-key; set +a; }
+[ -z "${FORGEJO_TOKEN:-}" ]      && [ -r /run/agenix/forgejo-token ]      && { set -a; . /run/agenix/forgejo-token; set +a; }
+
+if [ -z "${ZHIPU_API_KEY:-}" ] || [ -z "${OPENROUTER_API_KEY:-}" ] || [ -z "${GLOO_API_KEY:-}" ] || [ -z "${FORGEJO_TOKEN:-}" ]; then
   _cn_secrets_cache="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/cn-secrets.env"
   if [ ! -f "$_cn_secrets_cache" ] \
      && [ -f "$HOME/.config/age/key.txt" ] \
      && [ -f "$HOME/Code/cn/secrets/zai-api-key.age" ] \
      && command -v age >/dev/null 2>&1; then
-    # Build the cache by decrypting each registered secret into the same file.
-    # A failed decrypt (missing file, wrong identity) is non-fatal: we just
-    # skip that source and move on. Empty/whitespace-only lines are stripped so
-    # a missing secret doesn't leave a blank line in the cache.
     : >"$_cn_secrets_cache".tmp
     chmod 600 "$_cn_secrets_cache".tmp
     for _age_src in \
         "$HOME/Code/cn/secrets/zai-api-key.age" \
-        "$HOME/Code/cn/secrets/hermes-thinkpad-env.age"; do
+        "$HOME/Code/cn/secrets/openrouter-api-key.age" \
+        "$HOME/Code/cn/secrets/gloo-api-key.age" \
+        "$HOME/Code/cn/secrets/forgejo-token.age"; do
       [ -f "$_age_src" ] || continue
       if age -d -i "$HOME/.config/age/key.txt" "$_age_src" 2>/dev/null >>"$_cn_secrets_cache".tmp; then
         : # appended

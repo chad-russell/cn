@@ -25,6 +25,7 @@
 
 {
   imports = [
+    ../../modules/agent-secrets.nix
     ../../modules/nebula-hosts.nix
     ../../modules/nebula-client.nix
     ./backup.nix
