@@ -256,6 +256,27 @@
         "type": "github"
       }
     },
+    "preview": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796926091,
+        "narHash": "sha256-ID+aiu7vg1vvxUPQ3sFK8RfzQQFH0B5b1bSK90mz1M4=",
+        "ref": "main",
+        "rev": "7e94bc82f8b0eb4942af97e7509462a2bbd939d2",
+        "revCount": 2,
+        "type": "git",
+        "url": "ssh://git@git.crussell.io:2222/chad/preview.git"
+      },
+      "original": {
+        "ref": "main",
+        "type": "git",
+        "url": "ssh://git@git.crussell.io:2222/chad/preview.git"
+      }
+    },
     "pyproject-build-systems": {
       "inputs": {
         "nixpkgs": [
@@ -314,7 +335,36 @@
         "llm-agents": "llm-agents",
         "nixpkgs": "nixpkgs_3",
         "nixpkgs-forgejo": "nixpkgs-forgejo",
-        "nixpkgs-unstable": "nixpkgs-unstable"
+        "nixpkgs-unstable": "nixpkgs-unstable",
+        "preview": "preview",
+        "sagent": "sagent"
+      }
+    },
+    "sagent": {
+      "inputs": {
+        "llm-agents": [
+          "llm-agents"
+        ],
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ],
+        "preview": [
+          "preview"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796927744,
+        "narHash": "sha256-7jk3DaItwEEcExdIQUTmsb+35pw0IGK1+4sUsfArWYM=",
+        "ref": "main",
+        "rev": "fdeed65044e88bd32c60cb486d72e0eff221f29d",
+        "revCount": 9,
+        "type": "git",
+        "url": "ssh://git@git.crussell.io:2222/chad/sagent.git"
+      },
+      "original": {
+        "ref": "main",
+        "type": "git",
+        "url": "ssh://git@git.crussell.io:2222/chad/sagent.git"
       }
     },
     "systems": {

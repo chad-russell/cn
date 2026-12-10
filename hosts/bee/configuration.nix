@@ -64,7 +64,12 @@
     ./comfylab.nix
     # Rootless podman API on Nebula :8750 for sweatshop sandboxes
     ../../modules/sweatshop-sandbox-host.nix
-    { homelab.sweatshopSandboxHost.enable = true; }
+    {
+      homelab.sweatshopSandboxHost.enable = true;
+    }
+    # sagent + preview CLIs and sagent serve user unit on 10.10.0.12:7474
+    ../../modules/sagent.nix
+    { services.sagent.enable = true; }
     ./forgejo-runner.nix # Actions runner for git.crussell.io (Forgejo on gateway)
     ./backup.nix
     ./tailscale.nix

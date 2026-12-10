@@ -37,6 +37,11 @@
     {
       homelab.sweatshopSandboxHost.enable = true;
     }
+    # sagent + preview CLIs and sagent serve user unit on 10.10.0.6:7474
+    ../../modules/sagent.nix
+    {
+      services.sagent.enable = true;
+    }
     # Nightly podman auto-update for system quadlets that set
     # AutoUpdate=registry (linkding, papra, sonarr, radarr,
     # prowlarr, qbittorrent); unlabeled quadlets are never touched
