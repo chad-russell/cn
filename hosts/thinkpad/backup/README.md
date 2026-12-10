@@ -18,10 +18,11 @@ VM images are excluded via `excludes`.
 
 ## Files
 
-(The Quadlets + timers + ntfy template live in `../host-image/` now —
-`quadlets/` and `systemd/` — baked into the image by Containerfile step 3.9.
-The entries below that moved are marked; `backup/` keeps the image build,
-secret seeding, and repo init.)
+(The Bluefin-era Quadlets + timers + ntfy template were baked into the host
+image by its Containerfile; those sources were removed from the repo on
+2026-12-10 (git history has them). `backup/` keeps what is still in use:
+`excludes`, which the NixOS backup in `../../think/backup.nix` reads, plus
+the Bluefin-only image build, secret seeding, and repo init.)
 
 ```text
 backup/

@@ -35,7 +35,7 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 | Creating or deleting anything under `~crussell` on bee/bees | [docs/home-directory-layout.md](docs/home-directory-layout.md) |
 | Home Assistant (HAOS) | [hosts/homeassistant/README.md](hosts/homeassistant/README.md) |
 | The `think` laptop's OS (NixOS since 2026-12-09: applying changes, post-switch notes, the switch/`install.sh`, `nix run .#think-rehearsal`) | [hosts/think/README.md](hosts/think/README.md) |
-| The `think` user layer (bubblebox profile, `cjust`) — plus the legacy Bluefin tooling (host-image, nebula/backup/tailscale quadlets), rollback only | [hosts/thinkpad/README.md](hosts/thinkpad/README.md) |
+| The `think` user layer (bubblebox profile, `cjust`) and the Bluefin-only leftovers (nebula/backup/tailscale seeding scripts) | [hosts/thinkpad/README.md](hosts/thinkpad/README.md) |
 | A past project: Forgejo backup, Immich loop, Kaneo, RustFS migration | `docs/<topic>/` |
 
 ## Repository Map
@@ -52,7 +52,7 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 │   │   ├── install.sh                # the switch (done): installed beside Bluefin, formatted nothing
 │   │   └── rehearse/                 # `nix run .#think-rehearsal`: rehearse the switch in a VM
 │   ├── homeassistant/                # HAOS docs + helper scripts, Nebula add-on, incident post-mortems
-│   └── thinkpad/                     # `think` user layer (bubblebox/, Justfile); Bluefin image tooling is legacy/rollback only
+│   └── thinkpad/                     # `think` user layer (bubblebox/, Justfile); the bootc image sources were removed 2026-12-10
 ├── modules/                  # Shared NixOS modules (see modules/README.md)
 ├── lib/host-meta.nix         # Single source of truth: host → IPs + deploy metadata
 ├── nebula/                   # Overlay network: PKI, config templates, scripts, README

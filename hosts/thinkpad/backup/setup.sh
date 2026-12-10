@@ -3,8 +3,8 @@
 #   1. build the restic image           (image/build.sh)
 #   2. seed /etc/restic-backup creds     (seed.sh)
 #   3. ensure the S3 repo is initialized (one-shot init container)
-# (timers + quadlets ship IN THE HOST IMAGE — host-image/quadlets/ +
-# host-image/systemd/; nothing installs into /etc anymore)
+# (Bluefin only: timers + quadlets SHIPPED in the Bluefin host image; nothing
+# installs into /etc. On NixOS backup is native: hosts/think/backup.nix)
 #
 # Idempotent — safe to re-run. The image build pulls docker.io/restic/restic on
 # first run.
@@ -32,6 +32,6 @@ sudo podman run --rm \
   sh -c 'restic snapshots >/dev/null 2>&1 && echo "repo exists, skipping init" || restic init'
 
 echo
-echo "==> Done. Timers ship in the host image (host-image/quadlets/ + systemd/);"
+echo "==> Done. (Bluefin: timers shipped in the host image; NixOS: restic-backups-think.timer)"
 echo "    nothing installs into /etc. First backup runs on the daily timer, or:"
 echo "    sudo systemctl start restic-backup.service"

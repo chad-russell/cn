@@ -79,8 +79,8 @@ mkcd() { mkdir -p "$1" && cd "$1"; }
 killport() { lsof -ti:"$1" | xargs -r kill -9; }
 hgrep() { history 1 | command grep --color=auto "$@"; }
 
-# cjust — thinkpad task menu (hosts/thinkpad/Justfile). `just`+`fzf` are baked
-# into the host image. No args → fuzzy recipe chooser (`just --choose`); any
+# cjust — thinkpad task menu (hosts/thinkpad/Justfile). `just`+`fzf` ship
+# with the NixOS host (hosts/think/). No args → fuzzy recipe chooser (`just --choose`); any
 # args pass straight through to just. Works from any cwd.
 cjust() {
   local jf="$HOME/Code/cn/hosts/thinkpad/Justfile"

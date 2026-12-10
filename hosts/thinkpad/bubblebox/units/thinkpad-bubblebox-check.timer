@@ -2,9 +2,7 @@
 Description=Daily bubblebox drift + update check
 
 [Timer]
-# Same shape as thinkpad-image-update.timer (daily + boot retry, Persistent
-# for a laptop that sleeps through calendar windows), offset so the two
-# don't run together.
+# Daily + boot retry, Persistent (a laptop sleeps through calendar windows).
 OnCalendar=daily
 OnBootSec=35min
 Persistent=true

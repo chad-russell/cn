@@ -258,7 +258,7 @@ url = "https://bubblebox.internal.crussell.io"
 
 [[file]]
 dst = ".zshrc"
-blob = "f059e048c0cac9e212987deaf551b6ed1b42841f04f12d0aba13437bd3caa0c3"
+blob = "64a93a29d2eca3cc39e9406a2fd969a62533ece670da0066cd22279575018edf"
 
 [[file]]
 dst = ".zshenv"
@@ -609,16 +609,8 @@ dst = ".local/share/icons/hicolor/512x512/apps/t3code.png"
 blob = "49d5693955be2d14660d2a58eb456db0971ccfbcfc8a52db0c7f866c87beffdf"
 
 [[file]]
-dst = ".local/bin/thinkpad-image-update"
-blob = "c91defa9df2652930e369e98cc6463fef44c8f17cfe979fc37d58e1cc0ae7c98"
-
-[[file]]
-dst = ".local/bin/thinkpad-image-health"
-blob = "47bef24fec651cab1b77877368d7aa9e41e3dae1fda216c53c391e4126891213"
-
-[[file]]
 dst = ".local/bin/thinkpad-bubblebox-check"
-blob = "eb00621da5e22579dbb25b0988ec38fb06d8ba74d8ad396f0d431b60f1b7bd3d"
+blob = "6b1927857c4585b6f382aa7120be9ee0e699f13ab1f403e9cf89e6799258bc7c"
 
 [[file]]
 dst = ".local/bin/dconf-bubblebox"
@@ -643,21 +635,6 @@ enabled = true
 blob = "7c2f807f9e40959d5d53bf7c1354c589597bf2ee6fe6ca4f7e9f15092f1776c4"
 
 [[unit]]
-name = "thinkpad-image-update.service"
-enabled = false
-blob = "6ec66ef153e3e87aae897f237388e4a1333fd049863cffe26ae99210e4395b25"
-
-[[unit]]
-name = "thinkpad-image-update.timer"
-enabled = true
-blob = "c377710e1ea4346cc72346e5f038b29216f9dc864d7f1489c5f2a92685078db8"
-
-[[unit]]
-name = "thinkpad-image-health.service"
-enabled = true
-blob = "9145a944366aabd3fe20f35f8b04a1bc473cce56e56c2aa38e69155d5ae6795c"
-
-[[unit]]
 name = "thinkpad-bubblebox-check.service"
 enabled = false
 blob = "455cd2795460ed3d84d586e1fe79ebafbcd87e2f985d5dd3af3422feb541fae1"
@@ -665,7 +642,7 @@ blob = "455cd2795460ed3d84d586e1fe79ebafbcd87e2f985d5dd3af3422feb541fae1"
 [[unit]]
 name = "thinkpad-bubblebox-check.timer"
 enabled = true
-blob = "03d5110aca942b79094c066489035ce1532a27ed891860725cc46e29375f74eb"
+blob = "c4e5cd4d0092ee882d1e6bab708557dab06efb8aecf7d901111cab8725581bfe"
 
 [[unit]]
 name = "dconf-bubblebox-compile.service"

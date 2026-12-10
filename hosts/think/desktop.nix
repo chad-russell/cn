@@ -1,7 +1,7 @@
 # ── think: display manager, sessions, portals, desktop utilities ────
 #
-# Ports the desktop half of ../thinkpad/host-image/Containerfile
-# (step 2). Everything USER-side is bubblebox's: niri's config.kdl, the
+# Ports the desktop half of the Bluefin image's Containerfile (step 2; the
+# file is in git history). Everything USER-side is bubblebox's: niri's config.kdl, the
 # dconf defaults layer, monitors.xml, GTK settings, autostart entries.
 
 { lib, pkgs, ... }:

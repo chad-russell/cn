@@ -1,7 +1,7 @@
 # ── think: restic offsite backup (S3) ───────────────────────────────
 #
-# Native port of the rootful-quadlet flow (../thinkpad/backup/ +
-# ../thinkpad/host-image/{quadlets,systemd}/restic-*): same repo, same
+# Native port of the Bluefin-era rootful-quadlet flow (../thinkpad/backup/ +
+# the image's restic-* quadlets): same repo, same
 # retention, same schedule, same excludes file, same ntfy topic. Only
 # the runtime changes — a systemd service instead of a podman container,
 # so it no longer depends on a locally built image and a seeded

@@ -1,9 +1,9 @@
 # ── think: ThinkPad laptop (Intel Core Ultra 7 258V, Lunar Lake) ─────
 #
-# NixOS successor to the bootc host image in ../thinkpad/host-image/.
-# Read its Containerfile alongside this file: every step is either
-# ported here and in desktop.nix/backup.nix, or listed under
-# "Not ported yet" in README.md.
+# NixOS successor to the Bluefin (bootc) host image think ran until
+# 2026-12-09. Its Containerfile is in git history (hosts/thinkpad/
+# host-image/, removed 2026-12-10); README.md maps each of its steps to
+# where it landed here and in desktop.nix/backup.nix.
 #
 # STATUS: skeleton. `nix flake check` evaluates and builds this toplevel
 # on every PR, but nothing is installed and nothing deploys it: think has
@@ -56,8 +56,8 @@
   boot.kernelPackages = pkgs.linuxPackages_latest;
 
   # Dell P3225QE over USB-C/DP flapped DP-1 every ~3s (the tunnel cycling
-  # in and out of runtime suspend, dropping HPD). Ported from the image's
-  # bootc karg (Containerfile step 3.5).
+  # in and out of runtime suspend, dropping HPD). Carried over from the
+  # Bluefin image (its Containerfile, step 3.5).
   boot.kernelParams = [ "usbcore.autosuspend=-1" ];
 
   boot.initrd.availableKernelModules =
@@ -148,8 +148,7 @@
   systemd.tmpfiles.rules = [ "L+ /var/home - - - - /home" ];
 
   # ── SSH: key-only, no root login ─────────────────────────────────
-  # Parity with the image's sshd drop-in
-  # (host-image/etc/ssh/sshd_config.d/10-key-only.conf). sudo stays
+  # Parity with the Bluefin image's sshd drop-in (key-only auth). sudo stays
   # passworded here, unlike the servers: this is a laptop that leaves
   # the house.
   services.openssh = {
