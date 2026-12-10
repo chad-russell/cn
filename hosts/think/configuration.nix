@@ -141,7 +141,19 @@
   # layer, .desktop files, Flatpak app data — so keep it resolving while
   # the `home` subvolume is reused (README.md, "Carrying home over").
   # Remove once nothing references the old path.
-  systemd.tmpfiles.rules = [ "L+ /var/home - - - - /home" ];
+  #
+  # /usr/bin/flatpak likewise: every carried-over Flatpak export (~110
+  # .desktop and D-Bus .service files under ~/.local/share/flatpak) was
+  # written on Fedora with `Exec=/usr/bin/flatpak run ...`, and flatpak
+  # only rewrites an app's exports when that app is redeployed. Without
+  # it D-Bus-activated apps fail ("Failed at step EXEC spawning
+  # /usr/bin/flatpak", e.g. Sushi/NautilusPreviewer) and those menu
+  # entries are dead. Drop once `grep -rl /usr/bin/flatpak
+  # ~/.local/share/flatpak/app/*/current/active/export` comes back empty.
+  systemd.tmpfiles.rules = [
+    "L+ /var/home - - - - /home"
+    "L+ /usr/bin/flatpak - - - - /run/current-system/sw/bin/flatpak"
+  ];
 
   # ── SSH: key-only, no root login ─────────────────────────────────
   # Parity with the image's sshd drop-in
