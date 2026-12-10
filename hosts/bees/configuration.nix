@@ -42,6 +42,16 @@
     {
       services.sagent.enable = true;
     }
+    # forgery CLI and forgery serve user unit on 10.10.0.6:7475
+    ../../modules/forgery.nix
+    {
+      services.forgery.enable = true;
+    }
+    # quadview CLI and quadview serve user unit on 10.10.0.6:7476
+    ../../modules/quadview.nix
+    {
+      services.quadview.enable = true;
+    }
     # Nightly podman auto-update for system quadlets that set
     # AutoUpdate=registry (linkding, papra, sonarr, radarr,
     # prowlarr, qbittorrent); unlabeled quadlets are never touched

@@ -44,6 +44,8 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `sweatshop-podman-api.socket` | user (`crussell`) | `10.10.0.6:8750` | Rootless Podman API for sweatshop sandboxes (Nebula firewall restricted to `10.10.0.12/32`) |
 | `t3code-nix.service` | user (`crussell`) | `127.0.0.1:3773` | Headless T3 Code server (`modules/ai-harnesses.nix`) |
 | `sagent.service` | user (`crussell`) | `10.10.0.6:7474` | `sagent` HTTP/SSE API server and web UI (`sagent.internal.crussell.io`, `sagent-bees.internal.crussell.io`, `modules/sagent.nix`) |
+| `forgery.service` | user (`crussell`) | `10.10.0.6:7475` | `forgery` unified GitHub/Forgejo PR inbox and web UI (`forgery.internal.crussell.io`, `modules/forgery.nix`) |
+| `quadview.service` | user (`crussell`) | `10.10.0.6:7476` | `quadview` Podman/Quadlet/systemd dashboard and HTTP/SSE API (`quadview.internal.crussell.io`, `quadview-bees.internal.crussell.io`, `modules/quadview.nix`) |
 | `gitea-runner-bees.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`nix-host:host`, runs as `crussell` for CI & deploys) |
 | `e610-link-watchdog.timer` | system | timer every 2 min | Bounces `enp196s0f1` on 5 missed pings; single warm reboot per episode at 10 misses (Intel E610 firmware wedge mitigation) |
 | `forgejo-backup-pull.timer` | system | nightly | Pulls gateway Forgejo dumps into bees restic scope ([docs/forgejo-backup/](../../docs/forgejo-backup/README.md)) |
@@ -118,4 +120,4 @@ All paths are relative to `hosts/bees/`; `configuration.nix` imports each host m
 - `forgejo-runner.nix` — `nix-host` Forgejo Actions runner
 - `forgejo-backup-pull.nix` — nightly rsync pull of gateway Forgejo dumps
 - `podman-auto-update.nix`, `backup.nix` — quadlet auto-updates and Restic backup
-- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `nebula-client.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `sweatshop-sandbox-host.nix`, `wol-enable.nix`, `freshness-checks.nix`
+- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `forgery.nix`, `quadview.nix`, `nebula-client.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `sweatshop-sandbox-host.nix`, `wol-enable.nix`, `freshness-checks.nix`

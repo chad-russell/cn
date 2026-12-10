@@ -2,7 +2,7 @@
 #
 # Updates all non-pinned flake inputs (nixpkgs, nixpkgs-unstable, disko,
 # agenix, llm-agents) while leaving pinned/private inputs (hermes-agent,
-# nixpkgs-forgejo, preview, sagent) untouched:
+# nixpkgs-forgejo, preview, sagent, forgery, quadview) untouched:
 #
 #   1. `nix flake update nixpkgs nixpkgs-unstable disko agenix llm-agents`
 #      on current main

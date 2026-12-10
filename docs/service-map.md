@@ -31,6 +31,7 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `dsh.internal.crussell.io` | `bee` (`10.10.0.12:3080`) | `dsh-web.service` + `dsh-web-proxy.socket` | `hosts/bees/caddy/routes/internal/services.caddy`, `modules/dsh.nix` |
 | `dsh.internal.crussell.io:3443` | `bee` (`https://10.10.0.12:3443`) | `dsh-web.service` (dsh-relay) | `hosts/bees/caddy/Caddyfile`, `modules/dsh.nix` |
 | `files.internal.crussell.io` | `bee` (`10.10.0.12:8093`) | `filebrowser.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bee/filebrowser.nix` |
+| `forgery.internal.crussell.io` | `bees` (`10.10.0.6:7475`) | `forgery.service` (user) | `hosts/bees/caddy/routes/internal/forgery.caddy`, `modules/forgery.nix` |
 | `hindsight.internal.crussell.io` | `bee` (`10.10.0.12:8888`) | `hindsight.service` (user quadlet) | `hosts/bees/caddy/routes/internal/hindsight.caddy`, `hosts/bee/hindsight.nix` |
 | `hindsight-ui.internal.crussell.io` | `bee` (`10.10.0.12:9999`) | `hindsight.service` (user quadlet) | `hosts/bees/caddy/routes/internal/hindsight.caddy`, `hosts/bee/hindsight.nix` |
 | `jellyfin.internal.crussell.io` | `bees` (`127.0.0.1:8096`) | `jellyfin.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
@@ -41,6 +42,8 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `papra.internal.crussell.io` | `bees` (`127.0.0.1:30083`) | `papra.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/services.nix` |
 | `prowlarr.internal.crussell.io` | `bees` (`127.0.0.1:9696`) | `prowlarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
 | `qbittorrent.internal.crussell.io` | `bees` (`127.0.0.1:8080`) | `qbittorrent.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
+| `quadview.internal.crussell.io`, `quadview-bees.internal.crussell.io` | `bees` (`10.10.0.6:7476`) | `quadview.service` (user) | `hosts/bees/caddy/routes/internal/quadview.caddy`, `modules/quadview.nix` |
+| `quadview-bee.internal.crussell.io` | `bee` (`10.10.0.12:7476`) | `quadview.service` (user) | `hosts/bees/caddy/routes/internal/quadview.caddy`, `modules/quadview.nix` |
 | `radarr.internal.crussell.io` | `bees` (`127.0.0.1:7878`) | `radarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
 | `sagent.internal.crussell.io`, `sagent-bees.internal.crussell.io` | `bees` (`10.10.0.6:7474`) | `sagent.service` (user) | `hosts/bees/caddy/routes/internal/sagent.caddy`, `modules/sagent.nix` |
 | `sagent-bee.internal.crussell.io` | `bee` (`10.10.0.12:7474`) | `sagent.service` (user) | `hosts/bees/caddy/routes/internal/sagent.caddy`, `modules/sagent.nix` |

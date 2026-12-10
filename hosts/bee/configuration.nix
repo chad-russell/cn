@@ -71,7 +71,20 @@
     }
     # sagent + preview CLIs and sagent serve user unit on 10.10.0.12:7474
     ../../modules/sagent.nix
-    { services.sagent.enable = true; }
+    {
+      services.sagent.enable = true;
+    }
+    # forgery CLI (server runs on bees:7475)
+    ../../modules/forgery.nix
+    {
+      services.forgery = {
+        enable = true;
+        server.enable = false;
+      };
+    }
+    # quadview CLI and quadview serve user unit on 10.10.0.12:7476
+    ../../modules/quadview.nix
+    { services.quadview.enable = true; }
     ./forgejo-runner.nix # Actions runner for git.crussell.io (Forgejo on gateway)
     ./backup.nix
     ./tailscale.nix

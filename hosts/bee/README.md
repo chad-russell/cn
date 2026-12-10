@@ -33,6 +33,7 @@ Dev host running the local Nebula lighthouse, Hermes Agent, dsh web UI, and root
 | `tastyquant-{desk,site,gateway,market}.service` | user (`crussell`) | `:3320` (desk), `:8808` (site), `127.0.0.1:8810` (gw), `:8811` (mkt) | Options quant desk (`trades.internal.crussell.io`); CI-built zot image `tastyquant/app:main`; state `~/tastyquant-data`; weekday timers `tastyquant-{scan,capture,sweep}` (`10:15`, `17:10`, `17:35` ET) |
 | `t3code-nix.service` | user (`crussell`) | `127.0.0.1:3773` | Headless T3 Code server (`modules/ai-harnesses.nix`); skips start if `:3773` is already bound |
 | `sagent.service` | user (`crussell`) | `10.10.0.12:7474` | `sagent` HTTP/SSE API server and web UI (`sagent-bee.internal.crussell.io`, `modules/sagent.nix`) |
+| `quadview.service` | user (`crussell`) | `10.10.0.12:7476` | `quadview` Podman/Quadlet/systemd dashboard and HTTP/SSE API (`quadview-bee.internal.crussell.io`, `modules/quadview.nix`) |
 | `gitea-runner-bee.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`seddit-rust:host`, `ubuntu-latest:host`; supplementary `podman` group) |
 | `bubblebox-pkgs-nightly.timer` | user (`crussell`) | timer `04:17` | Isolated nightly verification of `~/src/bubblebox-pkgs` (never publishes) |
 | `wol-watch.timer` | system | timer every 2 min | Pings `bees`/`nas` LAN IPs; sends WoL magic packets after 3 consecutive misses (~6 min) |
@@ -73,4 +74,4 @@ All paths are relative to `hosts/bee/`; `configuration.nix` imports each host mo
 - `podman-auto-update.nix` — nightly rootless quadlet auto-update
 - `forgejo-runner.nix` — Forgejo Actions runner
 - `wol-watch.nix` — WoL watcher for `bees`/`nas`
-- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `dsh.nix`, `nebula-client.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `sweatshop-sandbox-host.nix`, `freshness-checks.nix`
+- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `forgery.nix`, `quadview.nix`, `dsh.nix`, `nebula-client.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `sweatshop-sandbox-host.nix`, `freshness-checks.nix`

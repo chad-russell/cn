@@ -1,0 +1,9 @@
+# forgery unified GitHub + Forgejo PR inbox and web UI (modules/forgery.nix).
+# Runs `forgery serve` as crussell's lingering systemd user unit on bees's
+# Nebula IP, port 7475. No auth on purpose: LAN/Nebula only, never route
+# publicly.
+
+@forgery host forgery.internal.crussell.io
+handle @forgery {
+    reverse_proxy 10.10.0.6:7475
+}

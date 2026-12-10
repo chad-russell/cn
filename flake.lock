@@ -111,6 +111,27 @@
         "type": "github"
       }
     },
+    "forgery": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796930610,
+        "narHash": "sha256-JKrT6ioR1oCSxH2JyksM5lTni5i0Hg4V64pnQlp9nx4=",
+        "ref": "main",
+        "rev": "5cb57a524f264dea98b8c8ba57d58674c2b9facc",
+        "revCount": 2,
+        "type": "git",
+        "url": "ssh://git@git.crussell.io:2222/chad/forgery.git"
+      },
+      "original": {
+        "ref": "main",
+        "type": "git",
+        "url": "ssh://git@git.crussell.io:2222/chad/forgery.git"
+      }
+    },
     "hermes-agent": {
       "inputs": {
         "flake-parts": "flake-parts",
@@ -328,16 +349,39 @@
         "type": "github"
       }
     },
+    "quadview": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796930610,
+        "narHash": "sha256-otoJS4IQ6YYrSsJ5wOSyz+TC3/nZFU1BDUvYLBqsQho=",
+        "ref": "main",
+        "rev": "b97e966fd0f7d22f3b97c988233bc558d192cb20",
+        "revCount": 2,
+        "type": "git",
+        "url": "ssh://git@git.crussell.io:2222/chad/quadview.git"
+      },
+      "original": {
+        "ref": "main",
+        "type": "git",
+        "url": "ssh://git@git.crussell.io:2222/chad/quadview.git"
+      }
+    },
     "root": {
       "inputs": {
         "agenix": "agenix",
         "disko": "disko",
+        "forgery": "forgery",
         "hermes-agent": "hermes-agent",
         "llm-agents": "llm-agents",
         "nixpkgs": "nixpkgs_3",
         "nixpkgs-forgejo": "nixpkgs-forgejo",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "preview": "preview",
+        "quadview": "quadview",
         "sagent": "sagent"
       }
     },
