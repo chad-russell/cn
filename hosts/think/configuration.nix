@@ -23,10 +23,11 @@
 # home-manager on think so bubblebox remains the sole owner of the user
 # layer (dotfiles, dconf, user units, per-user Flatpaks).
 
-{ config, lib, pkgs, ... }:
+{ lib, pkgs, ... }:
 
 {
   imports = [
+    ../../modules/common.nix
     ../../modules/ai-harnesses.nix
     ../../modules/nebula-hosts.nix
     ../../modules/nebula-client.nix
@@ -89,12 +90,10 @@
   services.fstrim.enable = true;
 
   # zram only, as on the Silverblue install (8G zram0, no swap file).
+  # zramSwap.enable comes from modules/common.nix.
   # memoryMax is BYTES: `8 * 1024` here once asked for an 8 KiB device,
   # which fails swap setup on every boot (caught by the rehearsal's boot).
-  zramSwap = {
-    enable = true;
-    memoryMax = 8 * 1024 * 1024 * 1024;
-  };
+  zramSwap.memoryMax = 8 * 1024 * 1024 * 1024;
 
   # ── Networking ───────────────────────────────────────────────────
   networking.networkmanager.enable = true;
@@ -170,19 +169,16 @@
       PermitRootLogin = "no";
     };
   };
-  # Same as bee (hosts/bee/configuration.nix): the generated ssh_config
-  # include trips OpenSSH's permission check inside user namespaces.
-  programs.ssh.systemd-ssh-proxy.enable = false;
-
-  # ── Time / Locale ────────────────────────────────────────────────
-  time.timeZone = "America/New_York";
-  i18n.defaultLocale = "en_US.UTF-8";
 
   # ── Podman + distrobox/toolbox (image step 1) ─────────────────────
   virtualisation.podman.enable = true;
 
   # Login shell (image step 3.1); its config is bubblebox's .zshrc.
+  # Install the shared Ctrl+R widget so .zshrc sources the same file as
+  # modules/server-shell.nix instead of duplicating it.
   programs.zsh.enable = true;
+  environment.etc."zsh/fzf-history-widget.zsh".source =
+    ../../modules/fzf-history-widget.zsh;
 
   # ── Host-resident tools ──────────────────────────────────────────
   # Only what must exist before/under any bubblebox sandbox. Everything
@@ -247,25 +243,6 @@
     enable = true;
     binfmt = true;
   };
-
-  # ── Nix ──────────────────────────────────────────────────────────
-  # Same policy as modules/base-server.nix.
-  nix.settings.trusted-users = [ "root" "crussell" ];
-  nix.settings.auto-optimise-store = true;
-  # Flakes only. With channels on, NIX_PATH carries
-  # /nix/var/nix/profiles/per-user/root/channels, which nobody populates,
-  # so every `nix-shell -p` warns. Off, NIX_PATH is just
-  # nixpkgs=flake:nixpkgs — the system's own pinned nixpkgs.
-  nix.channel.enable = false;
-  nix.gc = {
-    automatic = true;
-    dates = "weekly";
-    persistent = true;
-    randomizedDelaySec = "10m";
-  };
-  systemd.services.nix-gc.preStart = ''
-    ${config.nix.package.out}/bin/nix-env --delete-generations +15 -p /nix/var/nix/profiles/system
-  '';
 
   # ── State version ────────────────────────────────────────────────
   system.stateVersion = "26.05";

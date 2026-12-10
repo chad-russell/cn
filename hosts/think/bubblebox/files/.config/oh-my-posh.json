@@ -26,6 +26,14 @@
           "style": "plain"
         },
         {
+          "properties": { "cache_duration": "none" },
+          "template": " \udb84\udd05 ",
+          "foreground": "blue",
+          "background": "transparent",
+          "type": "nix-shell",
+          "style": "plain"
+        },
+        {
           "properties": { "cache_duration": "none", "style": "full" },
           "template": " {{ .Path }} ",
           "foreground": "#81A1C1",
