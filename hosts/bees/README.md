@@ -9,7 +9,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | **Role** | Production server, internal TLS ingress (`*.internal.crussell.io`), **deploy origin** for the fleet |
 | **LAN IP** | `192.168.20.41` (active NIC `enp196s0f1`, Intel E610 10GbE) |
 | **Nebula IP** | `10.10.0.6` |
-| **OS** | NixOS 26.05 (`linuxPackages_latest` for Intel E610 `ixgbe` support) |
+| **OS** | NixOS 26.11 (`linuxPackages_latest` for Intel E610 `ixgbe` support) |
 | **Hardware** | AMD Ryzen AI MAX+ 395 (16C/32T, Radeon 8060S), ~62 GB OS RAM + 64 GB VRAM, 2 TB NVMe, dual 10GbE |
 | **Runtime** | Podman (rootful system quadlets + rootless user podman API) |
 | **SSH** | `ssh -o IdentitiesOnly=yes crussell@10.10.0.6` (LAN fallback `192.168.20.41`) |
@@ -47,7 +47,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `sagent.service` | user (`crussell`) | `10.10.0.6:7474` | `sagent` HTTP/SSE API server and web UI (`sagent.internal.crussell.io`, `sagent-bees.internal.crussell.io`, `modules/sagent.nix`) |
 | `forgery.service` | user (`crussell`) | `10.10.0.6:7475` | `forgery` unified GitHub/Forgejo PR inbox and web UI (`forgery.internal.crussell.io`, `modules/forgery.nix`) |
 | `quadview.service` | user (`crussell`) | `10.10.0.6:7476` | `quadview` Podman/Quadlet/systemd dashboard and HTTP/SSE API (`quadview.internal.crussell.io`, `quadview-bees.internal.crussell.io`, `modules/quadview.nix`) |
-| `gitea-runner-bees.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`nix-host:host`, runs as `crussell` for CI & deploys) |
+| `forgejo-runner-bees.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`nix-host:host`, runs as `crussell` for CI & deploys) |
 | `e610-link-watchdog.timer` | system | timer every 2 min | Bounces `enp196s0f1` on 5 missed pings; single warm reboot per episode at 10 misses (Intel E610 firmware wedge mitigation) |
 | `forgejo-backup-pull.timer` | system | nightly | Pulls gateway Forgejo dumps into bees restic scope ([docs/forgejo-backup/](../../docs/forgejo-backup/README.md)) |
 | `beszel-agent.service` | system | outbound WebSocket | Local host metrics agent |

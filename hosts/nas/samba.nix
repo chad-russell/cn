@@ -3,11 +3,14 @@
 {
   services.avahi = {
     enable = true;
-    ipv6 = false;
     openFirewall = true;
-    publish = {
-      enable = true;
-      userServices = true;
+    settings = {
+      server.use-ipv6 = false;
+      publish = {
+        disable-publishing = false;
+        disable-user-service-publishing = false;
+        publish-addresses = true;
+      };
     };
     extraServiceFiles.smb = ''
       <?xml version="1.0" standalone="no"?>

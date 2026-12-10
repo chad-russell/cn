@@ -58,16 +58,21 @@ in {
   # crussell) can source it directly without sudo.
   "proton-pass-env.age".publicKeys = [ crussell ];
 
-  # ── Forgejo Actions runner on bee ──────────────────────────────
-  # TOKEN for registering the bee runner against git.crussell.io.
-  # Generated on gateway: forgejo actions generate-runner-token.
+  # ── Forgejo Actions runner on bee (legacy registration token) ──
+  # Kept for 26.05 rollback safety; 26.11 uses forgejo-runner-auth-bee.age.
   "forgejo-runner-token.age".publicKeys = [ crussell ];
 
-  # ── Forgejo Actions runner on bees (nix-host label) ────────────
-  # Separate registration token from bee's — the module's ExecStartPre
-  # re-registers whenever the token hash changes, so a shared file would
-  # make both runners churn. Same generator on gateway.
+  # ── Forgejo Actions runner on bees (legacy registration token) ─
+  # Kept for 26.05 rollback safety; 26.11 uses forgejo-runner-auth-bees.age.
   "forgejo-runner-token-bees.age".publicKeys = [ crussell ];
+
+  # ── Forgejo Actions runner auth tokens (services.forgejo-runner) ─
+  # Raw runner auth token (no TOKEN= prefix) extracted from the existing
+  # .runner state file so NixOS 26.11's services.forgejo-runner reconnects
+  # with the existing runner UUIDs without re-registration. Consumed via
+  # systemd LoadCredential (secrets.server.connections.default.token_url).
+  "forgejo-runner-auth-bee.age".publicKeys = [ crussell ];
+  "forgejo-runner-auth-bees.age".publicKeys = [ crussell ];
 
   # ── Forgejo API token (tea, git.crussell.io) ───────────────────
   # FORGEJO_TOKEN (single line) — scoped write:repository, write:issue,

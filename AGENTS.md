@@ -90,7 +90,7 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
   └─────────────────────────────────────────────────┘
 
 Also on LAN: homeassistant / HAOS at 192.168.20.51, Nebula 10.10.0.51.
-Laptop: think / NixOS 26.05 (`hosts/think/`), including its bubblebox/`cjust` user layer.
+Laptop: think / NixOS 26.11 (`hosts/think/`), including its bubblebox/`cjust` user layer.
 ```
 
 Public DNS: `*.crussell.io` → `178.156.171.212` (gateway). Internal DNS: `*.internal.crussell.io` → `10.10.0.6` (bees) — internal clients reach bees directly over the overlay, bypassing the gateway.
@@ -99,12 +99,12 @@ Public DNS: `*.crussell.io` → `178.156.171.212` (gateway). Internal DNS: `*.in
 
 | Host | LAN IP | Nebula IP | OS | Config | Purpose / services |
 | --- | --- | --- | --- | --- | --- |
-| `bees` | `192.168.20.41` | `10.10.0.6` | NixOS 26.05 | `hosts/bees/` | Production server: Caddy (**internal `*.internal.crussell.io` only**), ntfy, datenight, linkding, papra, Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, Immich, OpenObserve (central logs), Kaneo, Chex Mix Timer. |
-| `bee` | `192.168.20.105` | `10.10.0.12` + lighthouse `10.10.0.1` | NixOS 26.05 | `hosts/bee/` | Dev server: Nebula lighthouse (local LH `10.10.0.1` + Hetzner relay), Hermes Agent gateway, dsh web UI, sweatshop + sandbox previews, hindsight, filebrowser, artifacts, comfylab, tastyquant, restic backup. |
-| `think` | varies | `10.10.0.10` | NixOS 26.05 | `hosts/think/` | Laptop: GNOME, bubblebox tools + Flatpaks, native Nebula (`nebula@homelab`), restic to S3. Not a deploy target — applied on the laptop with `nixos-rebuild`. |
-| `nas` | `192.168.20.31` | `10.10.0.3` | NixOS 26.05 | `hosts/nas/` | NFS storage: media, photos, backups. Btrfs RAID1, btrfs-maintenance. Shared RustFS S3 (`10.10.0.3:9000`, logs parquet). |
+| `bees` | `192.168.20.41` | `10.10.0.6` | NixOS 26.11 | `hosts/bees/` | Production server: Caddy (**internal `*.internal.crussell.io` only**), ntfy, datenight, linkding, papra, Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, Immich, OpenObserve (central logs), Kaneo, Chex Mix Timer. |
+| `bee` | `192.168.20.105` | `10.10.0.12` + lighthouse `10.10.0.1` | NixOS 26.11 | `hosts/bee/` | Dev server: Nebula lighthouse (local LH `10.10.0.1` + Hetzner relay), Hermes Agent gateway, dsh web UI, sweatshop + sandbox previews, hindsight, filebrowser, artifacts, comfylab, tastyquant, restic backup. |
+| `think` | varies | `10.10.0.10` | NixOS 26.11 | `hosts/think/` | Laptop: GNOME, bubblebox tools + Flatpaks, native Nebula (`nebula@homelab`), restic to S3. Not a deploy target — applied on the laptop with `nixos-rebuild`. |
+| `nas` | `192.168.20.31` | `10.10.0.3` | NixOS 26.11 | `hosts/nas/` | NFS storage: media, photos, backups. Btrfs RAID1, btrfs-maintenance. Shared RustFS S3 (`10.10.0.3:9000`, logs parquet). |
 | `homeassistant` | `192.168.20.51` | `10.10.0.51` | HAOS | `hosts/homeassistant/` (add-on + docs) | Home Assistant OS. Nebula via local add-on. |
-| `gateway` | `178.156.171.212` | `10.10.0.2` | NixOS 26.05 | `hosts/gateway/` | Hetzner Cloud VPS: **Caddy public TLS ingress** for `*.crussell.io` (HTTP-01, reverse-proxies to backends over Nebula). Nebula lighthouse/relay. Forgejo (`git.crussell.io`). |
+| `gateway` | `178.156.171.212` | `10.10.0.2` | NixOS 26.11 | `hosts/gateway/` | Hetzner Cloud VPS: **Caddy public TLS ingress** for `*.crussell.io` (HTTP-01, reverse-proxies to backends over Nebula). Nebula lighthouse/relay. Forgejo (`git.crussell.io`). |
 
 ## SSH Access
 

@@ -59,11 +59,6 @@ in {
       fi
     '';
 
-  # zot (bees, Nebula-only) serves plain HTTP. Same entry as tastyquant.nix;
-  # list options concatenate, so the duplicate is harmless and keeps this
-  # module self-contained.
-  virtualisation.containers.registries.insecure = [ "10.10.0.6:5000" ];
-
   systemd.user.services.sweatshop-db-snapshot = {
     description = "sweatshop nightly db snapshot (backups/nightly.db)";
     onFailure = [ "ntfy-failure@sweatshop-db-snapshot.service" ];

@@ -154,11 +154,6 @@ in {
       tastyquant-gateway.service tastyquant-site.service >/dev/null 2>&1 || true
   '';
 
-  # zot (bees, Nebula-only) serves plain HTTP â mark it insecure so
-  # the rootless quadlet pulls and podman auto-update work without
-  # per-command tls flags.
-  virtualisation.containers.registries.insecure = [ "10.10.0.6:5000" ];
-
   systemd.user.timers = {
     tastyquant-scan = {
       description = "tastyquant morning scan (weekdays 10:15 ET)";

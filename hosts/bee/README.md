@@ -9,7 +9,7 @@ Dev host running the local Nebula lighthouse, Hermes Agent, dsh web UI, and root
 | **Role** | Dev server, local Nebula lighthouse, agent/quadlet host |
 | **LAN IP** | `192.168.20.105` |
 | **Nebula IP** | `10.10.0.12` (client); `10.10.0.1` (local lighthouse, UDP `4243`) |
-| **OS** | NixOS 26.05 |
+| **OS** | NixOS 26.11 |
 | **Hardware** | AMD Ryzen 7 7840HS (8C/16T), 27 GB RAM, 1 TB NVMe, 1 GbE |
 | **Runtime** | Podman only (no Docker daemon) |
 | **SSH** | `ssh -o IdentitiesOnly=yes crussell@10.10.0.12` (LAN fallback `192.168.20.105`) |
@@ -34,7 +34,7 @@ Dev host running the local Nebula lighthouse, Hermes Agent, dsh web UI, and root
 | `t3code-nix.service` | user (`crussell`) | `127.0.0.1:3773` | Headless T3 Code server (`modules/ai-harnesses.nix`); skips start if `:3773` is already bound |
 | `sagent.service` | user (`crussell`) | `10.10.0.12:7474` | `sagent` HTTP/SSE API server and web UI (`sagent-bee.internal.crussell.io`, `modules/sagent.nix`) |
 | `quadview.service` | user (`crussell`) | `10.10.0.12:7476` | `quadview` Podman/Quadlet/systemd dashboard and HTTP/SSE API (`quadview-bee.internal.crussell.io`, `modules/quadview.nix`) |
-| `gitea-runner-bee.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`seddit-rust:host`, `ubuntu-latest:host`; supplementary `podman` group) |
+| `forgejo-runner-bee.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`seddit-rust:host`, `ubuntu-latest:host`; supplementary `podman` group) |
 | `bubblebox-pkgs-nightly.timer` | user (`crussell`) | timer `04:17` | Isolated nightly verification of `~/src/bubblebox-pkgs` (never publishes) |
 | `wol-watch.timer` | system | timer every 2 min | Pings `bees`/`nas` LAN IPs; sends WoL magic packets after 3 consecutive misses (~6 min) |
 | `beszel-agent.service` | system | outbound WebSocket | Host metrics pushed to `beszel.internal.crussell.io` (no inbound port) |

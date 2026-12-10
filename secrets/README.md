@@ -17,8 +17,10 @@ Every file is encrypted to the single age key below. "Consumed by" is where the 
 | `beszel-agent-env.age` | `KEY` + `TOKEN` shared by every beszel-agent | `modules/beszel-agent.nix` (bees, bee, nas, gateway) |
 | `chex-mix-timer-env.age` | Web Push VAPID key pair | `hosts/bees/chex-mix-timer.nix` |
 | `discord-infra-webhook.age` | Discord webhook for the bees liveness watch | `hosts/gateway/bees-watch.nix` |
-| `forgejo-runner-token.age` | Runner registration token for `bee` (separate from `bees` so runners do not churn) | `hosts/bee/forgejo-runner.nix` |
-| `forgejo-runner-token-bees.age` | Runner registration token for `bees` (`nix-host` label) | `hosts/bees/forgejo-runner.nix` |
+| `forgejo-runner-auth-bee.age` | Runner auth token for `bee` (`services.forgejo-runner`, raw token for UUID `f1515d10-...`) | `hosts/bee/forgejo-runner.nix` |
+| `forgejo-runner-auth-bees.age` | Runner auth token for `bees` (`services.forgejo-runner`, raw token for UUID `b683cec3-...`) | `hosts/bees/forgejo-runner.nix` |
+| `forgejo-runner-token.age` | Legacy runner registration token for `bee` (retained for NixOS 26.05 rollback safety) | — (superseded by `forgejo-runner-auth-bee.age`) |
+| `forgejo-runner-token-bees.age` | Legacy runner registration token for `bees` (retained for NixOS 26.05 rollback safety) | — (superseded by `forgejo-runner-auth-bees.age`) |
 | `forgejo-token.age` | `FORGEJO_TOKEN` — the agent's API token | login shells (`modules/server-shell.nix`), `modules/agent-secrets.nix` (`bee`, `bees`, `think`), dsh-web (`modules/dsh.nix`) |
 | `gloo-api-key.age` | `GLOO_API_KEY` — Gloo AI platform access for work sessions and the Hermes gateway | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `hosts/bee/` |
 | `harmonia-signing-key.age` | Nix binary cache private signing key (`nix-cache.internal.crussell.io-1`) | `hosts/bees/harmonia.nix` |
