@@ -50,15 +50,17 @@ jobs:
         id: hosts
         run: |
           set -eu
+          TARGETS_JSON=$(nix eval --json .#deployTargets)
+          HOSTS=$(printf '%s' "$TARGETS_JSON" | python3 -c 'import json, sys; print(" ".join(sorted(json.load(sys.stdin))))')
           AFFECTED=""
-          for h in bee bees nas gateway; do
+          for h in $HOSTS; do
             want=$(nix eval --raw ".#nixosConfigurations.$h.config.system.build.toplevel.outPath")
-            case "$h" in
-              bees) have=$(readlink /run/current-system) ;;
-              bee)  have=$(ssh -o IdentitiesOnly=yes -o ConnectTimeout=8 crussell@10.10.0.12 'readlink /run/current-system' 2>/dev/null || echo ssh-unreachable) ;;
-              nas)  have=$(ssh -o IdentitiesOnly=yes -o ConnectTimeout=8 crussell@10.10.0.3  'readlink /run/current-system' 2>/dev/null || echo ssh-unreachable) ;;
-              gateway) have=$(ssh -o IdentitiesOnly=yes -o ConnectTimeout=8 root@10.10.0.2     'readlink /run/current-system' 2>/dev/null || echo ssh-unreachable) ;;
-            esac
+            if [ "$h" = bees ]; then
+              have=$(readlink /run/current-system)
+            else
+              target=$(printf '%s' "$TARGETS_JSON" | python3 -c 'import json, sys; print(json.load(sys.stdin)[sys.argv[1]]["target"])' "$h")
+              have=$(ssh -n -o IdentitiesOnly=yes -o ConnectTimeout=8 "$target" 'readlink /run/current-system' 2>/dev/null || echo ssh-unreachable)
+            fi
             if [ "$want" = "$have" ]; then
               echo "$h: up to date"
             else
@@ -120,15 +122,16 @@ jobs:
         if: steps.hosts.outputs.affected != '' && job.status == 'success'
         run: |
           set -eu
+          TARGETS_JSON=$(nix eval --json .#deployTargets)
           rc=0
           for h in ${{ steps.hosts.outputs.affected }}; do
             want=$(nix eval --raw ".#nixosConfigurations.$h.config.system.build.toplevel.outPath")
-            case "$h" in
-              bees) have=$(readlink /run/current-system) ;;
-              bee)  have=$(ssh -o IdentitiesOnly=yes crussell@10.10.0.12 'readlink /run/current-system') ;;
-              nas)  have=$(ssh -o IdentitiesOnly=yes crussell@10.10.0.3  'readlink /run/current-system') ;;
-              gateway) have=$(ssh -o IdentitiesOnly=yes root@10.10.0.2 'readlink /run/current-system') ;;
-            esac
+            if [ "$h" = bees ]; then
+              have=$(readlink /run/current-system)
+            else
+              target=$(printf '%s' "$TARGETS_JSON" | python3 -c 'import json, sys; print(json.load(sys.stdin)[sys.argv[1]]["target"])' "$h")
+              have=$(ssh -n -o IdentitiesOnly=yes "$target" 'readlink /run/current-system')
+            fi
             if [ "$want" = "$have" ]; then
               echo "$h: switched OK"
             else

@@ -74,7 +74,6 @@
   # ── Hardware ─────────────────────────────────────────────────────
   hardware.cpu.intel.updateMicrocode =
     lib.mkDefault config.hardware.enableRedistributableFirmware;
-  zramSwap.enable = true;
 
   # ── Networking ───────────────────────────────────────────────────
   # Primary NIC: enp3s0 (Intel I226-V, 2.5GbE) — static, same IP as TrueNAS
@@ -161,11 +160,6 @@
       mail.enable = false; # TODO: enable with ntfy or email
       test = true;
     };
-  };
-
-  # ── SSH hardening (NAS holds all the data) ──────────────────────
-  services.openssh.settings = {
-    PasswordAuthentication = lib.mkForce false; # Key-only
   };
 
   # ── Monitoring ──────────────────────────────────────────────────

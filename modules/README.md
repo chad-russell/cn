@@ -2,13 +2,15 @@
 
 Shared NixOS modules. Each host's `configuration.nix` lists what it imports; services that belong to a single host are defined in that host's own modules (see its README). The root [AGENTS.md](../AGENTS.md) holds the rules and the change workflow.
 
-- `base-server.nix` — server baseline: user, SSH, networkd, packages, GC, NFS client; sets `age.identityPaths`
-- `server-shell.nix`, `server-home.nix` — shared zsh/CLI setup; Home-manager config for crussell on all servers
-- `nebula-client.nix` — shared Nebula client defaults (used by servers)
+- `common.nix` — universal NixOS defaults shared across hosts: timezone, locale, nix settings/GC, `nix.channel.enable = false`, `age.identityPaths`, `programs.ssh.systemd-ssh-proxy.enable = false`, `zramSwap` (imported by `base-server.nix`)
+- `base-server.nix` — server baseline: imports `common.nix`, `server-shell.nix`, `nebula-hosts.nix`; user, key-only SSH, networkd, packages, NFS client
+- `server-shell.nix` — shared zsh/CLI setup and default `EDITOR`/`VISUAL` for servers
+- `nebula-client.nix` — shared Nebula client defaults (reads lighthouse IPs from `lib/host-meta.nix`)
 - `nebula-hosts.nix` — `/etc/hosts` entries for overlay names, generated from `lib/host-meta.nix` (imported by `base-server.nix`)
-- `restic-backup.nix` — shared restic backup job builder
+- `podman-auto-update.nix` — unified nightly `podman auto-update` for quadlets with `AutoUpdate=registry` (`mode = "system"` or `"user"`)
+- `restic-backup.nix` — shared restic backup job builder (optional NAS + S3, optional `excludeFile`, weekly integrity checks, automatic daily S3 freshness check)
 - `btrfs-snapshots.nix` — Btrfs snapshot management
-- `freshness-checks.nix` — periodic health checks with ntfy alerting
+- `freshness-checks.nix` — periodic health checks + system and user `ntfy-failure@` alerting templates
 - `beszel-agent.nix` — Beszel agent (default-on for importers; imported by bees, bee, nas, gateway)
 - `vector-log-shipper.nix` — journald→OpenObserve Vector agent (default-on for importers)
 - `agent-secrets.nix` — shared user-readable agenix env files (`zai-api-key`, `gloo-api-key`, `openrouter-api-key`, `forgejo-token`) and `/etc/zshenv` export for `bee`, `bees`, and `think`

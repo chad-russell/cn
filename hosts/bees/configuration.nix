@@ -40,7 +40,13 @@
     # Nightly podman auto-update for system quadlets that set
     # AutoUpdate=registry (linkding, papra, sonarr, radarr,
     # prowlarr, qbittorrent); unlabeled quadlets are never touched
-    ./podman-auto-update.nix
+    ../../modules/podman-auto-update.nix
+    {
+      services.homelab-podman-auto-update = {
+        enable = true;
+        mode = "system";
+      };
+    }
     # Lane (Plane CE) retired 2026-09-08 (13 lane-* containers
     # decommissioned, archive on NAS); its kanban successor was retired
     # in turn 2026-11-06 with the hermes fresh-start wipe.
@@ -106,7 +112,6 @@
     lib.mkDefault config.hardware.enableRedistributableFirmware;
   hardware.enableRedistributableFirmware = lib.mkForce true;
   hardware.enableAllFirmware = true;
-  zramSwap.enable = true;
 
   # ── nix-ld — run dynamically-linked foreign binaries (npm/bun globals) ─
   programs.nix-ld.enable = true;

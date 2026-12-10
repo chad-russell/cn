@@ -180,5 +180,21 @@ in {
           RandomizedDelaySec = "30m";
         };
       }) cfg;
+
+    # User-manager mirror of ntfy-failure@: a user unit's OnFailure=
+    # resolves inside the user manager rather than the system manager, so
+    # rootless quadlets and user timers use this template.
+    systemd.user.services."ntfy-failure@" = {
+      description = "ntfy alert on user-service failure (%i)";
+      serviceConfig.Type = "oneshot";
+      scriptArgs = "%i";
+      script = ''
+        ${pkgs.curl}/bin/curl -fsS \
+          -H "Title: FAILED — $1 on ${hostname}" \
+          -H "Tags: rotating_light" -H "Priority: high" \
+          -d "User service '$1' failed on ${hostname}. Inspect: journalctl --user -u $1" \
+          "${config.homelab.ntfyUrl}" >/dev/null 2>&1 || true
+      '';
+    };
   };
 }
