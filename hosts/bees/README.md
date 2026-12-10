@@ -1,145 +1,120 @@
 # bees — production server
 
-Every shared, media, and internal service runs here, behind bees's own Caddy for the internal `*.internal.crussell.io` names. The root [AGENTS.md](../../AGENTS.md) holds the rules, the machine registry, and the change workflow; this runbook covers only this host.
+Production host and NixOS deploy origin running shared, media, observability, and internal services behind bees's internal Caddy (`*.internal.crussell.io`). See [AGENTS.md](../../AGENTS.md) for fleet rules and [docs/service-map.md](../../docs/service-map.md) for the complete public + internal route map.
 
 ## Host Details
 
-- **LAN IP:** `192.168.20.41`
-- **Nebula IP:** `10.10.0.6`
-- **OS:** NixOS 26.05
-- **Hardware:** AMD Ryzen AI MAX+ 395, 16C/32T, ~62 GB RAM, 2 TB NVMe, dual 10GbE
-- **Role:** production server and **deploy origin** — every host is built and deployed from bees, and a deploy of `bees` is a direct local switch (no SSH-to-self)
-- **SSH:** `ssh -o IdentitiesOnly=yes crussell@10.10.0.6` (deployed as crussell with sudo); LAN fallback `crussell@192.168.20.41`
-
-## Source Files
-
-All paths are relative to `hosts/bees/`; `configuration.nix` imports each module.
-
-- `configuration.nix` — host config
-- `disk-config.nix` — bees disk layout
-- `caddy.nix` + `caddy/` — Caddy reverse proxy (system podman quadlet): `caddy/Caddyfile`, `caddy/caddy.container`, and the route snippets under `caddy/routes/`
-- `media-services.nix` + `jellyfin.container`, `sonarr.container`, `radarr.container`, `prowlarr.container`, `qbittorrent.container` — Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent
-- `services.nix` + `linkding.container`, `papra.container` — linkding, papra
-- `immich-quadlet.nix` + `immich-server.container`, `immich-machine-learning.container` — Immich server + ML quadlets (wired at cutover)
-- `immich-native.nix` — native postgres + redis-immich + nightly pg_dump + freshness check
-- `kaneo.nix` + `kaneo.container` + `kaneo-postgres.container` + `kaneo.network` — Kaneo (kaneo.crussell.io, public via gateway; PM quadlet stack on `5173`; 2.49.0-pinned quadlets + containerized Postgres 16 + nightly pg_dump). Deep-dive: [docs/kaneo/](../../docs/kaneo/README.md)
-- `chex-mix-timer.nix` + `chex-mix-timer-{frontend,backend,redis}.container` + `chex-mix-timer.network` — Chex Mix Timer (chex-mix-timer.crussell.io, public via gateway; holiday party-timer PWA, images built by the app repo's GitHub Actions to GHCR and rolled forward by `AutoUpdate=registry`; VAPID keys in `chex-mix-timer-env.age`; app repo `github.com/chad-russell/chex-mix-timer`)
-- `ntfy.nix` — ntfy push notifications
-- `datenight.nix` + `datenight/` — Date Night restaurant picker
-- `beszel.nix` — Beszel monitoring hub (see [Beszel](#beszel-resource-monitoring))
-- `openobserve.nix` + `openobserve.container` — central log search (single-node, parquet in RustFS on nas, fed by the fleet-wide Vector shipper; UI at `logs.internal.crussell.io`)
-- `zot-registry.nix` + `zot.container` + `zot-config.json` — zot OCI registry at `10.10.0.6:5000` (Nebula-only) serving CI-built images for bee's quadlets (sweatshop, comfylab) and tastyquant; retention policies per repo in `zot-config.json`
-- `comfyui.nix`, `llama-server.nix` — ComfyUI image/video generation and a llama.cpp inference server (Strix Halo)
-- `nsfw-suite.nix` — private image suite (nsfw.internal.crussell.io, `127.0.0.1:8097`)
-- `e610-watchdog.nix` — E610 NIC link watchdog
-- `forgejo-runner.nix` — Forgejo Actions runner on bees (`nix-host` label) — runs this repo's CI and deploys
-- `forgejo-backup-pull.nix` — pulls nightly Forgejo dumps from gateway into restic scope (see [docs/forgejo-backup/](../../docs/forgejo-backup/README.md))
-- `podman-auto-update.nix` — nightly podman auto-update for system quadlets
-- `backup.nix` — Restic backup to S3
-
-## Live systemd services
-
-- `nebula@homelab.service` — service identity `10.10.0.6`
-- `caddy.service` — Podman Quadlet, container name `systemd-caddy`
-- `ntfy-sh.service` — port `8090`
-- `datenight.service` — port `7890`
-- `chex-mix-timer-frontend.service` — podman quadlet, nginx, `8732` (→ gateway)
-- `chex-mix-timer-backend.service` — podman quadlet, web-push scheduler, no published port
-- `chex-mix-timer-redis.service` — podman quadlet, delayed push queue (AOF, restic-covered volume)
-- `linkding.service` — publishes `30080 -> 9090`
-- `papra.service` — publishes `30083 -> 1221`
-- `openobserve.service` — podman quadlet, OpenObserve central log search on Nebula `10.10.0.6:5080` only → `https://logs.internal.crussell.io` (`openobserve.nix`; OTLP ingest from every host's Vector shipper, parquet in RustFS on nas; runbook = `logs` skill chad/skills)
-- `vector.service` — journald→OpenObserve shipper (`modules/vector-log-shipper.nix`)
-- `jellyfin.service` — `8096`
-- `sonarr.service` — `8989`
-- `radarr.service` — `7878`
-- `prowlarr.service` — `9696`
-- `qbittorrent.service` — Web UI `8080`, torrenting `51413`
-- `immich-server.service` — podman quadlet, `2283` (host network)
-- `immich-machine-learning.service` — podman quadlet, `127.0.0.1:3003`
-- `postgresql.service` — Immich DB
-- `redis-immich.service`
-- `beszel.service` — Beszel monitoring hub, `127.0.0.1:8091` (8091 not its default 8090, which ntfy uses)
-
-## Storage
-
-- `/mnt/media` from `192.168.20.31:/pool/media`
-- `/mnt/photos` from `192.168.20.31:/pool/photos`
-- `/mnt/backups` automount from `192.168.20.31:/pool/backups`
-
-## Useful Checks
-
-```bash
-ssh -o IdentitiesOnly=yes crussell@192.168.20.41
-systemctl status caddy ntfy-sh datenight linkding papra jellyfin sonarr radarr prowlarr qbittorrent immich-server
-podman ps
-journalctl -u caddy -f
-```
-
-## Public Ingress
-
-Public `*.crussell.io` traffic is handled by **Caddy on the gateway** (`hosts/gateway/caddy.nix`), which terminates TLS (Let's Encrypt HTTP-01) and reverse-proxies to each backend over Nebula. Bees is **no longer** on the public path — see [hosts/gateway/README.md](../gateway/README.md).
-
-## Internal Caddy Routes
-
-Bees's Caddy (`hosts/bees/caddy/Caddyfile`) handles **only** `*.internal.crussell.io`-style names, all with the Route53 DNS-challenge wildcard cert: internal hostnames resolve to a private (Nebula) IP, so HTTP-01 can't be used. Public DNS resolves `*.internal.crussell.io` → `10.10.0.6` (bees Nebula), so internal clients reach bees directly over the overlay, bypassing the gateway.
-
-Site blocks in the Caddyfile:
-
-- `*.internal.crussell.io` — every internal service; imports `routes/internal/*.caddy`
-- `*.preview.internal.crussell.io` — sweatshop app previews, one subdomain per sandbox (`https://<slug>.preview.internal.crussell.io`, same upstream as sweatshop on bee `10.10.0.12:3330`, which reads the slug from the Host header); imports `routes/preview/*.caddy`
-- `*.podploy.internal.crussell.io` — the podploy project, proxied to bees's own Nebula IP on port `7080`
-- `dsh.internal.crussell.io:3443` — the dsh-relay management pages
-
-Each deeper wildcard terminates its own cert (same Route53 DNS challenge — one wildcard can't span two label depths).
-
-Route snippets under `hosts/bees/caddy/routes/` (hostnames as matched in each file):
-
-| File | Hostnames |
+| Field | Value |
 | --- | --- |
-| `internal/services.caddy` | dsh, files, linkding, nsfw, ntfy, papra, spankbank, trades, wankbank |
-| `internal/media.caddy` | jellyfin, prowlarr, qbittorrent, radarr, sonarr (internal) |
-| `internal/beszel.caddy` | beszel — `beszel.internal.crussell.io` → `127.0.0.1:8091`, incl. WebSocket |
-| `internal/logs.caddy` | logs (OpenObserve) |
-| `internal/artifacts.caddy` | artifacts (bee's artifact host) |
-| `internal/comfylab.caddy` | comfylab (bee) |
-| `internal/hindsight.caddy` | hindsight, hindsight-ui (bee) |
-| `internal/sweatshop.caddy` | sweatshop (bee) |
-| `internal/bubblebox.caddy` | bubblebox |
-| `preview/sweatshop-previews.caddy` | `<slug>.preview.internal.crussell.io` sandbox previews |
+| **Role** | Production server, internal TLS ingress (`*.internal.crussell.io`), **deploy origin** for the fleet |
+| **LAN IP** | `192.168.20.41` (active NIC `enp196s0f1`, Intel E610 10GbE) |
+| **Nebula IP** | `10.10.0.6` |
+| **OS** | NixOS 26.05 (`linuxPackages_latest` for Intel E610 `ixgbe` support) |
+| **Hardware** | AMD Ryzen AI MAX+ 395 (16C/32T, Radeon 8060S), ~62 GB OS RAM + 64 GB VRAM, 2 TB NVMe, dual 10GbE |
+| **Runtime** | Podman (rootful system quadlets + rootless user podman API) |
+| **SSH** | `ssh -o IdentitiesOnly=yes crussell@10.10.0.6` (LAN fallback `192.168.20.41`) |
+| **Deploy** | `nix run .#deploy -- bees` (local switch on `bees`, no SSH-to-self) |
 
-## Updating Caddy Routes
+## Running Services & Ports
 
-Edit repo source files, deploy `bees` to update `/etc/caddy`, then **restart the Caddy container** for changes to take effect. A bare `caddy reload` inside the container is NOT enough: the Caddyfile and routes are NixOS `etc` symlinks, and the podman container bind-mounts them at start — so a deploy repoints the symlink on the host, but the running container keeps the old store path until the container is recreated.
+| Unit | Type | Bind / Port | Purpose & Operational Notes |
+| --- | --- | --- | --- |
+| `nebula@homelab.service` | system | `10.10.0.6` (UDP `4242`) | Nebula overlay client |
+| `caddy.service` | quadlet (`systemd-caddy`) | `Network=host` (`:80`, `:443`, `:3443`; admin `127.0.0.1:2020`) | Internal Caddy with Route53 DNS-01 wildcard certs (`*.internal.crussell.io`, `*.preview.internal.crussell.io`, `*.podploy.internal.crussell.io`, `dsh.internal.crussell.io:3443`); also serves `/var/lib/bubblebox-cache` |
+| `ntfy-sh.service` | system | `0.0.0.0:8090` | Push notifications (`ntfy.internal.crussell.io`) |
+| `beszel.service` | system | `127.0.0.1:8091` | Beszel monitoring hub (`beszel.internal.crussell.io`; uses `8091` because `ntfy-sh` holds `8090`) |
+| `datenight.service` | system | `:7890` | Date Night restaurant picker (public via gateway `datenight.crussell.io`) |
+| `nsfw-suite.service` | system | `127.0.0.1:8097` | Private image suite (`nsfw.internal.crussell.io`; code at `~/nsfw-suite`) |
+| `linkding.service` | quadlet | `30080 -> 9090` | Bookmark manager (`linkding.internal.crussell.io`) |
+| `papra.service` | quadlet | `30083 -> 1221` | Document manager (`papra.internal.crussell.io`) |
+| `kaneo.service` + `kaneo-postgres.service` | quadlets | `:5173` (bridge `kaneo.network`) | Project management (public via gateway `kaneo.crussell.io`; daily `kaneo-db-dump.timer`; see [docs/kaneo/](../../docs/kaneo/README.md)) |
+| `chex-mix-timer-{frontend,backend,redis}.service` | quadlets | `:8732` (frontend; bridge `chex-mix-timer.network`) | Holiday party-timer PWA (public via gateway `chex-mix-timer.crussell.io`; VAPID keys in `chex-mix-timer-env.age`; `chex-mix-timer-secret-sync` restarts backend on key rotation) |
+| `openobserve.service` | quadlet | `10.10.0.6:5080` | Central log search + OTLP/JSON ingest (`logs.internal.crussell.io`; parquet stored in nas RustFS `10.10.0.3:9000`) |
+| `zot.service` | quadlet | `10.10.0.6:5000` | Nebula-only OCI registry for CI-built images (`sweatshop/app`, `comfylab/app`, `tastyquant/app`) |
+| `jellyfin.service` | quadlet | `:8096` | Media server (`jellyfin.crussell.io` via gateway + `jellyfin.internal.crussell.io`) |
+| `sonarr.service` | quadlet | `:8989` | TV automation (`sonarr.internal.crussell.io`) |
+| `radarr.service` | quadlet | `:7878` | Movie automation (`radarr.internal.crussell.io`) |
+| `prowlarr.service` | quadlet | `:9696` | Indexer manager (`prowlarr.internal.crussell.io`) |
+| `qbittorrent.service` | quadlet | `:8080` (UI), `:51413` (P2P) | Torrent client (`qbittorrent.internal.crussell.io`) |
+| `immich-server.service` | quadlet | `Network=host` (`:2283`) | Photo server (public via gateway `photos.crussell.io`; UID/GID `991:993`, `GroupAdd=992,985`; see [docs/immich-loop/](../../docs/immich-loop/README.md)) |
+| `immich-machine-learning.service` | quadlet | `127.0.0.1:3003` | Immich ML worker (loopback-only, no auth) |
+| `postgresql.service` + `redis-immich.service` | system | Unix sockets | Native Postgres 17 + Redis for Immich; nightly `immich-db-dump.timer` → `/mnt/photos/backups` |
+| `llama-server@<model>.service` | system (on-demand) | `:8888` (`10.10.0.6:8888`) | Strix Halo Vulkan RADV `llama.cpp` OpenAI API (`/var/lib/llama/models/<model>.gguf`; **do not run concurrently with ComfyUI**) |
+| `comfyui.service` | system (on-demand) | `:8188` (`10.10.0.6:8188`) | Strix Halo ROCm ComfyUI (also remotely toggled by bee's ComfyLab via restricted SSH key; **do not run concurrently with `llama-server`**) |
+| `sweatshop-podman-api.socket` | user (`crussell`) | `10.10.0.6:8750` | Rootless Podman API for sweatshop sandboxes (Nebula firewall restricted to `10.10.0.12/32`) |
+| `t3code-nix.service` | user (`crussell`) | `127.0.0.1:3773` | Headless T3 Code server (`modules/ai-harnesses.nix`) |
+| `gitea-runner-bees.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`nix-host:host`, runs as `crussell` for CI & deploys) |
+| `e610-link-watchdog.timer` | system | timer every 2 min | Bounces `enp196s0f1` on 5 missed pings; single warm reboot per episode at 10 misses (Intel E610 firmware wedge mitigation) |
+| `forgejo-backup-pull.timer` | system | nightly | Pulls gateway Forgejo dumps into bees restic scope ([docs/forgejo-backup/](../../docs/forgejo-backup/README.md)) |
+| `beszel-agent.service` | system | outbound WebSocket | Local host metrics agent |
+| `vector.service` | system | outbound (`10.10.0.6:5080`) | Journald → OpenObserve log shipper |
+| `restic-backups-*.timer` | system | daily | Restic backups to NAS `/mnt/backups` + AWS S3 |
+| `podman-auto-update.timer` | system | nightly | Updates system quadlets labeled `AutoUpdate=registry` |
+
+> **Public ingress:** All `*.crussell.io` public routes terminate on **gateway** (`hosts/gateway/caddy.nix`) — bees handles only `*.internal.crussell.io` (plus `*.preview.internal.crussell.io` and `*.podploy.internal.crussell.io`).
+
+## Operations & Traps
+
+### Updating Caddy Routes
+
+Edit `hosts/bees/caddy/Caddyfile` or snippets under `hosts/bees/caddy/routes/` and deploy `bees`. The `caddy-restart-on-config-change` activation script (`hosts/bees/caddy.nix`) tracks the resolved `/etc/caddy/routes` store path plus SHA-256 hashes of `/etc/caddy/Caddyfile` and `/etc/caddy/Dockerfile` in `/var/lib/caddy-config-generation`, so a deploy **automatically** rebuilds `localhost/caddy-route53:latest` (if the Dockerfile changed), runs `systemctl daemon-reload`, and runs `systemctl try-restart caddy.service`.
+
+A bare `caddy reload` inside the container is **never enough** because the container bind-mounts `/etc/caddy` symlinks at start and retains the old store path until recreated. Manual restart/validation is still needed when:
+- Only `hosts/bees/caddy/caddy.container` changed (not tracked by the generation marker — run `daemon-reload` + `restart`).
+- `secrets/aws-env.age` rotated (Route53 DNS-01 credentials at `/run/agenix/aws-env`).
+- `caddy.service` was stopped (`try-restart` skips stopped units), or you want to verify config syntax explicitly:
 
 ```bash
-# from repo root
-nix run .#deploy -- bees
-
 ssh -o IdentitiesOnly=yes crussell@10.10.0.6 '
+  sudo systemctl daemon-reload &&
   sudo systemctl restart caddy.service &&
   sudo podman exec systemd-caddy caddy validate --config /etc/caddy/Caddyfile
 '
 ```
 
-The container is named `systemd-caddy` and managed by the `caddy.service` Quadlet.
+### Storage
 
-Caddy's Route53 DNS challenge credentials are managed via agenix (`secrets/aws-env.age`), decrypted at runtime to `/run/agenix/aws-env`. **Bees uses this only for the internal `*.internal.crussell.io` wildcard cert**; the gateway's public ingress uses HTTP-01 and needs no credentials.
+NFS mounts from `nas` (`192.168.20.31`, option policy in `lib/nfs-mount.nix`):
+- `/mnt/media` ← `192.168.20.31:/pool/media`
+- `/mnt/photos` ← `192.168.20.31:/pool/photos`
+- `/mnt/backups` ← `192.168.20.31:/pool/backups` (automount)
 
-## Beszel (resource monitoring)
+### Beszel (resource monitoring)
 
-[Beszel](https://beszel.dev) provides historical + current CPU/memory/disk/network stats across hosts, with a web dashboard and a PocketBase REST API. No Prometheus/Grafana — just a single Go hub binary + SQLite and tiny agent binaries, all from the one nixpkgs `beszel` package.
+- **Hub:** `beszel.service` on `127.0.0.1:8091` → `https://beszel.internal.crussell.io` (PocketBase SQLite in `/var/lib/beszel`).
+- **Agents:** `modules/beszel-agent.nix` runs on `bees`, `bee`, `nas`, and `gateway`, connecting out over Nebula WebSocket (`DISABLE_SSH=true`, no inbound port) using `secrets/beszel-agent-env.age` (`KEY` + `TOKEN`).
+- **Token rotation:** create a new token in Hub UI → Settings → Tokens, re-encrypt `secrets/beszel-agent-env.age` ([secrets/README.md](../../secrets/README.md)), and redeploy all four hosts.
 
-- **Hub:** native `beszel.service` on bees, `127.0.0.1:8091`, fronted by `beszel.internal.crussell.io` (Caddy route `hosts/bees/caddy/routes/internal/beszel.caddy`). Config: `hosts/bees/beszel.nix`. PocketBase data in `/var/lib/beszel`. REST API at `https://beszel.internal.crussell.io/api/...` (auth required).
-- **Agents:** `modules/beszel-agent.nix` is imported by `bees`, `bee`, `nas`, `gateway`. Each agent connects OUT to the hub over the Nebula overlay via WebSocket (`DISABLE_SSH=true` — **no inbound port on any host**), authenticating with a universal token. Runs as its own `beszel-agent` user.
-- **Secret:** `secrets/beszel-agent-env.age` holds `KEY=<hub public key>` + `TOKEN=<universal token>` (one env file shared by all agents), created in the hub UI under Settings → Tokens. Owned by `beszel-agent` so the non-root service can read it.
-- The NAS agent additionally reports `/pool` (`extraFilesystems`).
+### Other Traps & Quick Checks
 
-```bash
-ssh -o IdentitiesOnly=yes crussell@10.10.0.6
-systemctl status beszel beszel-agent        # hub + local agent
-journalctl -u beszel-agent | grep WebSocket # confirm connection
-# agents on other hosts: ssh crussell@10.10.0.12 / .3 ; root@178.156.171.212
-```
+- **Never override quadlet units with bare `systemd.services.<name>`:** NixOS writes a top-level stub that shadows `/run/systemd/generator/<name>.service` and breaks `systemctl restart`. Use `overrideStrategy = "asDropin"` (like `zot.service`) or put `[Unit]` lines in the `.container` file (like `immich-server` and `openobserve`).
+- **GPU VRAM exclusivity:** `llama-server@*` and `comfyui` share the 64 GB BIOS VRAM reservation — stop one before starting the other.
+- **Quick health check:**
+  ```bash
+  ssh -o IdentitiesOnly=yes crussell@10.10.0.6 '
+    systemctl status caddy ntfy-sh beszel datenight linkding papra jellyfin sonarr radarr prowlarr qbittorrent immich-server openobserve zot --no-pager -n 0
+    sudo podman ps
+  '
+  ```
 
-To rotate the token: create a new one in the hub UI, re-encrypt `secrets/beszel-agent-env.age` (see [secrets/README.md](../../secrets/README.md)), and redeploy all hosts.
+## Source Files
+
+All paths are relative to `hosts/bees/`; `configuration.nix` imports each host module.
+
+- `configuration.nix` — host config, E610 networking, cert freshness check, Caddy `OnFailure` drop-in
+- `disk-config.nix` — NVMe disk layout
+- `caddy.nix` + `caddy/` — internal Caddy quadlet, Dockerfile, Caddyfile, route snippets, auto-restart activation
+- `media-services.nix` + `{jellyfin,sonarr,radarr,prowlarr,qbittorrent}.container` — media stack quadlets
+- `services.nix` + `{linkding,papra}.container` — Linkding and Papra quadlets
+- `immich-native.nix`, `immich-quadlet.nix`, `immich-{server,machine-learning}.container` — Immich stack + nightly `pg_dump`
+- `kaneo.nix` + `kaneo*.{container,network}` — Kaneo PM stack + nightly `pg_dump`
+- `chex-mix-timer.nix` + `chex-mix-timer*.{container,network}` — Chex Mix Timer PWA stack + secret-sync
+- `ntfy.nix`, `datenight.nix` + `datenight/`, `nsfw-suite.nix`, `beszel.nix` — native host services
+- `openobserve.nix` + `openobserve.container` — central log search
+- `zot-registry.nix` + `zot.container` + `zot-config.json` — Nebula-only OCI registry
+- `comfyui.nix`, `llama-server.nix` — on-demand Strix Halo GPU workloads
+- `e610-watchdog.nix` — Intel E610 NIC link watchdog
+- `forgejo-runner.nix` — `nix-host` Forgejo Actions runner
+- `forgejo-backup-pull.nix` — nightly rsync pull of gateway Forgejo dumps
+- `podman-auto-update.nix`, `backup.nix` — quadlet auto-updates and Restic backup
+- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `nebula-client.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `sweatshop-sandbox-host.nix`, `wol-enable.nix`, `freshness-checks.nix`

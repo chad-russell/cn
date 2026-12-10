@@ -1,29 +1,20 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Initialize Nebula CA
 # Run once to create the Certificate Authority
 
-set -e
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PKI_DIR="${SCRIPT_DIR}/../pki"
 
+if ! command -v nebula-cert >/dev/null 2>&1; then
+    echo "ERROR: nebula-cert not found on PATH." >&2
+    echo "Run inside a Nix shell: nix shell nixpkgs#nebula  (or: nix develop)" >&2
+    exit 1
+fi
+
 mkdir -p "$PKI_DIR"
 cd "$PKI_DIR"
-
-# Download nebula-cert if not present
-if [[ ! -f "$SCRIPT_DIR/nebula-cert" ]]; then
-    echo "Downloading nebula-cert..."
-    ARCH=$(uname -m)
-    case $ARCH in
-        x86_64) ARCH="amd64" ;;
-        aarch64) ARCH="arm64" ;;
-        arm64) ARCH="arm64" ;;
-        *) echo "Unknown arch: $ARCH"; exit 1 ;;
-    esac
-    OS=$(uname -s | tr '[:upper:]' '[:lower:]')
-    curl -Lo "$SCRIPT_DIR/nebula-cert" "https://github.com/slackhq/nebula/releases/download/v1.9.5/nebula-cert-$OS-$ARCH"
-    chmod +x "$SCRIPT_DIR/nebula-cert"
-fi
 
 if [[ -f ca.crt ]]; then
     echo "WARNING: CA already exists in $PKI_DIR"
@@ -40,12 +31,12 @@ echo "Creating Nebula CA..."
 echo "This CA will be valid for 10 years."
 echo ""
 
-read -p "CA Name (e.g., 'Crussell Homelab'): " CA_NAME
+read -p "CA Name (e.g., 'Crussell Homelab'): " -r CA_NAME
 if [[ -z "$CA_NAME" ]]; then
     CA_NAME="Crussell Nebula CA"
 fi
 
-"$SCRIPT_DIR/nebula-cert" ca \
+nebula-cert ca \
     -name "$CA_NAME" \
     -out-crt ca.crt \
     -out-key ca.key \

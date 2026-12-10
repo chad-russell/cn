@@ -1,11 +1,17 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Nebula certificate generator helper
 # Usage: ./gen-certs.sh <hostname> <overlay-ip> <groups>
 
-set -e
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PKI_DIR="${SCRIPT_DIR}/../pki"
+
+if ! command -v nebula-cert >/dev/null 2>&1; then
+    echo "ERROR: nebula-cert not found on PATH." >&2
+    echo "Run inside a Nix shell: nix shell nixpkgs#nebula  (or: nix develop)" >&2
+    exit 1
+fi
 
 # Check for CA
 if [[ ! -f "$PKI_DIR/ca.crt" || ! -f "$PKI_DIR/ca.key" ]]; then
@@ -22,7 +28,7 @@ fi
 
 HOSTNAME="$1"
 IP="$2"
-GROUPS="${3:-servers}"
+CERT_GROUPS="${3:-servers}"
 
 # Validate IP format
 if ! [[ "$IP" =~ ^10\.10\.0\.[0-9]+$ ]]; then
@@ -32,14 +38,14 @@ fi
 
 echo "Generating certificate for: $HOSTNAME"
 echo "  IP: $IP/24"
-echo "  Groups: $GROUPS"
+echo "  Groups: $CERT_GROUPS"
 
 cd "$PKI_DIR"
 
-../nebula-cert sign \
+nebula-cert sign \
     -name "$HOSTNAME" \
     -ip "$IP/24" \
-    -groups "$GROUPS" \
+    -groups "$CERT_GROUPS" \
     -out-crt "$HOSTNAME.crt" \
     -out-key "$HOSTNAME.key" \
     -ca-crt ca.crt \

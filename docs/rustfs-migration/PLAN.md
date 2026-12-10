@@ -1,7 +1,11 @@
 # MinIO → RustFS migration plan
 
-Status: **planning** (approved direction 2026-11-14: sidecar swaps now, shared
-instance deferred to a trigger rule). Owner: Chad + Glen.
+Status: **complete / superseded** (updated 2026-12-10). The shared NAS RustFS
+instance is **live** (`hosts/nas/rustfs.{nix,container}`, serving OpenObserve at
+`10.10.0.3:9000`), and the old per-project dev-sidecar stacks on `bee`
+(`buildspace`, `gpl`, `polymer`, legacy `sweatshop` skills sidecar) were retired
+in favor of `sweatshop` sandboxes. Retained below as a decision record and
+sidecar swap reference. Owner: Chad + Glen.
 
 ## Why
 
@@ -18,7 +22,14 @@ Honest caveat: RustFS GA is **weeks old**. Everything we run against it is
 disposable dev data, which is exactly the right risk profile for adopting it
 early. Nothing production-critical moves in this plan.
 
-## Inventory (verified live 2026-11-14 + repo)
+## Historical Inventory & Sidecar Swap Reference (retired)
+
+The November 2026 dev-sidecar inventory below is historical — those per-project
+`bee` stacks (`gpl`, `polymer`, `buildspace`, legacy `sweatshop` sidecar) have
+since been retired in favor of `sweatshop` sandboxes. The swap recipe is kept
+for reference if a standalone dev stack ever needs S3.
+
+### Original Inventory (verified live 2026-11-14)
 
 | Host | Stack | Unit / container | Image | Live state | Data | Scope |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -57,7 +68,7 @@ throwaway, and losing the volume costs an afternoon at most.
 Everything MinIO currently in scope fails all three tests → sidecar swap only.
 The shared instance is **designed, deferred, and trigger-driven** (see below).
 
-## Deferred design: shared RustFS on the NAS — **BUILT 2026-09-25**
+## Shared RustFS on the NAS — **LIVE (built 2026-09-25)**
 
 The trigger fired: **central logging** (needs survival, is consumed by all
 four hosts via OpenObserve on bees, and carries agenix creds + monitoring).

@@ -1,8 +1,8 @@
 # Nebula Network Reference
 
-This document describes the current Nebula overlay. The live NixOS host configuration in `hosts/*/configuration.nix` and `modules/nebula-client.nix` is the source of truth for Nix-managed machines; files under `nebula/configs/` are manual/non-Nix templates.
+This document describes the current Nebula overlay. The live NixOS host configuration in `hosts/*/configuration.nix` and `modules/nebula-client.nix` is the source of truth for Nix-managed machines; `nebula/configs/phone.yaml.age` holds the encrypted mobile config.
 
-Last reviewed: 2026-05-09.
+Last reviewed: 2026-12-10.
 
 ## Goals
 
@@ -20,7 +20,7 @@ Overlay CIDR: `10.10.0.0/24`
 | `10.10.0.2` | Hetzner lighthouse + relay, public UDP `4242` |
 | `10.10.0.3` | `nas` NixOS host |
 | `10.10.0.5` | `bees` legacy/AI identity in PKI |
-| `10.10.0.6` | `bees` production server (Caddy/public ingress) |
+| `10.10.0.6` | `bees` production server (internal Caddy, `*.internal.crussell.io`) |
 | `10.10.0.10` | `think` laptop |
 | `10.10.0.11` | `phone` |
 | `10.10.0.12` | `bee` Beelink mini PC |
@@ -97,18 +97,15 @@ Nix-managed current config:
 - `modules/nebula-hosts.nix` - `/etc/hosts` entries for overlay names.
 - `hosts/bee/configuration.nix` - `bee` client plus local lighthouse.
 - `hosts/bees/configuration.nix` - `bees` client (service endpoint `10.10.0.6`).
+- `hosts/nas/configuration.nix` - `nas` client (`10.10.0.3`).
+- `hosts/gateway/configuration.nix` - Hetzner public lighthouse + relay (`10.10.0.2`).
 - `hosts/think/configuration.nix` - `think` laptop client (native `nebula@homelab`, `10.10.0.10`). Its certs are hand-placed in `/etc/nebula/` (from `pki/thinkpad.*`), not managed by the module.
 
-Manual/templates:
+PKI, mobile config, and helper scripts:
 
-- `nebula/configs/gateway.yaml` - Hetzner lighthouse/relay template.
-- `nebula/configs/bee.yaml` - manual template for `bee`.
-- `nebula/configs/nas.yaml` - NAS template (legacy, now Nix-managed).
-- `nebula/configs/ai.yaml` - legacy `bees`/AI host template.
-- `nebula/configs/bee-lighthouse.yaml` - manual local lighthouse template.
 - `nebula/configs/phone.yaml.age` - encrypted phone config with embedded key.
 - `nebula/pki/` - CA, certs, and encrypted private keys.
-- `nebula/scripts/nebula` and `nebula/scripts/nebula-cert` - local Nebula helper binaries.
+- `nebula/scripts/init-ca.sh` and `nebula/scripts/gen-certs.sh` - CA/cert helper scripts (invoke inside `nix shell nixpkgs#nebula` or `nix develop`).
 
 ## Live Services
 
@@ -121,9 +118,13 @@ On `bees`:
 
 - `nebula@homelab.service` -> service endpoint identity `10.10.0.6`.
 
-On Hetzner:
+On `nas`:
 
-- `nebula.service` -> lighthouse + relay identity `10.10.0.2`, UDP `4242`.
+- `nebula@homelab.service` -> client identity `10.10.0.3`.
+
+On `gateway` (Hetzner):
+
+- `nebula@homelab.service` -> lighthouse + relay identity `10.10.0.2`, UDP `4242`.
 
 ## Certificate Model
 
@@ -140,12 +141,12 @@ Common identities:
 - `hetzner-lighthouse` -> `10.10.0.2/24`, groups include lighthouse/relay access.
 - `bee-host`, `thinkpad`, `nas`, `phone`, `homeassistant` have matching cert/key files in `nebula/pki/`.
 
-Example signing command:
+Example signing command (using `nebula-cert` from nixpkgs):
 
 ```bash
 cd /home/crussell/Code/cn/nebula/pki
 
-../scripts/nebula-cert sign \
+nix shell nixpkgs#nebula -c nebula-cert sign \
   -ca-crt ca.crt \
   -ca-key ca.key \
   -name "new-host" \
@@ -201,7 +202,7 @@ Hetzner is now Nix-managed via `hosts/gateway/configuration.nix`. Live details:
 
 - SSH: `root@178.156.171.212` (or `root@10.10.0.2` via Nebula)
 - OS: NixOS 26.05
-- Service: `nebula.service` (native NixOS module)
+- Service: `nebula@homelab.service` (native NixOS module)
 - Config/certs live under `/etc/nebula/`
 
 Deploy changes:
@@ -225,10 +226,10 @@ Local-only LAN nodes may use only the local lighthouse if roaming connectivity i
 ## Adding a New Machine
 
 1. Pick a free Nebula IP in `10.10.0.0/24`.
-2. Sign a cert/key with appropriate groups.
+2. Sign a cert/key with appropriate groups (`nix shell nixpkgs#nebula -c nebula-cert sign ...`).
 3. Encrypt the private key before committing it.
 4. For NixOS, add/enable `../../modules/nebula-client.nix` in the host config and install certs at `/etc/nebula/`.
-5. For manual clients, copy a similar file from `nebula/configs/` and use current lighthouse mappings:
+5. For manual/mobile clients, model the YAML on `modules/nebula-client.nix` (or `nebula/configs/phone.yaml.age`) using the current lighthouse mappings:
    - `10.10.0.1 -> 192.168.20.105:4243`
    - `10.10.0.2 -> 178.156.171.212:4242`
 6. Start/restart Nebula and test connectivity.
@@ -285,11 +286,11 @@ ss -ulnp | rg '4242'
 ip addr show nebula.homelab
 ```
 
-On Hetzner:
+On `gateway` (Hetzner):
 
 ```bash
-journalctl -u nebula --no-pager -n 100
-systemctl status nebula
+journalctl -u nebula@homelab.service --no-pager -n 100
+systemctl status nebula@homelab.service
 ss -ulnp | rg '4242'
 ```
 

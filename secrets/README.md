@@ -17,19 +17,23 @@ Every file is encrypted to the single age key below. "Consumed by" is where the 
 | `beszel-agent-env.age` | `KEY` + `TOKEN` shared by every beszel-agent | `modules/beszel-agent.nix` (bees, bee, nas, gateway) |
 | `chex-mix-timer-env.age` | Web Push VAPID key pair | `hosts/bees/chex-mix-timer.nix` |
 | `discord-infra-webhook.age` | Discord webhook for the bees liveness watch | `hosts/gateway/bees-watch.nix` |
-| `forgejo-runner-token.age`, `forgejo-runner-token-bees.age` | Runner registration tokens for bee and bees — separate on purpose, since a shared file makes both runners churn | `hosts/bee/`, `hosts/bees/` |
+| `forgejo-runner-token.age` | Runner registration token for `bee` (separate from `bees` so runners do not churn) | `hosts/bee/forgejo-runner.nix` |
+| `forgejo-runner-token-bees.age` | Runner registration token for `bees` (`nix-host` label) | `hosts/bees/forgejo-runner.nix` |
 | `forgejo-token.age` | `FORGEJO_TOKEN` — the agent's API token | login shells (`modules/server-shell.nix`), `modules/agent-secrets.nix` (`bee`, `bees`, `think`), dsh-web (`modules/dsh.nix`) |
 | `gloo-api-key.age` | `GLOO_API_KEY` — Gloo AI platform access for work sessions and the Hermes gateway | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `hosts/bee/` |
 | `hermes-bee-env-glen.age` | Hermes Agent gateway environment on bee | `hosts/bee/` |
 | `hindsight-env.age` | `HINDSIGHT_API_LLM_API_KEY` + `HINDSIGHT_CP_ACCESS_KEY` | `hosts/bee/hindsight.nix` |
 | `kaneo-env.age` | Kaneo `POSTGRES_PASSWORD` + `AUTH_SECRET` | `hosts/bees/kaneo.nix` |
 | `openobserve-env.age` | OpenObserve root login (also the OTLP basic auth for every Vector shipper) and S3 keys that **duplicate `rustfs-env.age` — rotate both together** | `hosts/bees/`, `modules/vector-log-shipper.nix` (all four hosts) |
-| `openrouter-api-key.age`, `zai-api-key.age` | Provider API keys | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`); `zai-api-key` also on bee |
+| `openrouter-api-key.age` | OpenRouter API key | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `modules/dsh.nix` |
 | `proton-pass-env.age` | Proton Pass agent token + encryption key for bee | `hosts/bee/` |
+| `restic-password-bee.age` | Restic repository password for `bee` | `hosts/bee/backup.nix` (`modules/restic-backup.nix`) |
+| `restic-password-bees.age` | Restic repository password for `bees` | `hosts/bees/backup.nix` (`modules/restic-backup.nix`) |
+| `restic-password-think.age` | Restic repository password for `think` | `hosts/think/backup.nix` (`modules/restic-backup.nix`) |
 | `restic-s3-credentials.age` | S3 credentials shared by all machines | `modules/restic-backup.nix`, `hosts/bees/` |
-| `restic-password-{bees,bee,think}.age` | Per-machine restic repository passwords | `modules/restic-backup.nix` |
 | `rustfs-env.age` | `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` for the nas S3 instance | `hosts/nas/rustfs.nix` |
 | `tastyquant-env.age` | TastyTrade credentials for tastyquant | `hosts/bee/tastyquant.nix` |
+| `zai-api-key.age` | Z.AI API key | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `modules/dsh.nix`, `hosts/bee/tastyquant.nix` |
 
 ## One Age Key for the Fleet
 
@@ -53,7 +57,8 @@ The `think` laptop has it too: the identity lives in `home`, which the 2026-12-0
 
 1. Encrypt it to the `crussell` key as `secrets/<name>.age` (with agenix, or `age -r <key>` as the agent-created files were).
 2. Register it in `secrets/secrets.nix` with a comment saying what it holds, who owns the decrypted file, and which module consumes it.
-3. Reference it from the consuming module with `age.secrets.<name> = { file = ../../secrets/<name>.age; ... }`.
+3. Document it in the Inventory table above (`scripts/check-repo.sh` enforces parity across `secrets/*.age`, `secrets/secrets.nix`, and `secrets/README.md`).
+4. Reference it from the consuming module with `age.secrets.<name> = { file = ../../secrets/<name>.age; ... }`.
 
 ## Not Managed Here
 
