@@ -42,10 +42,13 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `prowlarr.internal.crussell.io` | `bees` (`127.0.0.1:9696`) | `prowlarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
 | `qbittorrent.internal.crussell.io` | `bees` (`127.0.0.1:8080`) | `qbittorrent.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
 | `radarr.internal.crussell.io` | `bees` (`127.0.0.1:7878`) | `radarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
+| `sagent.internal.crussell.io`, `sagent-bees.internal.crussell.io` | `bees` (`10.10.0.6:7474`) | `sagent.service` (user) | `hosts/bees/caddy/routes/internal/sagent.caddy`, `modules/sagent.nix` |
+| `sagent-bee.internal.crussell.io` | `bee` (`10.10.0.12:7474`) | `sagent.service` (user) | `hosts/bees/caddy/routes/internal/sagent.caddy`, `modules/sagent.nix` |
 | `sonarr.internal.crussell.io` | `bees` (`127.0.0.1:8989`) | `sonarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
 | `sweatshop.internal.crussell.io` | `bee` (`10.10.0.12:3330`) | `sweatshop.service` (user quadlet) | `hosts/bees/caddy/routes/internal/sweatshop.caddy`, `hosts/bee/sweatshop.nix` |
 | `trades.internal.crussell.io` | `bee` (`10.10.0.12:3320`) | `tastyquant-desk.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bee/tastyquant.nix` |
 | `wankbank.internal.crussell.io`, `spankbank.internal.crussell.io` | `bees` (`127.0.0.1:3098`) | quadlet on `bees` (non-Nix) | `hosts/bees/caddy/routes/internal/services.caddy` |
+| `pv-*.preview.internal.crussell.io` | `bees` (`10.10.0.6:7080`) | `preview-caddy` (user, `preview` CLI) | `hosts/bees/caddy/Caddyfile`, `hosts/bees/caddy/routes/preview/preview-cli.caddy` |
 | `*.preview.internal.crussell.io` | `bee` (`10.10.0.12:3330`) | `sweatshop.service` (user quadlet) | `hosts/bees/caddy/Caddyfile`, `hosts/bees/caddy/routes/preview/sweatshop-previews.caddy` |
 | `*.podploy.internal.crussell.io` | `bees` (`10.10.0.6:7080`) | podploy listener on `bees` (non-Nix) | `hosts/bees/caddy/Caddyfile` |
 

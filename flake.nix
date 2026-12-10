@@ -24,6 +24,23 @@
     # Keep Numtide's nixpkgs pin so its harnesses can use upstream cache paths.
     llm-agents.url = "github:numtide/llm-agents.nix";
 
+    # ── preview + sagent (isolated OCI sandboxes & preview envs) ───
+    # Private Forgejo repos — fetched over SSH (bees runner + crussell
+    # shells hold crussell's ed25519 key for git.crussell.io:2222).
+    # Only forced by bee and bees (via extraSpecialArgs), so hosts that
+    # don't import modules/sagent.nix (nas, gateway, think) never drift.
+    preview = {
+      url = "git+ssh://git@git.crussell.io:2222/chad/preview.git?ref=main";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
+
+    sagent = {
+      url = "git+ssh://git@git.crussell.io:2222/chad/sagent.git?ref=main";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+      inputs.llm-agents.follows = "llm-agents";
+      inputs.preview.follows = "preview";
+    };
+
     # ── Forgejo pin (gateway) ─────────────────────────────────────
     # Like hermes-agent, deliberately does NOT follow our nixpkgs: the NixOS
     # forgejo module's default package is forgejo-lts (the 15.x line), so the
@@ -43,7 +60,7 @@
   };
 
   outputs = { self, nixpkgs, nixpkgs-unstable, disko, agenix, hermes-agent
-    , llm-agents, nixpkgs-forgejo, ... }:
+    , llm-agents, nixpkgs-forgejo, preview, sagent, ... }:
     let
       lib = nixpkgs.lib;
 
@@ -123,13 +140,16 @@
         hostname = "bee";
         # bee overrides the hermes-agent package (extraDependencyGroups mirrors
         # upstream `full`), so it needs the flake input directly.
-        extraSpecialArgs = { inherit hermes-agent; };
+        extraSpecialArgs = { inherit hermes-agent preview sagent; };
         extraModules = [
           hermes-agent.nixosModules.default
           # hermes-webui.nixosModules.default  # retired 2026-09-01
         ];
       };
-      nixosConfigurations.bees = mkHost { hostname = "bees"; };
+      nixosConfigurations.bees = mkHost {
+        hostname = "bees";
+        extraSpecialArgs = { inherit preview sagent; };
+      };
       nixosConfigurations.nas = mkHost { hostname = "nas"; };
       nixosConfigurations.gateway = mkHost {
         hostname = "gateway";

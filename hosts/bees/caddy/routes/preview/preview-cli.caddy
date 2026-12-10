@@ -1,0 +1,18 @@
+# preview CLI managed router (bees — rootless preview-caddy on 10.10.0.6:7080).
+# Uses the `pv-` hostname prefix (`host_prefix = "pv-"` in ~/.config/preview/config.toml)
+# so preview CLI environments share the *.preview.internal.crussell.io wildcard
+# cert without colliding with sweatshop's 12-char [A-Za-z0-9] sandbox slugs.
+#
+# Caddy's `host` matcher only supports whole-label `*` wildcards (not `pv-*`),
+# so match the Host/:authority header via `header_regexp`. Matched `handle`
+# blocks evaluate before the bare fallback `handle` in sweatshop-previews.caddy,
+# and Caddy passes Host through untouched so preview-caddy routes each subdomain
+# to the right container. Dev servers hold streams open (HMR WebSockets, SSE):
+# flush immediately. No auth on purpose: LAN/Nebula only — never route publicly.
+
+@preview-cli header_regexp Host ^(?i)pv-[^.]+\.preview\.internal\.crussell\.io(:[0-9]+)?$
+handle @preview-cli {
+    reverse_proxy 10.10.0.6:7080 {
+        flush_interval -1
+    }
+}

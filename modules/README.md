@@ -16,6 +16,7 @@ Shared NixOS modules. Each host's `configuration.nix` lists what it imports; ser
 - `agent-secrets.nix` — shared user-readable agenix env files (`zai-api-key`, `gloo-api-key`, `openrouter-api-key`, `forgejo-token`) and `/etc/zshenv` export for `bee`, `bees`, and `think`
 - `ai-harnesses.nix` — shared agent harness CLIs (`codex`, `claude-code`, OpenCode 2.x, `cursor-cli`, `antigravity-cli`, `cloudflared`, plus Numtide cache) for `bee`, `bees`, and `think`, and the `t3code-nix` user service (enabled on servers, disabled on `think`)
 - `dsh.nix` — DeepSeek Harness (dsh) web UI on bee
+- `sagent.nix` — `sagent` + `preview` CLIs and `sagent.service` lingering user service (`sagent serve` on `<nebula-ip>:7474`) for `bee` and `bees`
 - `sweatshop-sandbox-host.nix` — sweatshop sandbox host: rootless podman API over TCP on Nebula
 - `wol-enable.nix` — Wake-on-LAN enablement (shared)
 - `fzf-history-widget.zsh` — shared fzf Ctrl+R widget for zsh
