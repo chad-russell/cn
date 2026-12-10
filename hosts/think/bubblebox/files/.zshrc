@@ -26,7 +26,6 @@ export KEYTIMEOUT=1
 bindkey '^P' up-line-or-history
 bindkey '^N' down-line-or-history
 bindkey '^F' autosuggest-accept 2>/dev/null
-bindkey '^R' fzf-history-widget
 
 # ---- Autosuggestions + syntax highlighting (from plugins) -------------
 # These ship as zsh plugins; we load minimal inlined versions below.
@@ -47,23 +46,16 @@ if command -v zoxide >/dev/null 2>&1; then
 fi
 
 # ---- fzf history widget (Ctrl+R) ---------------------------------------
-# Ported from modules/fzf-history-widget.zsh
-fzf-history-widget() {
-  local selected cmd
-  selected=$(
-    history 1 | awk '!seen[$0]++' | fzf \
-      --height=40% \
-      --layout=reverse \
-      --border \
-      --prompt='History> ' \
-      --query="$LBUFFER" \
-      --scheme=history
-  ) || return
-  cmd=$(print -r -- "$selected" | sed -E 's/^[[:space:]]*[0-9]+[* ]?[[:space:]]*//')
-  LBUFFER=$cmd
-  zle redisplay
-}
-zle -N fzf-history-widget
+# Single source of truth: modules/fzf-history-widget.zsh (installed by NixOS
+# to /etc/zsh/fzf-history-widget.zsh; repo fallback if applied before rebuild).
+if [ -r /etc/zsh/fzf-history-widget.zsh ]; then
+  source /etc/zsh/fzf-history-widget.zsh
+elif [ -r "$HOME/Code/cn/modules/fzf-history-widget.zsh" ]; then
+  source "$HOME/Code/cn/modules/fzf-history-widget.zsh"
+fi
+if (( $+widgets[fzf-history-widget] )); then
+  bindkey -M vicmd '^R' fzf-history-widget
+fi
 
 # ---- Aliases -----------------------------------------------------------
 alias e='eza'

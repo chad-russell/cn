@@ -240,7 +240,7 @@ url = "https://bubblebox.internal.crussell.io"
 
 [[file]]
 dst = ".zshrc"
-blob = "f5abb1de285af9be2c45a88f5d65d16ce86815ac72e2eed9e4bef5199908aaef"
+blob = "2194e48a5e70eabbf9240f9db665d830f6e1b70718caaf219ef6c329b2f265fe"
 
 [[file]]
 dst = ".zshenv"
@@ -252,7 +252,7 @@ blob = "bf267d56bc1f95e351c0c8790cc5277662163bcb14858f16c889af444fdea17e"
 
 [[file]]
 dst = ".config/oh-my-posh.json"
-blob = "7ab5ce0b24b5d6ca132a11b823d8d46e4b80608d51e5b017bef37846b313fdd3"
+blob = "0c71369635e68245321ad0a35e0cfc55c70eb5aa7f5fe5f30b00ec272936d241"
 
 [[file]]
 dst = ".config/environment.d/10-bubblebox.conf"

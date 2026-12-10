@@ -1,14 +1,12 @@
 # ── think: restic offsite backup (S3) ───────────────────────────────
 #
-# Native systemd restic backup to S3 (excludes + manual ops notes in
-# ./backup/). S3-only by design: the laptop roams, NFS-to-NAS is fragile
-# off the home network (./backup/README.md).
+# Native systemd restic backup to S3 via modules/restic-backup.nix
+# (excludes + manual ops notes in ./backup/). S3-only by design: the
+# laptop roams, NFS-to-NAS is fragile off the home network
+# (./backup/README.md).
 { config, lib, pkgs, ... }:
 
 let
-  # Change together with ./backup/README.md.
-  repo = "s3:https://s3.us-east-2.amazonaws.com/crussell-restic-backups/think";
-  ntfyUrl = "https://ntfy.internal.crussell.io/homelab-backups";
   home = config.users.users.crussell.home;
 
   # ONE excludes file stays the source of truth. Its location-specific
@@ -23,94 +21,12 @@ let
     ${lib.getExe pkgs.gnused} 's|^/data/|${home}/|' ${./backup/excludes} > $out
   '';
 in {
-  # The fleet age identity, in ~/.config/age/key.txt (in `home`). Every
-  # secrets/*.age file is encrypted to this one recipient, so no
-  # re-encryption is needed. A reinstall has to put it back before the
-  # first boot (README.md, "Reinstall").
-  age.identityPaths = [ "${home}/.config/age/key.txt" ];
+  imports = [ ../../modules/restic-backup.nix ];
 
-  age.secrets.restic-password = {
-    file = ../../secrets/restic-password-think.age;
-  };
-  age.secrets.restic-s3-credentials = {
-    file = ../../secrets/restic-s3-credentials.age;
-  };
-
-  services.restic.backups.think = {
-    repository = repo;
-    passwordFile = config.age.secrets.restic-password.path;
-    environmentFile = config.age.secrets.restic-s3-credentials.path;
-
+  services.homelab-backup = {
+    enable = true;
+    enableNas = false;
     paths = [ home ];
-    extraBackupArgs = [
-      "--one-file-system"
-      "--cleanup-cache"
-      "--exclude-file=${toString excludes}"
-    ];
-    initialize = true;
-
-    pruneOpts = [ "--keep-daily 30" "--keep-monthly 12" ];
-
-    timerConfig = {
-      OnCalendar = "daily";
-      Persistent = true;
-      RandomizedDelaySec = "1h";
-    };
-  };
-
-  # ── Weekly integrity check ───────────────────────────────────────
-  # 5% read per run: ≈20 weeks to cycle the repo, negligible S3 GETs.
-  # Upstream's `runCheck` would chain it into the DAILY run instead, so
-  # this is its own unit — same shape as modules/restic-backup.nix
-  # (which can't be reused as-is: it hardwires a NAS repo too).
-  systemd.services."restic-backups-think-check" = {
-    description = "Restic weekly integrity check (think, S3)";
-    wants = [ "network-online.target" ];
-    after = [ "network-online.target" ];
-    serviceConfig = {
-      Type = "oneshot";
-      EnvironmentFile = config.age.secrets.restic-s3-credentials.path;
-    };
-    environment = {
-      RESTIC_REPOSITORY = repo;
-      RESTIC_PASSWORD_FILE = config.age.secrets.restic-password.path;
-    };
-    script = ''
-      ${lib.getExe pkgs.restic} check --no-cache --read-data-subset=5%
-    '';
-  };
-
-  systemd.timers."restic-backups-think-check" = {
-    description = "Weekly restic integrity check (think, S3)";
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnCalendar = "weekly";
-      Persistent = true;
-      RandomizedDelaySec = "2h";
-    };
-  };
-
-  # ── ntfy on failure ──────────────────────────────────────────────
-  # Same template name and payload as the image's unit, so alerts look
-  # identical whichever OS took them. A notification failure never
-  # cascades.
-  systemd.services = {
-    "restic-backups-think".onFailure = [ "restic-ntfy-failure@%n.service" ];
-    "restic-backups-think-check".onFailure =
-      [ "restic-ntfy-failure@%n.service" ];
-
-    "restic-ntfy-failure@" = {
-      description = "Send ntfy notification on restic failure (%i)";
-      serviceConfig = {
-        Type = "oneshot";
-        ExecStart = let
-          curl = lib.getExe pkgs.curl;
-          sh = lib.getExe pkgs.bash;
-        in ''${sh} -c '${curl} -fsS -H "Title: Restic FAILED on think"''
-        + " -H \"Tags: rotating_light\" -H \"Priority: high\""
-        + " -d \"%i failed on think - check: journalctl -u %i\""
-        + " ${ntfyUrl} || true'";
-      };
-    };
+    excludeFile = excludes;
   };
 }
