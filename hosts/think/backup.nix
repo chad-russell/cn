@@ -1,7 +1,7 @@
 # ── think: restic offsite backup (S3) ───────────────────────────────
 #
-# Native port of the Bluefin-era rootful-quadlet flow (../thinkpad/backup/ +
-# the image's restic-* quadlets): same repo, same
+# Native port of the rootful-quadlet flow think used on Bluefin
+# (../thinkpad/backup/ + its restic-* quadlets): same repo, same
 # retention, same schedule, same excludes file, same ntfy topic. Only
 # the runtime changes — a systemd service instead of a podman container,
 # so it no longer depends on a locally built image and a seeded
@@ -12,16 +12,16 @@
 { config, lib, pkgs, ... }:
 
 let
-  # Change together with ../thinkpad/backup/README.md and the two
-  # .container files that still serve the Silverblue install.
+  # Change together with ../thinkpad/backup/README.md.
   repo = "s3:https://s3.us-east-2.amazonaws.com/crussell-restic-backups/think";
   ntfyUrl = "https://ntfy.internal.crussell.io/homelab-backups";
   home = config.users.users.crussell.home;
 
-  # ONE excludes file stays the source of truth. The quadlet binds home
-  # at /data and anchors its location-specific patterns there; restic
-  # matches an anchored pattern only as the literal path prefix of the
-  # backup target, so the native job needs the real path instead.
+  # ONE excludes file stays the source of truth. Its location-specific
+  # patterns are anchored at /data/<x>, the path home had when a
+  # container ran the backup; restic matches an anchored pattern only
+  # as the literal path prefix of the backup target, so the native job
+  # needs the real path instead.
   # (Verified 2026-12-09 against restic 0.18.1 with a throwaway repo:
   # /data/<x> excludes under a /data target, and silently matches
   # nothing under any other target.)
@@ -31,9 +31,10 @@ let
     } > $out
   '';
 in {
-  # The fleet age identity, already in the carried-over home (same key
-  # the quadlet flow's seed.sh decrypts with). Every secrets/*.age file
-  # is encrypted to this one recipient, so no re-encryption is needed.
+  # The fleet age identity, in ~/.config/age/key.txt (in `home`). Every
+  # secrets/*.age file is encrypted to this one recipient, so no
+  # re-encryption is needed. A reinstall has to put it back before the
+  # first boot (README.md, "Reinstall").
   age.identityPaths = [ "${home}/.config/age/key.txt" ];
 
   age.secrets.restic-password = {

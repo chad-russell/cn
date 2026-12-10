@@ -41,7 +41,7 @@ ssh -o IdentitiesOnly=yes crussell@10.10.0.6 'cat ~/.config/age/key.txt' \
     'mkdir -p ~/.config/age && cat > ~/.config/age/key.txt && chmod 600 ~/.config/age/key.txt'
 ```
 
-The `think` laptop needs the same one-time copy; its procedure is in [hosts/thinkpad/backup/README.md](../hosts/thinkpad/backup/README.md). It already has it: the identity lives in `home`, which the 2026-12-09 NixOS switch carried over (`hosts/think/install.sh` refuses to run without it).
+The `think` laptop has it too: the identity lives in `home`, which the 2026-12-09 move from Bluefin to NixOS carried over in place. It is one of the things a reinstall has to put back before the first boot ([hosts/think/README.md](../hosts/think/README.md), "Disk layout").
 
 ## Rotation Pointers
 

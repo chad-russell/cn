@@ -1,28 +1,19 @@
 # ThinkPad -- the `think` user layer
 
-> **The base OS is NixOS** ([`../think/`](../think/README.md), switched
-> from Bluefin on 2026-12-09). Bluefin stays installed and bootable as the
-> fallback.
+> **The base OS is NixOS** ([`../think/`](../think/README.md)), and since
+> 2026-12-10 it is the laptop's only OS: it replaced Bluefin on 2026-12-09,
+> and Bluefin was removed from the disk and from this repo the day after.
 >
-> - **Still live:** `bubblebox/` (the user layer: tools, dotfiles, units,
->   Flatpaks, dconf defaults) and the `Justfile` `cjust bubblebox-*` /
->   setup recipes. `wycliffe-vpn/` (a plain rootful podman script) still
->   works where podman does. `backup/excludes` is read by the NixOS backup.
-> - **Legacy (Bluefin only):** the `nebula/` and `tailscale/` seeding
->   scripts and the `backup/` image build + seeding (now native
->   `nebula@homelab`, `services.tailscale`, `restic-backups-think`).
-> - **Removed on 2026-12-10, with the switch daily-driven:** the bootc host
->   image (`host-image/`), the CI job and nightly build on bees that built
->   it, the `image-*` / `hosts-sync` `cjust` recipes, and the laptop-side
->   `thinkpad-image-update` timer + `thinkpad-image-health` gate. Git
->   history has all of it; `hosts/think/README.md` maps each Containerfile
->   step to where it landed in NixOS.
+> - **Live here:** `bubblebox/` (the user layer: tools, dotfiles, units,
+>   Flatpaks, dconf defaults), the `Justfile` `cjust` recipes,
+>   `backup/excludes` (read by the NixOS backup) and `wycliffe-vpn/`
+>   (a plain rootful podman script). `tailscale/` holds notes only.
 > - **Inert under GNOME:** the niri, COSMIC and ShojiWM user-layer pieces
 >   are still declared in the profile (NixOS offers GNOME as the only
 >   session). They can be dropped from `bubblebox/profile.toml`.
 
-This directory holds the think's user layer and the Bluefin-era tooling
-that outlived it. The OS itself is configured in [`../think/`](../think/README.md).
+This directory holds the think's user layer. The OS itself is configured
+in [`../think/`](../think/README.md).
 
 ## Main projects here
 
@@ -32,11 +23,10 @@ that outlived it. The OS itself is configured in [`../think/`](../think/README.m
     |-- profile.toml   # desired package set + [[files]] + [[units]] declarations
     |-- files/         # host-native dotfiles, mirroring $HOME (managed by `bubblebox apply`)
     --- units/         # systemd user units (managed by `bubblebox apply`)
-|-- Justfile        # `cjust` recipes: bubblebox, app launchers, flatpak
-|-- backup/         # restic excludes (shared with NixOS) + Bluefin-only image/seeding
+|-- Justfile        # `cjust` recipes: bubblebox, app launchers, icons, flatpak
+|-- backup/         # restic excludes (read by hosts/think/backup.nix)
+|-- tailscale/      # notes on the on-demand native service
 |-- wycliffe-vpn/   # on-demand GlobalProtect wrapper
-|-- nebula/         # Bluefin only: image build + config seeding
-|-- tailscale/      # Bluefin only: image pull
 ```
 
 ## Guiding principle
@@ -215,26 +205,15 @@ if it isn't the latest), and delete the old copy wherever it lived.
 
 ## Current architecture
 
-### The host image (removed)
-The bootc image that used to be built here (`host-image/`, its CI job and
-nightly build on bees, the `thinkpad-image-update` timer on the laptop)
-was removed from the repo on 2026-12-10, the day after the NixOS switch.
-Nothing builds or ships it any more. Git history has it up to then, and
-[`../think/README.md`](../think/README.md) ("Ported from the image") records
-where each of its steps went.
-
-### `nebula/`
-Bluefin only. The rootful Podman quadlet shipped in the Bluefin host image;
-this dir keeps the container image build and one-time secret seeding
-(`setup.sh`). On NixOS, Nebula is a native service, `nebula@homelab`
-(`10.10.0.10`), from `hosts/think/configuration.nix`.
-
-### Nebula overlay hostnames
-`think` resolves the overlay names (`bees`, `bee`, `nas`, ...) the same way
-every other host does: `modules/nebula-hosts.nix`, generated from
-`lib/host-meta.nix`. An edit to `host-meta.nix` reaches the laptop with the
-next `nixos-rebuild switch`. (Under Bluefin this went through a rendered
-fragment baked into the image and `cjust hosts-sync`; both are gone.)
+### Bluefin-era tooling (removed)
+The bootc host image that used to be built here (`host-image/`, its CI
+job and nightly build on bees), the podman quadlets for Nebula, restic
+and Tailscale that shipped in it, and their seeding scripts were removed
+from the repo on 2026-12-10, together with the laptop-side
+`thinkpad-image-update` timer and the `image-*` / `hosts-sync` `cjust`
+recipes. Git history has all of it;
+[`../think/README.md`](../think/README.md) ("Ported from the image")
+records where each Containerfile step landed in NixOS.
 
 ### `wycliffe-vpn/`
 On-demand Wycliffe GlobalProtect container workflow. See
