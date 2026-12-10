@@ -17,7 +17,11 @@
 
 { config, lib, pkgs, ... }:
 
-{
+let
+  hostMeta = import ../lib/host-meta.nix;
+  localLhIp = hostMeta.nebula-lh.nebula;
+  publicLhIp = hostMeta.gateway.nebula;
+in {
   config = {
     services.nebula.networks.homelab = {
       enable = lib.mkDefault true;
@@ -27,14 +31,14 @@
       key = "/etc/nebula/host.key";
 
       staticHostMap = {
-        "10.10.0.1" = [ "192.168.20.105:4243" ];
-        "10.10.0.2" = [ "178.156.171.212:4242" ];
+        ${localLhIp} = [ "${hostMeta.bee.lan}:4243" ];
+        ${publicLhIp} = [ "${hostMeta.gateway.lan}:4242" ];
       };
 
       isLighthouse = false;
       isRelay = false;
-      lighthouses = [ "10.10.0.1" "10.10.0.2" ];
-      relays = [ "10.10.0.2" ];
+      lighthouses = [ localLhIp publicLhIp ];
+      relays = [ publicLhIp ];
 
       listen.host = "0.0.0.0";
       listen.port = null;

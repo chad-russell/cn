@@ -28,7 +28,13 @@
     ./sweatshop.nix
     # Nightly podman auto-update for rootless quadlets that set
     # AutoUpdate=registry (hindsight, filebrowser)
-    ./podman-auto-update.nix
+    ../../modules/podman-auto-update.nix
+    {
+      services.homelab-podman-auto-update = {
+        enable = true;
+        mode = "user";
+      };
+    }
     {
       # DeepSeek Harness web UI — loopback on bee, exposed at
       # https://dsh.internal.crussell.io via bees Caddy (route in
@@ -80,12 +86,11 @@
   boot.initrd.availableKernelModules =
     [ "xhci_pci" "ahci" "nvme" "usbhid" "sd_mod" ];
   boot.initrd.kernelModules = [ ];
-  boot.kernelModules = [ "kvm-intel" ];
+  boot.kernelModules = [ "kvm-amd" ];
 
   # ── Hardware ─────────────────────────────────────────────────────
-  hardware.cpu.intel.updateMicrocode =
+  hardware.cpu.amd.updateMicrocode =
     lib.mkDefault config.hardware.enableRedistributableFirmware;
-  zramSwap.enable = true;
 
   # ── Networking ───────────────────────────────────────────────────
   systemd.network.networks."40-enp1s0" = {
@@ -188,17 +193,6 @@
 
   # ── nix-ld — run dynamically-linked foreign binaries (npm/bun globals) ─
   programs.nix-ld.enable = true;
-
-  # ── SSH client: drop systemd-ssh-proxy include ─────────────────────
-  # nixpkgs defaults this on, emitting `Include <systemd store
-  # path>/…/20-systemd-ssh-proxy.conf` into /etc/ssh/ssh_config. The
-  # root-owned store file trips OpenSSH's include security check inside
-  # user namespaces (root maps to nobody), so every sandboxed agent
-  # shell's ssh fails with "Bad owner or permissions" (2026-09-23; DSH
-  # agent shells pushed git only via `ssh -F /dev/null`). The fragment
-  # only adds machine/*, unix/*, vsock/* ProxyCommand aliases for
-  # machined-registered containers/VMs — nothing here uses those.
-  programs.ssh.systemd-ssh-proxy.enable = false;
 
   # ── Dev tools ───────────────────────────────────────────────────
   environment.systemPackages = [

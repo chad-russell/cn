@@ -38,10 +38,6 @@
       "/var/lib/papra"
       "/var/lib/linkding"
 
-      # Kan (trello.crussell.io): postgres lives in a named podman
-      # volume, covered via /var/lib/containers/storage/volumes above.
-      "/var/lib/kan"
-
       # Kaneo (kaneo.crussell.io): db dumps + config; postgres lives in
       # a named podman volume, covered via /var/lib/containers/storage/volumes above.
       "/var/lib/kaneo"
@@ -104,23 +100,5 @@
   services.btrfs-snapshots = {
     enable = true;
     subvolumes = [ "@" "@home" "@var" "@srv" ];
-  };
-
-  # ── Output-layer monitoring: a fresh snapshot must appear daily ──
-  # Catches "restic job silently stopped running" (job failure itself is
-  # already covered by the restic module's onFailure → ntfy).
-  homelab.freshnessChecks.bees-restic = {
-    description = "bees restic S3 backup";
-    environmentFile = config.age.secrets.restic-s3-credentials.path;
-    extraPath = [ pkgs.restic pkgs.jq ];
-    checkCommand = ''
-      export RESTIC_REPOSITORY="s3:https://s3.${config.services.homelab-backup.s3Region}.amazonaws.com/${config.services.homelab-backup.s3Bucket}/bees"
-      export RESTIC_PASSWORD_FILE="${config.age.secrets.restic-password.path}"
-      t="$(restic snapshots --json 2>/dev/null | jq -r 'sort_by(.time) | last | .time')"
-      [ -n "$t" ] || { echo "no snapshots in S3 repo"; exit 1; }
-      ageh=$(( ($(date +%s) - $(date -d "$t" +%s)) / 3600 ))
-      echo "newest snapshot is ''${ageh}h old"
-      [ "''${ageh}" -lt 36 ]
-    '';
   };
 }

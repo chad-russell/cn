@@ -1,10 +1,9 @@
-# ── Immich via Podman Quadlets (phase-1 migration target) ─────────
+# ── Immich via Podman Quadlets ────────────────────────────────────
 #
-# Self-contained module installing the two immich quadlets as system
-# units. NOT imported by hosts/bees/configuration.nix yet — the cutover
-# commit (phase C, after gate H1) does that, alongside disabling
-# services.immich and re-adding native postgresql/redis explicitly
-# (see docs/immich-loop/PLAN.md D6/D9).
+# Installs the two Immich podman quadlets (`immich-server` and
+# `immich-machine-learning`) as system units on bees, paired with native
+# PostgreSQL + Redis in hosts/bees/immich-native.nix (see
+# docs/immich-loop/PLAN.md D6/D9).
 #
 # Auth design (PLAN D8 discovery, 2026-09-06): the live `immich` PG
 # role has NO password (peer auth over the unix socket) and

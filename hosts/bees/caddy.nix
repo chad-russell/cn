@@ -2,9 +2,9 @@
 #
 # Uses a local caddy-route53 image with Route53 DNS challenge.
 #
-# Caddy terminates TLS for both public (*.crussell.io) and internal
-# (*.internal.crussell.io) domains. Routes point to localhost services
-# or to other hosts on the LAN/Nebula.
+# Caddy terminates TLS for internal (*.internal.crussell.io) domains
+# only (public *.crussell.io ingress lives on gateway). Routes point
+# to localhost services or to other hosts on the LAN/Nebula.
 
 { config, lib, pkgs, ... }:
 
@@ -82,17 +82,18 @@
 
   # The caddy quadlet reads /etc/caddy only at container start. A NixOS
   # switch swaps the /etc content but nothing restarts the container,
-  # so config/route changes silently don't apply — Caddy keeps serving
-  # the old routes and new hostnames fall through to empty 200s (seen
-  # with dsh.internal.crussell.io). Restart caddy only when the routes
-  # store path or Caddyfile content actually changes. (The Caddyfile is
-  # COPIED into /etc by setup-etc — mode is set — so its path never
-  # changes; hash its content. The routes dir is a store symlink, so
-  # its resolved path already covers all route files.)
+  # so config/route/quadlet changes silently don't apply — Caddy keeps
+  # serving the old routes and new hostnames fall through to empty 200s
+  # (seen with dsh.internal.crussell.io). Restart caddy only when the
+  # routes store path, Caddyfile, Dockerfile, or caddy.container quadlet
+  # content actually changes. (The Caddyfile/Dockerfile/quadlet are COPIED
+  # into /etc by setup-etc — mode is set — so their paths never change;
+  # hash their content. The routes dir is a store symlink, so its resolved
+  # path already covers all route files.)
   system.activationScripts.caddy-restart-on-config-change =
     lib.stringAfter [ "etc" ] ''
       MARKER=/var/lib/caddy-config-generation
-      CURRENT="$(readlink -f /etc/caddy/routes) $(sha256sum /etc/caddy/Caddyfile | cut -d' ' -f1) $(sha256sum /etc/caddy/Dockerfile | cut -d' ' -f1)"
+      CURRENT="$(readlink -f /etc/caddy/routes) $(sha256sum /etc/caddy/Caddyfile | cut -d' ' -f1) $(sha256sum /etc/caddy/Dockerfile | cut -d' ' -f1) $(sha256sum /etc/containers/systemd/caddy.container | cut -d' ' -f1)"
       if [ -n "$CURRENT" ] && [ "$CURRENT" != "$(cat "$MARKER" 2>/dev/null)" ]; then
         # A changed Dockerfile means the image must be rebuilt BEFORE
         # caddy restarts onto it. --wait is load-bearing: a plain

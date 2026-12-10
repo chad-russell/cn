@@ -6,12 +6,6 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-    # ── Home Manager ───────────────────────────────────────────────
-    home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # ── Disk partitioning ──────────────────────────────────────────
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";
@@ -20,7 +14,6 @@
     agenix = {
       url = "github:ryantm/agenix";
       inputs.nixpkgs.follows = "nixpkgs";
-      # (no home-manager follows: agenix dropped that input 2026-09-30)
     };
 
     # ── Hermes Agent (gateway on bee) ─────────────────────────────
@@ -49,11 +42,10 @@
 
   };
 
-  outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, disko, agenix
-    , hermes-agent, llm-agents, nixpkgs-forgejo, ... }:
+  outputs = { self, nixpkgs, nixpkgs-unstable, disko, agenix, hermes-agent
+    , llm-agents, nixpkgs-forgejo, ... }:
     let
       lib = nixpkgs.lib;
-      username = "crussell";
 
       # ── Host metadata (single source of truth) ───────────────────
       hostMeta = import ./lib/host-meta.nix;
@@ -100,13 +92,8 @@
       };
 
       # ── Helper to build a NixOS configuration ────────────────────
-      # Every server gets home-manager (consistent shell/dotfiles for
-      # `crussell`); pass extraModules for host-specific extras. A host
-      # whose dotfiles have another owner passes `serverHome = false`
-      # (think: bubblebox manages ~/.config) and gets no home-manager
-      # user at all, so the two managers can never fight over a file.
       mkHost = { hostname, system ? "x86_64-linux", extraModules ? [ ]
-        , extraSpecialArgs ? { }, serverHome ? true }:
+        , extraSpecialArgs ? { } }:
         nixpkgs.lib.nixosSystem {
           inherit system;
           specialArgs = specialArgs // extraSpecialArgs;
@@ -114,21 +101,7 @@
             ./hosts/${hostname}/configuration.nix
             disko.nixosModules.disko
             agenix.nixosModules.default
-            home-manager.nixosModules.home-manager
-            {
-              nixpkgs.config.allowUnfree = true;
-              home-manager.useUserPackages = true;
-              home-manager.useGlobalPkgs = true;
-            }
-            # A module of its own, at its original list position. Do NOT fold
-            # it into the block above behind a condition: that needs `//`,
-            # which is a SHALLOW merge and replaces the whole `home-manager`
-            # attribute — silently dropping useUserPackages/useGlobalPkgs and
-            # rewriting every server generation (caught by a toplevel
-            # baseline, 2026-12-09).
-            (lib.mkIf serverHome {
-              home-manager.users.${username} = import ./modules/server-home.nix;
-            })
+            { nixpkgs.config.allowUnfree = true; }
             {
               # experimental-features only. The former `nix.registry.cn.flake
               # = self` (added 2026-05-02 as "self-referential for
@@ -168,10 +141,25 @@
       # lib/host-meta.nix, so the deploy/install apps refuse it and
       # deploy.yml never targets it. `nix flake check` builds it here;
       # it is applied on the laptop itself (hosts/think/README.md).
-      nixosConfigurations.think = mkHost {
-        hostname = "think";
-        # bubblebox owns ~/.config (see hosts/think/configuration.nix).
-        serverHome = false;
+      nixosConfigurations.think = mkHost { hostname = "think"; };
+
+      # ── Deploy targets (JSON-evaluable; consumed by deploy.yml) ──
+      deployTargets = lib.mapAttrs (_: h: {
+        inherit (h) nebula lan deployUser;
+        target = "${h.deployUser}@${h.nebula}";
+      }) deployable;
+
+      # ── Dev shell (nix develop) ──────────────────────────────────
+      devShells.x86_64-linux.default = pkgs.mkShell {
+        packages = with pkgs; [
+          treefmt
+          nixfmt-classic
+          shellcheck
+          age
+          jq
+          just
+          nebula
+        ];
       };
 
       # ── Packages ─────────────────────────────────────────────────
