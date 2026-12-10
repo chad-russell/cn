@@ -29,15 +29,16 @@
 # Containerfile of its own to build, no error.
 bubblebox_profile := justfile_directory() + "/bubblebox/profile.toml"
 
-# bubblebox engine: the RELEASED portable build (Forgejo release tarball,
-# installed by `cjust bubblebox-install` into ~/.local/bin next to
-# bubblebox-fuse). The laptop is a pure CONSUMER — packages are built, signed,
-# and published by bubblebox-pkgs CI (publish.yml) to the bees cache; nothing
-# here builds packages by default. Bump the pin to upgrade the engine.
+# bubblebox engine: packaged by NixOS (pkgs/bubblebox, installed via
+# modules/bubblebox-host.nix at /run/current-system/sw/bin/bubblebox), with a
+# fallback to ~/.local/bin/bubblebox for non-NixOS or custom installs. The
+# laptop is a pure CONSUMER — packages are built, signed, and published by
+# bubblebox-pkgs CI (publish.yml) to the bees cache; nothing here builds
+# packages by default. Bump pkgs/bubblebox/default.nix + this pin to upgrade.
 # Set BUBBLEBOX_BIN to point recipes at a dev checkout build instead
 # (e.g. ~/Code/bubblebox/target/release/bubblebox).
 bubblebox_version := "0.4.3"
-bubblebox_bin := env_var_or_default("BUBBLEBOX_BIN", env_var_or_default("HOME", "/tmp") + "/.local/bin/bubblebox")
+bubblebox_bin := env_var_or_default("BUBBLEBOX_BIN", if path_exists("/run/current-system/sw/bin/bubblebox") == "true" { "/run/current-system/sw/bin/bubblebox" } else { env_var_or_default("HOME", "/tmp") + "/.local/bin/bubblebox" })
 
 # ═══════════════════════════════════════════════════════════════════════════
 # setup
@@ -364,15 +365,22 @@ t3code-status:
 # No ordering trap any more: nothing local builds packages, so apply can never
 # roll a fresh local build back to a stale lock.
 
-# Install (or re-install) the pinned engine release into ~/.local/bin:
-# bubblebox + bubblebox-fuse side by side (exe-adjacent FUSE resolution) plus
-# the shell helpers. Idempotent; skips the download when already at the pin.
-# Install the pinned engine release into ~/.local/bin.
+# Install (or re-install) the pinned engine release into ~/.local/bin when not
+# already provided by NixOS (pkgs/bubblebox). Idempotent; skips the download
+# when the NixOS binary or ~/.local/bin binary already matches the pin.
 [group('bubblebox')]
 bubblebox-install:
     #!/usr/bin/env bash
     set -euo pipefail
     want="{{ bubblebox_version }}"
+    sys_bin="/run/current-system/sw/bin/bubblebox"
+    if [ -x "${sys_bin}" ]; then
+      sys_have="$("${sys_bin}" --version 2>/dev/null | awk '{print $2}' || true)"
+      if [ "${sys_have}" = "${want}" ]; then
+        echo "bubblebox ${sys_have} managed by NixOS (pkgs/bubblebox)"
+        exit 0
+      fi
+    fi
     have="$("$HOME/.local/bin/bubblebox" --version 2>/dev/null | awk '{print $2}' || true)"
     if [ "${have}" = "${want}" ]; then
       echo "bubblebox ${have} already installed"; exit 0

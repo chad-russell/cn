@@ -3,7 +3,7 @@
 # NixOS install on Crucial P3 Plus 1TB NVMe, 32GB RAM.
 # General-purpose server — services to be added incrementally.
 
-{ config, lib, pkgs, unstable, ... }:
+{ config, lib, pkgs, unstable, bubblebox, ... }:
 
 {
   imports = [
@@ -226,9 +226,6 @@
     # top level — use `npx vercel` (nodejs_22 above provides npx) until a
     # nixpkgs package returns.
     # pkgs.nodePackages.vercel
-    # composefs tools (mkcomposefs + composefs-info) — the bubblebox engine's
-    # store/descriptor primitives, needed by the nightly pkgs CI below.
-    pkgs.composefs
   ];
 
   # ── bubblebox-pkgs nightly CI ────────────────────────────────────
@@ -238,12 +235,9 @@
   # touches real host state). Moved here from thinkpad (2026-08-26) — CI
   # belongs on an always-on server, not the laptop.
   #
-  # Non-nix pieces this unit depends on (imperative, refreshed by hand):
-  #   ~/.local/share/bubblebox-ci/bin/{bubblebox,bubblebox-fuse}
-  #     plain release builds (FHS binaries — run under nix-ld above);
-  #     re-copy from a bee container build (~/Code/bubblebox
-  #     target-bookworm/release/ — see the bubblebox wiki Build-and-Run)
-  #     after engine changes.
+  # The engine itself (bubblebox + bubblebox-fuse) now comes from Nix
+  # (`pkgs/bubblebox`, installed via modules/bubblebox-host.nix). The only
+  # imperative piece this unit still depends on is:
   #   ~/src/bubblebox-pkgs
   #     git clone of chad/bubblebox-pkgs (origin on git.crussell.io);
   #     nightly.sh `git pull --ff-only` keeps it current — push commits
@@ -258,12 +252,10 @@
   systemd.user.services."bubblebox-pkgs-nightly" = {
     description =
       "bubblebox-pkgs nightly verification (isolated store; never publishes)";
-    # Skip cleanly instead of failing every night if the imperative pieces
-    # move (pre-stage host, engine not yet copied, etc).
-    unitConfig.ConditionPathExists = [
-      "%h/src/bubblebox-pkgs/tools/nightly.sh"
-      "%h/.local/share/bubblebox-ci/bin/bubblebox"
-    ];
+    # Skip cleanly instead of failing every night if the repo checkout is
+    # absent (e.g. pre-stage host).
+    unitConfig.ConditionPathExists =
+      [ "%h/src/bubblebox-pkgs/tools/nightly.sh" ];
     # Everything the engine + script shell out to, pinned here rather than
     # trusting the user-manager PATH (whose default is systemd's compiled-in
     # /usr/bin:/bin fallback — no bash, no coreutils on NixOS).
@@ -289,8 +281,8 @@
     ];
     environment = {
       PKGS_REPO = "%h/src/bubblebox-pkgs";
-      ENGINE_BIN = "%h/.local/share/bubblebox-ci/bin/bubblebox";
-      BUBBLEBOX_FUSE_BIN = "%h/.local/share/bubblebox-ci/bin/bubblebox-fuse";
+      ENGINE_BIN = "${bubblebox}/bin/bubblebox";
+      BUBBLEBOX_FUSE_BIN = "${bubblebox}/bin/bubblebox-fuse";
       RUN_HOME = "%h/.local/state/bubblebox-nightly";
     };
     serviceConfig = {

@@ -29,12 +29,17 @@
   imports = [
     ../../modules/common.nix
     ../../modules/ai-harnesses.nix
+    ../../modules/bubblebox-host.nix
     ../../modules/nebula-hosts.nix
     ../../modules/nebula-client.nix
     ./backup.nix
     ./desktop.nix
     ./disk-config.nix
   ];
+
+  # Nix-packaged bubblebox engine + rootless runtime deps (bubblewrap, fuse3,
+  # composefs, util-linux) + programs.fuse.enable + ~/.local/bin on PATH.
+  services.homelab-bubblebox.enable = true;
 
   # Shared agent CLIs (codex, claude-code, opencode 2.x, antigravity-cli,
   # cursor-cli, cloudflared) + agent-secrets (/run/agenix/* + /etc/zshenv)
@@ -201,12 +206,6 @@
     rsync
     jq
     bc
-    # bubblebox runtime — README "Requirements". The engine itself stays a
-    # pinned release that `cjust bubblebox-install` puts in ~/.local/bin.
-    bubblewrap
-    fuse3
-    composefs
-    util-linux
     # A linker, which rustc cannot bring itself. The Rust toolchain here is
     # the official one: rustup's, in ~/.cargo, first on PATH and kept
     # current by `rustup update`. It runs on the host, where NixOS ships no
