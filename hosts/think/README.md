@@ -169,11 +169,14 @@ hand-over did not work on this machine: hold the power button. Bluefin
 comes back.
 
 **If the laptop comes back up in Bluefin.** NixOS may still be
-installed. The installer writes the firmware's boot entry from inside
-the kexec'd system. That worked under OVMF (the rehearsal asserts the
-entry), but a laptop's own firmware may refuse EFI variable writes after
-a kexec. The installer checks, and says so before it reboots, with the
-fix: from Bluefin, `rpm-ostree install efibootmgr`, reboot, then
+installed. The installer puts its loader first in the firmware's boot
+order, writing EFI variables from inside the kexec'd system. That worked
+under OVMF (the rehearsal asserts it), but a laptop's own firmware may
+refuse EFI variable writes after a kexec. The installer checks, and says
+so before it reboots. It goes by the boot order, not by an entry named
+"Linux Boot Manager" existing: this ThinkPad still carries such entries,
+from an earlier install on another disk. The fix, from Bluefin (which
+has `efibootmgr`):
 
 ```bash
 sudo efibootmgr -c -d /dev/nvme0n1 -p 1 -L "Linux Boot Manager" -l '\EFI\SYSTEM\SYSTEMD-BOOTX64.EFI'
