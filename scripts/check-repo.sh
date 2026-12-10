@@ -79,13 +79,16 @@ for phantom in sorted(readme_secrets - disk_secrets):
 print(f"    secrets: {len(disk_secrets)} .age files verified against secrets.nix and README.md")
 
 # ── 2. Bubblebox profile.toml + profile.lock ─────────────────────────
-candidates = [
+required_bubblebox_dirs = [
     root / "hosts" / "think" / "bubblebox",
-    root / "hosts" / "thinkpad" / "bubblebox",
+    root / "hosts" / "server-bubblebox",
 ]
-bubblebox_dirs = [d for d in candidates if d.is_dir()]
-if not bubblebox_dirs:
-    errors.append("bubblebox: neither hosts/think/bubblebox/ nor hosts/thinkpad/bubblebox/ exists")
+bubblebox_dirs = []
+for bdir in required_bubblebox_dirs:
+    if bdir.is_dir():
+        bubblebox_dirs.append(bdir)
+    else:
+        errors.append(f"bubblebox: required profile directory missing: {bdir.relative_to(root)}")
 
 unit_suffixes = (".service", ".timer", ".path", ".socket", ".target", ".mount", ".slice", ".scope")
 
@@ -95,6 +98,7 @@ for bdir in bubblebox_dirs:
     lock_path = bdir / "profile.lock"
 
     profile = None
+    lock = None
     for path in (profile_path, lock_path):
         if not path.is_file():
             errors.append(f"{path.relative_to(root)}: missing required file")
@@ -106,9 +110,31 @@ for bdir in bubblebox_dirs:
             continue
         if path == profile_path:
             profile = parsed
+        else:
+            lock = parsed
 
     if profile is None:
         continue
+
+    if lock is not None:
+        profile_pkgs = set(profile.get("packages", []))
+        lock_roots = set(lock.get("roots", []))
+        for missing in sorted(profile_pkgs - lock_roots):
+            errors.append(
+                f"{rel_bdir}/profile.lock: missing root '{missing}' declared in profile.toml"
+            )
+        for extra in sorted(lock_roots - profile_pkgs):
+            errors.append(
+                f"{rel_bdir}/profile.lock: extra root '{extra}' not declared in profile.toml"
+            )
+        lock_pkgs = lock.get("package", [])
+        if profile_pkgs and not lock_pkgs:
+            errors.append(f"{rel_bdir}/profile.lock: no [[package]] entries locked")
+        for pkg_entry in lock_pkgs:
+            if not pkg_entry.get("name") or not pkg_entry.get("digest"):
+                errors.append(
+                    f"{rel_bdir}/profile.lock: [[package]] entry missing name or digest: {pkg_entry}"
+                )
 
     files_entries = profile.get("files", [])
     for entry in files_entries:
@@ -138,7 +164,7 @@ for bdir in bubblebox_dirs:
 
     print(
         f"    {rel_bdir}: profile.toml & profile.lock valid "
-        f"({len(files_entries)} [[files]], {len(units_entries)} [[units]])"
+        f"({len(profile.get('packages', []))} pkgs, {len(files_entries)} [[files]], {len(units_entries)} [[units]])"
     )
 
 if errors:

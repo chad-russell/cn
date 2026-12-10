@@ -1,0 +1,40 @@
+# Shared headless server bubblebox profile for bee and bees.
+#
+# Declarative CLI tool set consumed from the signed bees binary cache
+# (published by bubblebox-pkgs CI). Prompt/bootstrap/unit tools (git, vim,
+# curl, fzf, oh-my-posh, zoxide, age, rg, fd, jq, uv) stay host-native in
+# Nix (modules/base-server.nix + modules/server-shell.nix) so login shells
+# and system units never depend on FUSE mounts.
+#
+# Apply reproducibly against the committed lock:
+#   bubblebox --profile ~/Code/cn/hosts/server-bubblebox/profile.toml apply
+# Refresh against the bees cache and update profile.lock:
+#   bubblebox --profile ~/Code/cn/hosts/server-bubblebox/profile.toml apply --refresh
+packages = [
+  "aws",
+  "bat",
+  "btop",
+  "delta",
+  "dust",
+  "eza",
+  "gh",
+  "htop",
+  "just",
+  "lazygit",
+  "nvim",
+  "sops",
+  "tokei",
+  "tree",
+  "yazi",
+  "yq",
+]
+
+[[source]]
+name = "personal"
+kind = "git"
+url = "git+https://git.crussell.io/chad/bubblebox-pkgs.git"
+
+[[cache]]
+name = "bees"
+url = "https://bubblebox.internal.crussell.io"
+public_key = "10c3f915ab56866211b0f30be0fcf724962d75dbcbe00a2f2cc4541de07112f0"

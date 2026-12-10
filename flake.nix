@@ -74,6 +74,11 @@
       # modules/dsh.nix (services.dsh on bee).
       dshPkg = pkgs.callPackage ./pkgs/dsh { };
 
+      # ── bubblebox ─────────────────────────────────────────────────
+      # Prebuilt portable engine release (bubblebox + bubblebox-fuse +
+      # shell helpers). Imported by modules/bubblebox-host.nix.
+      bubbleboxPkg = pkgs.callPackage ./pkgs/bubblebox { };
+
       # System pkgs for callPackage above.
       pkgs = import nixpkgs {
         system = "x86_64-linux";
@@ -106,6 +111,7 @@
           config.allowUnfree = true;
         };
         dsh = dshPkg;
+        bubblebox = bubbleboxPkg;
         inherit llm-agents;
       };
 
@@ -183,6 +189,7 @@
 
       # ── Packages ─────────────────────────────────────────────────
       packages.x86_64-linux.dsh = dshPkg;
+      packages.x86_64-linux.bubblebox = bubbleboxPkg;
       # ── Eval gate (nix flake check) ──────────────────────────────
       # Eval the full system toplevel for each NixOS host. Catches syntax
       # errors, option typos, and type mismatches without deploying.

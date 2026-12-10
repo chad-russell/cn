@@ -6,7 +6,13 @@
 { config, lib, pkgs, ... }:
 
 {
-  imports = [ ./common.nix ./server-shell.nix ./nebula-hosts.nix ];
+  imports =
+    [ ./common.nix ./server-shell.nix ./nebula-hosts.nix ./bubblebox-host.nix ];
+
+  # Default-enable bubblebox host support on interactive/dev servers (bee, bees);
+  # minimal storage/ingress appliances (nas, gateway) stay off unless opted in.
+  services.homelab-bubblebox.enable = lib.mkDefault (config.networking.hostName
+    == "bee" || config.networking.hostName == "bees");
 
   # ── Users ────────────────────────────────────────────────────────
   users.users.crussell = {
