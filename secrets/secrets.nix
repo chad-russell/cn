@@ -76,6 +76,12 @@ in {
   # EnvironmentFile (modules/dsh.nix).
   "forgejo-token.age".publicKeys = [ crussell ];
 
+  # ── Harmonia Nix binary cache signing key (bees) ───────────────
+  # Nix binary cache private signing key for nix-cache.internal.crussell.io-1
+  # (public key in modules/common.nix). Consumed by hosts/bees/harmonia.nix
+  # via systemd LoadCredential (root-owned 0400 works with DynamicUser).
+  "harmonia-signing-key.age".publicKeys = [ crussell ];
+
   # ── Hermes Agent gateway on bee (single brain: Glen, all lanes) ─
   # 2026-09-06 single-brain collapse: the gloo work profile/bot was
   # retired; the default gateway serves personal + work lanes with one

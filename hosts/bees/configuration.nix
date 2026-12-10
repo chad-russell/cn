@@ -59,6 +59,7 @@
     ./comfyui.nix
     ./backup.nix
     ./beszel.nix
+    ./harmonia.nix
     ./zot-registry.nix
     ./e610-watchdog.nix
     ./forgejo-runner.nix

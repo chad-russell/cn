@@ -1,0 +1,8 @@
+# Harmonia signed Nix binary cache (bees — localhost:5001; port 5000 is zot).
+# Serves bees's /nix/store over internal HTTPS so think and other hosts pull
+# pre-built closures over Nebula instead of compiling locally.
+
+@nix_cache host nix-cache.internal.crussell.io
+handle @nix_cache {
+    reverse_proxy 127.0.0.1:5001
+}

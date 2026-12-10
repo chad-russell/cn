@@ -36,6 +36,7 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `jellyfin.internal.crussell.io` | `bees` (`127.0.0.1:8096`) | `jellyfin.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
 | `linkding.internal.crussell.io` | `bees` (`127.0.0.1:30080`) | `linkding.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/services.nix` |
 | `logs.internal.crussell.io` | `bees` (`10.10.0.6:5080`) | `openobserve.service` (quadlet) | `hosts/bees/caddy/routes/internal/logs.caddy`, `hosts/bees/openobserve.nix` |
+| `nix-cache.internal.crussell.io` | `bees` (`127.0.0.1:5001`) | `harmonia.socket` + `harmonia.service` | `hosts/bees/caddy/routes/internal/nix-cache.caddy`, `hosts/bees/harmonia.nix` |
 | `nsfw.internal.crussell.io` | `bees` (`127.0.0.1:8097`) | `nsfw-suite.service` | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/nsfw-suite.nix` |
 | `ntfy.internal.crussell.io` | `bees` (`127.0.0.1:8090`) | `ntfy-sh.service` | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/ntfy.nix` |
 | `papra.internal.crussell.io` | `bees` (`127.0.0.1:30083`) | `papra.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/services.nix` |
