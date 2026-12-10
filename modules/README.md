@@ -15,6 +15,5 @@ Shared NixOS modules. Each host's `configuration.nix` lists what it imports; ser
 - `ai-harnesses.nix` — agent harness CLIs for bee and bees (codex, Claude Code, OpenCode, Cursor, Antigravity, T3 Code, cloudflared) and the `t3code-nix` user service (imports `agent-secrets.nix`)
 - `dsh.nix` — DeepSeek Harness (dsh) web UI on bee
 - `sweatshop-sandbox-host.nix` — sweatshop sandbox host: rootless podman API over TCP on Nebula
-- `port-previews.nix` — per-worktree preview stacks
 - `wol-enable.nix` — Wake-on-LAN enablement (shared)
 - `fzf-history-widget.zsh` — shared fzf Ctrl+R widget for zsh

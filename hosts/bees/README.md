@@ -104,10 +104,9 @@ Route snippets under `hosts/bees/caddy/routes/` (hostnames as matched in each fi
 | `internal/artifacts.caddy` | artifacts (bee's artifact host) |
 | `internal/comfylab.caddy` | comfylab (bee) |
 | `internal/hindsight.caddy` | hindsight, hindsight-ui (bee) |
-| `internal/sweatshop.caddy` | sweatshop (bee), plus `pp-(app\|svc)-*` per-worktree preview stacks → `127.0.0.1:13390` |
+| `internal/sweatshop.caddy` | sweatshop (bee) |
 | `internal/bubblebox.caddy` | bubblebox |
 | `preview/sweatshop-previews.caddy` | `<slug>.preview.internal.crussell.io` sandbox previews |
-| `preview/port-previews.caddy` | port-preview hosts under `*.preview.internal` |
 
 ## Updating Caddy Routes
 
