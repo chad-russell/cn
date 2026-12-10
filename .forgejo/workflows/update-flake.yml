@@ -1,27 +1,22 @@
-# Weekly nixpkgs lock bump — keeps the fleet's security delta bounded.
+# Weekly flake input bump — keeps the fleet's security delta bounded.
 #
-# Until 2026-09-24 the lock moved only by hand and sat at 2026-07-29
-# (~2 months): every host — including the PUBLIC gateway (Caddy,
-# Forgejo, sshd) — was missing two months of security fixes, and
-# nothing reminded anyone. This workflow is that reminder, with the
-# validation already done:
+# Updates all non-pinned flake inputs (nixpkgs, nixpkgs-unstable, disko,
+# agenix, llm-agents) while leaving pinned/private inputs (hermes-agent,
+# nixpkgs-forgejo, preview, sagent) untouched:
 #
-#   1. `nix flake update nixpkgs` on current main
+#   1. `nix flake update nixpkgs nixpkgs-unstable disko agenix llm-agents`
+#      on current main
 #   2. `nix flake check` — the same real build gate as PR CI (builds
 #      every host toplevel, incremental on bees's store), so the bump
 #      arrives pre-validated
-#   3. push branch flakebot/nixpkgs-<date> (Glen as author) and try to
+#   3. push branch flakebot/weekly-<date> (Glen as author) and try to
 #      open the PR via the job token — on this Forgejo build that API
 #      call is best-effort; if it fails, the ntfy ping says the branch
 #      is ready and a human opens the PR
-#   4. ping ntfy cn-ci either way
+#   4. ping ntfy cn-ci (http://127.0.0.1:8090/cn-ci) on PR/branch ready
+#      OR on failure so broken runs never go silent
 #
-# Merging the PR rolls out via deploy.yml's drift detection (a lock
-# bump affects every host). NOTE: no workflow here has used `schedule`
-# before — if this Forgejo build ignores it, nothing will fire on
-# Mondays; the workflow_dispatch trigger is the manual fallback and the
-# first missed Monday is the signal to fall back to a glen-driven bump.
-#
+# Merging the PR rolls out via deploy.yml's drift detection.
 # Reboots/rollbacks stay Chad's call: the PR waits for review like any
 # other.
 name: update-flake
@@ -46,22 +41,68 @@ jobs:
           git fetch --depth 1 origin "+${GITHUB_REF}:"
           git checkout --detach FETCH_HEAD
 
-      - name: Update the nixpkgs input
+      - name: Update flake inputs
         id: bump
         run: |
           set -eu
-          OLD="$(jq -r '.nodes.nixpkgs.locked.rev' flake.lock | cut -c1-12)"
-          nix flake update nixpkgs
+          INPUTS="nixpkgs nixpkgs-unstable disko agenix llm-agents"
+          OLD_JSON="$(jq '{
+            "nixpkgs": (.nodes[.nodes.root.inputs.nixpkgs].locked.rev // "" | .[0:12]),
+            "nixpkgs-unstable": (.nodes[.nodes.root.inputs["nixpkgs-unstable"]].locked.rev // "" | .[0:12]),
+            "disko": (.nodes[.nodes.root.inputs.disko].locked.rev // "" | .[0:12]),
+            "agenix": (.nodes[.nodes.root.inputs.agenix].locked.rev // "" | .[0:12]),
+            "llm-agents": (.nodes[.nodes.root.inputs["llm-agents"]].locked.rev // "" | .[0:12])
+          }' flake.lock)"
+
+          nix flake update nixpkgs nixpkgs-unstable disko agenix llm-agents
+
           if git diff --quiet flake.lock; then
-            echo "nixpkgs already current (${OLD}) — nothing to do"
+            echo "All tracked flake inputs already current — nothing to do"
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          NEW="$(jq -r '.nodes.nixpkgs.locked.rev' flake.lock | cut -c1-12)"
+
+          NEW_JSON="$(jq '{
+            "nixpkgs": (.nodes[.nodes.root.inputs.nixpkgs].locked.rev // "" | .[0:12]),
+            "nixpkgs-unstable": (.nodes[.nodes.root.inputs["nixpkgs-unstable"]].locked.rev // "" | .[0:12]),
+            "disko": (.nodes[.nodes.root.inputs.disko].locked.rev // "" | .[0:12]),
+            "agenix": (.nodes[.nodes.root.inputs.agenix].locked.rev // "" | .[0:12]),
+            "llm-agents": (.nodes[.nodes.root.inputs["llm-agents"]].locked.rev // "" | .[0:12])
+          }' flake.lock)"
+
+          NL="$(printf '\n_')"
+          NL="${NL%_}"
+          DIFF_LINES=""
+          CHANGED_NAMES=""
+          for name in $INPUTS; do
+            old="$(printf '%s' "$OLD_JSON" | jq -r --arg k "$name" '.[$k]')"
+            new="$(printf '%s' "$NEW_JSON" | jq -r --arg k "$name" '.[$k]')"
+            if [ "$old" != "$new" ]; then
+              DIFF_LINES="${DIFF_LINES:+${DIFF_LINES}${NL}}- ${name}: ${old} -> ${new}"
+              CHANGED_NAMES="${CHANGED_NAMES:+${CHANGED_NAMES}, }${name}"
+            fi
+          done
+          if [ -z "$DIFF_LINES" ]; then
+            DIFF_LINES="- transitive inputs updated (see flake.lock diff)"
+            CHANGED_NAMES="transitive inputs"
+          fi
+
+          OLD_NIXPKGS="$(printf '%s' "$OLD_JSON" | jq -r '.nixpkgs')"
+          NEW_NIXPKGS="$(printf '%s' "$NEW_JSON" | jq -r '.nixpkgs')"
+          if [ "$OLD_NIXPKGS" != "$NEW_NIXPKGS" ]; then
+            SUMMARY="nixpkgs ${OLD_NIXPKGS} -> ${NEW_NIXPKGS}"
+          else
+            SUMMARY="$CHANGED_NAMES"
+          fi
+
+          printf '%s\n' "$DIFF_LINES"
           echo "changed=true" >> "$GITHUB_OUTPUT"
-          echo "old=$OLD" >> "$GITHUB_OUTPUT"
-          echo "new=$NEW" >> "$GITHUB_OUTPUT"
-          echo "nixpkgs: ${OLD} -> ${NEW}"
+          echo "summary=${SUMMARY}" >> "$GITHUB_OUTPUT"
+          {
+            echo "diff<<EOF_FLAKE_DIFF"
+            printf '%s\n' "$DIFF_LINES"
+            echo "EOF_FLAKE_DIFF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Validate (flake check builds every host)
         if: steps.bump.outputs.changed == 'true'
@@ -69,27 +110,45 @@ jobs:
 
       - name: Push branch and try to open PR
         if: steps.bump.outputs.changed == 'true'
+        env:
+          BUMP_SUMMARY: ${{ steps.bump.outputs.summary }}
+          BUMP_DIFF: ${{ steps.bump.outputs.diff }}
         run: |
           set -eu
-          BRANCH="flakebot/nixpkgs-$(date -u +%Y%m%d)"
+          BRANCH="flakebot/weekly-$(date -u +%Y%m%d)"
+          TITLE="flake.lock: weekly bump (${BUMP_SUMMARY})"
+          BODY="$(printf 'Automated weekly flake input bump, validated by nix flake check on the runner. Merging rolls out to affected hosts via deploy.yml drift detection.\n\nUpdated inputs:\n%s\n' "$BUMP_DIFF")"
+
           git config user.name "Glen"
           git config user.email "glen@noreply.git.crussell.io"
           git add flake.lock
-          git commit -m "flake.lock: weekly nixpkgs bump (${{ steps.bump.outputs.old }} -> ${{ steps.bump.outputs.new }})"
+          git commit -m "$TITLE" -m "$(printf 'Updated inputs:\n%s\n' "$BUMP_DIFF")"
           git push origin "HEAD:refs/heads/${BRANCH}"
 
-          TITLE="flake.lock: weekly nixpkgs bump (${{ steps.bump.outputs.old }} -> ${{ steps.bump.outputs.new }})"
-          BODY="Automated weekly bump, validated by nix flake check on the runner. Merging rolls out to every host via deploy.yml drift detection."
+          PAYLOAD="$(jq -n \
+            --arg base "main" \
+            --arg head "$BRANCH" \
+            --arg title "$TITLE" \
+            --arg body "$BODY" \
+            '{base: $base, head: $head, title: $title, body: $body}')"
+
           if curl -fsS -X POST "https://git.crussell.io/api/v1/repos/chad/cn/pulls" \
                -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
                -H "Content-Type: application/json" \
-               -d "{\"base\":\"main\",\"head\":\"${BRANCH}\",\"title\":\"${TITLE}\",\"body\":\"${BODY}\"}"; then
-            curl -fsS -H "Title: nixpkgs bump PR ready" \
-              -d "Weekly nixpkgs bump validated and PR opened (${BRANCH})." \
-              https://ntfy.internal.crussell.io/cn-ci >/dev/null || true
+               -d "$PAYLOAD"; then
+            curl -fsS -H "Title: flake bump PR ready" \
+              -d "Weekly flake bump validated and PR opened (${BRANCH}): ${BUMP_SUMMARY}" \
+              http://127.0.0.1:8090/cn-ci >/dev/null || true
           else
             echo "job-token PR creation failed (expected on this Forgejo build)"
-            curl -fsS -H "Title: nixpkgs bump branch ready" \
-              -d "Weekly bump validated and pushed as ${BRANCH} — open the PR manually (job token can't)." \
-              https://ntfy.internal.crussell.io/cn-ci >/dev/null || true
+            curl -fsS -H "Title: flake bump branch ready" \
+              -d "Weekly flake bump validated and pushed as ${BRANCH} (${BUMP_SUMMARY}) — open the PR manually (job token can't)." \
+              http://127.0.0.1:8090/cn-ci >/dev/null || true
           fi
+
+      - name: Notify failure (ntfy cn-ci)
+        if: failure()
+        run: |
+          curl -s -H "Title: update-flake FAILED" -H "Priority: urgent" -H "Tags: warning" \
+            -d "Weekly flake update job failed — logs: https://git.crussell.io/chad/cn/actions" \
+            http://127.0.0.1:8090/cn-ci >/dev/null || true

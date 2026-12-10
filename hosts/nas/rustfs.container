@@ -5,10 +5,7 @@
 # operational weight): central logging is that trigger. First consumer:
 # OpenObserve on bees (bucket `openobserve`, parquet only).
 #
-# Image: pinned to the SAME digest as the proven qrcode-dev sidecar
-# (RustFS 1.0.0, amd64). PLAN.md's `rustfs/rustfs:1.0.1` tag does not
-# exist on Docker Hub (verified via registry API 2026-09-25); 1.0.0 is
-# the newest stable.
+# Image: pinned by digest (RustFS 1.0.7, linux/amd64 manifest, fetched 2026-12-10).
 #
 # Data: SINGLE path /data = /pool/rustfs (btrfs RAID1 underneath is the
 # redundancy). The original plan was a multi-directory EC pool, but rustfs
@@ -24,7 +21,7 @@ After=network-online.target
 Wants=network-online.target
 
 [Container]
-Image=docker.io/rustfs/rustfs@sha256:ba0a1b53e36f321c0d46f3867104abef169f7bc59c467c664ddac87e7ddc9a8b
+Image=docker.io/rustfs/rustfs@sha256:d56a18b722567850f35bb11f9767d145809e5a98548d4fd3b20fd77318db8774
 ContainerName=rustfs
 Environment=RUSTFS_ADDRESS=:9000
 Environment=RUSTFS_REGION=us-east-1

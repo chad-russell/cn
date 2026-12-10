@@ -12,7 +12,7 @@ StartLimitIntervalSec=60
 OnFailure=ntfy-failure@kaneo.service
 
 [Container]
-Image=ghcr.io/usekaneo/kaneo:2.49.0
+Image=ghcr.io/usekaneo/kaneo:2.52.0
 # Deliberately NOT AutoUpdate=registry — version-pinned; upgrades are
 # manual (bump tag + deploy, see docs/kaneo/README.md § Upgrades).
 ContainerName=kaneo

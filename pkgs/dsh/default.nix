@@ -18,30 +18,24 @@ buildNpmPackage rec {
   pname = "dsh";
   # npm scope dir must match: @deepseek-ai/dsh
   packageName = "@deepseek-ai/dsh";
-  version = "0.2.2-rc.1";
+  version = "0.2.2-rc.5";
 
   src = fetchurl {
     url = "https://registry.npmjs.org/${packageName}/-/dsh-${version}.tgz";
-    hash = "sha256-rSGWiu0DN6MmuFNQeiOzDqy77E1nqwfztv3mm3WxnNY=";
+    hash = "sha256-Z9paPEWPRs0njg7satDjpE6Z/RMIfG8RobNiJokApSw=";
   };
 
   # Generated via npm install --package-lock-only (see header comment).
   # The npm tarball ships no lockfile; inject ours in postPatch.
-  # 0.1.5 declared devDependencies on unpublished experimental packages
-  # (e.g. @deepseek-ai/dsh-experimental-code-runtime-python -> 404); the
-  # prebuilt dist needs only the production tree, so strip devDeps at
-  # build time and ship a prod-only lockfile (0.2.0-rc.2's tarball ships
-  # no devDependencies at all, so the strip is now a harmless no-op;
-  # lockfile regenerated 2026-10-01 and 2026-11-05 (0.2.2-rc.1) the same way).
+  # 0.1.5 (and again 0.2.2-rc.5) declares devDependencies that the
+  # prebuilt dist does not need at runtime; strip devDeps at build time
+  # and ship a prod-only lockfile (regenerated 2026-10-01, 2026-11-05,
+  # and 2026-12-10 for 0.2.2-rc.5 over a dev-stripped package.json).
   postPatch = ''
     cp ${./package-lock.json} package-lock.json
-    # 0.1.5 declares devDependencies on unpublished experimental packages
-    # (e.g. @deepseek-ai/dsh-experimental-code-runtime-python -> registry
-    # 404). The prebuilt dist needs only the production tree, so we ship
-    # a prod-only lockfile (generated 2026-09-11 via `npm install
-    # --package-lock-only` over a dev-stripped package.json) and strip
-    # devDependencies here. sed/awk only — this postPatch also runs in
-    # the npm-deps fetcher derivation, which has no node/python on PATH.
+    # Strip devDependencies so npm-deps matches our prod-only lockfile.
+    # sed/awk only — this postPatch also runs in the npm-deps fetcher
+    # derivation, which has no node/python on PATH.
     sed '/^  "devDependencies": {/,/^  }/d' package.json | awk '
       prev ~ /,$/ && $0 ~ /^}/ { sub(/,$/, "", prev) }
       { if (prev != "") print prev; prev = $0 }
@@ -49,7 +43,7 @@ buildNpmPackage rec {
     mv package.json.stripped package.json
   '';
 
-  npmDepsHash = "sha256-6k/AFdBGDInFNX30yaBgZ9Pe8ezA/tsnFb1SnCfS3sw=";
+  npmDepsHash = "sha256-sQMP/u7VGSoMtxAcpTBagT7Dtww26THpsoZNUgEYyzY=";
 
   # Prebuilt distribution — no compile step, no scripts to run.
   npmInstallFlags = [ "--ignore-scripts" ];
