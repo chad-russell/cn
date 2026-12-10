@@ -1,14 +1,20 @@
 # Rehearsal for the think switch — `nix run .#think-rehearsal`.
 #
-# Installs the think system onto a disk image that mirrors the ThinkPad's
-# partition layout and UUIDs, through the same ../install.sh the laptop
-# gets, then boots the result under OVMF and checks it.
+# Mirrors the switch step for step. A stand-in for the running Bluefin
+# (./bluefin-standin.nix) is given a disk image with the ThinkPad's
+# partition layout and UUIDs, with the NixOS store staged on it as a
+# cache. It runs the bundle's kexec-boot (../kexec-bundle.nix) and lands
+# in the switch installer (../kexec.nix), which installs the think system
+# from that cache through the same ../install.sh and verifies it. The
+# runner (./runner.nix) then boots the result under OVMF and checks it.
 #
-# What it proves: the install script, the disk layout, systemd-boot
-# landing on an ESP that already holds Fedora's loader, carried-over
-# state, agenix at first boot, GDM coming up.
+# What it proves: the kexec hand-over, the install script, the disk
+# layout, an offline install from the staged store, systemd-boot landing
+# on an ESP that already holds Fedora's loader, carried-over state
+# (crussell's password included), agenix at first boot, GDM coming up.
 # What it cannot: anything about the real hardware (kernel, Wi-Fi
-# firmware, GPU, audio). That stays first-boot-on-the-laptop territory.
+# firmware, GPU, audio) or the laptop's own firmware. That stays
+# first-boot-on-the-laptop territory.
 { lib, pkgs, nixpkgs, self }:
 
 let
@@ -33,7 +39,20 @@ let
       age -r "$(cat ${keyPair}/identity.pub)" -o $out plain
     '';
 
-  rehearsal = { inherit identity secret; };
+  # crussell's password on the stand-in Bluefin, as Bluefin keeps it: a
+  # hash, in Fedora's scheme (yescrypt). The installer has to carry the
+  # hash over untouched; the booted system is then asked if it still works.
+  passwordHashFile = pkgs.runCommand "think-rehearsal-password-hash" {
+    nativeBuildInputs = [ pkgs.mkpasswd ];
+  } ''
+    echo rehearsal | mkpasswd -m yescrypt -s > $out
+  '';
+
+  rehearsal = {
+    inherit identity secret passwordHashFile;
+    install = "${../install.sh}";
+    verifyTarget = "${./verify-target.sh}";
+  };
 
   # The system that gets installed: the real config plus ./system.nix.
   installed = (self.nixosConfigurations.think.extendModules {
@@ -56,36 +75,43 @@ let
     touch $out
   '';
 
-  installer = nixpkgs.lib.nixosSystem {
+  # The stand-in for the running Bluefin.
+  standin = nixpkgs.lib.nixosSystem {
     inherit system;
-    specialArgs = { inherit installed rehearsal lint; };
+    specialArgs = { inherit rehearsal; };
     modules = [
       "${nixpkgs}/nixos/modules/virtualisation/qemu-vm.nix"
-      # nixos-install and friends
-      "${nixpkgs}/nixos/modules/installer/tools/tools.nix"
-      ./installer.nix
+      ./bluefin-standin.nix
     ];
   };
+  vm = standin.config.system.build.vm;
 
-  vm = installer.config.system.build.vm;
+  # The bundle the laptop gets, built for the rehearsal: it installs the
+  # rehearsal's system, with the rehearsal's checks as its verification.
+  kexecBundle = import ../kexec-bundle.nix { inherit lib pkgs nixpkgs; } {
+    thinkSystem = installed;
+    inherit (rehearsal) verifyTarget;
+  };
 in {
-  inherit vm installed;
+  inherit vm installed kexecBundle;
 
-  # What `nix flake check` builds: the lint, and a forced evaluation of the
-  # VM's derivation (so the rehearsal cannot rot without CI noticing).
-  # Building the VM itself would realise the whole 11G system closure on
-  # the runner, and running it needs KVM — neither belongs in a check.
+  # What `nix flake check` builds: the lint, and a forced evaluation of
+  # the VM's and the bundle's derivations (so the rehearsal cannot rot
+  # without CI noticing). Building the VM would realise the whole 11G
+  # system closure on the runner, and running it needs KVM — neither
+  # belongs in a check.
   evalCheck = pkgs.runCommand "think-rehearsal-eval" { inherit lint; } ''
     test -n "${vm.drvPath}"
+    test -n "${kexecBundle.drvPath}"
     test -e "${lint}"
     touch $out
   '';
 
-  # Phase 2 lives in a script so it can use the same firmware and EFI
-  # variable store the installer VM wrote the boot entry into.
-  runner = pkgs.writeShellScriptBin "think-rehearsal"
+  runner = pkgs.writeShellScriptBin "think-rehearsal" (
     # The scripts above are linted at build time.
-    (''
+    ''
       # ${lint}
-    '' + import ./runner.nix { inherit lib pkgs installer vm; });
+    '' + import ./runner.nix {
+      inherit lib pkgs standin vm kexecBundle installed;
+    });
 }

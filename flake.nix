@@ -217,6 +217,23 @@
         inherit lib pkgs nixpkgs self;
       }).runner;
 
+      # ── The switch without a USB stick (hosts/think/kexec.nix) ────
+      # `think-kexec` is the installer the laptop is kexec'd into.
+      # `think-stage` puts it, and the NixOS system as a binary cache on
+      # the laptop's own disk, on the laptop. Run from bee or bees, where
+      # the store is warm:   nix run .#think-stage -- crussell@10.10.0.10
+      packages.x86_64-linux.think-kexec =
+        (import ./hosts/think/kexec-bundle.nix { inherit lib pkgs nixpkgs; }) {
+          thinkSystem =
+            self.nixosConfigurations.think.config.system.build.toplevel;
+        };
+      packages.x86_64-linux.think-stage = import ./hosts/think/stage.nix {
+        inherit lib pkgs;
+        bundle = self.packages.x86_64-linux.think-kexec;
+        thinkSystem =
+          self.nixosConfigurations.think.config.system.build.toplevel;
+      };
+
       # ── Eval gate (nix flake check) ──────────────────────────────
       # Eval the full system toplevel for each NixOS host. Catches syntax
       # errors, option typos, and type mismatches without deploying.
@@ -395,6 +412,11 @@
               cat "$target_full"
             ''
           }/bin/render-thinkpad-hosts";
+      };
+
+      apps.x86_64-linux.think-stage = {
+        type = "app";
+        program = "${self.packages.x86_64-linux.think-stage}/bin/think-stage";
       };
     };
 }
