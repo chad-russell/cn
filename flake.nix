@@ -42,6 +42,20 @@
       inputs.preview.follows = "preview";
     };
 
+    # ── forgery + quadview (PR/CI inbox & Quadlet/systemd dashboard) ─
+    # Private Forgejo repos — fetched over SSH (same key setup as preview and
+    # sagent). Only forced by bee and bees (via extraSpecialArgs), so hosts
+    # that don't import modules/forgery.nix or modules/quadview.nix never drift.
+    forgery = {
+      url = "git+ssh://git@git.crussell.io:2222/chad/forgery.git?ref=main";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
+
+    quadview = {
+      url = "git+ssh://git@git.crussell.io:2222/chad/quadview.git?ref=main";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
+
     # ── Forgejo pin (gateway) ─────────────────────────────────────
     # Like hermes-agent, deliberately does NOT follow our nixpkgs: the NixOS
     # forgejo module's default package is forgejo-lts (the 15.x line), so the
@@ -61,7 +75,7 @@
   };
 
   outputs = { self, nixpkgs, nixpkgs-unstable, disko, agenix, hermes-agent
-    , llm-agents, nixpkgs-forgejo, preview, sagent, ... }:
+    , llm-agents, nixpkgs-forgejo, preview, sagent, forgery, quadview, ... }:
     let
       lib = nixpkgs.lib;
 
@@ -139,7 +153,7 @@
       # ── NixOS Configurations ─────────────────────────────────────
       nixosConfigurations.bee = mkHost {
         hostname = "bee";
-        extraSpecialArgs = { inherit preview sagent; };
+        extraSpecialArgs = { inherit preview sagent forgery quadview; };
         extraModules = [
           hermes-agent.nixosModules.default
           # hermes-webui.nixosModules.default  # retired 2026-09-01
@@ -147,7 +161,7 @@
       };
       nixosConfigurations.bees = mkHost {
         hostname = "bees";
-        extraSpecialArgs = { inherit preview sagent; };
+        extraSpecialArgs = { inherit preview sagent forgery quadview; };
       };
       nixosConfigurations.nas = mkHost { hostname = "nas"; };
       nixosConfigurations.gateway = mkHost {

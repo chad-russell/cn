@@ -1,0 +1,19 @@
+# quadview Podman/Quadlet/systemd dashboard and HTTP/SSE API (modules/quadview.nix).
+# Both hosts run `quadview serve` as crussell's lingering systemd user unit on
+# their Nebula IP, port 7476. Live journalctl -f log streaming
+# (/api/units/{scope}/{unit}/logs/stream) rides Server-Sent Events — flush
+# immediately. No auth on purpose: LAN/Nebula only, never route publicly.
+
+@quadview-bees host quadview.internal.crussell.io quadview-bees.internal.crussell.io
+handle @quadview-bees {
+    reverse_proxy 10.10.0.6:7476 {
+        flush_interval -1
+    }
+}
+
+@quadview-bee host quadview-bee.internal.crussell.io
+handle @quadview-bee {
+    reverse_proxy 10.10.0.12:7476 {
+        flush_interval -1
+    }
+}
