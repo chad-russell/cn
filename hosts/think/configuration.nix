@@ -14,14 +14,14 @@
 #
 # OWNERSHIP BOUNDARY — one owner per thing:
 #   NixOS (this dir)  kernel, boot, firmware, networking, Nebula,
-#                     Tailscale, backup, display manager + sessions,
-#                     podman, the flatpak daemon, bubblebox's runtime deps
+#                     Tailscale, backup, display manager + GNOME,
+#                     podman, the flatpak daemon, bubblebox's runtime deps,
+#                     coding-agent CLIs + agenix secrets
 #   bubblebox         tools + devshells, dotfiles, the dconf defaults
-#   (../thinkpad/     layer, user units, the Flatpak app set
-#    bubblebox/)
-# That is why mkHost gets `serverHome = false` for this host: the
-# server-home home-manager module writes ~/.zshrc and friends, which
-# bubblebox's [[files]] already own.
+#   (./bubblebox/)    layer, user units, the Flatpak app set
+# That is why mkHost gets `serverHome = false` for this host: it omits
+# home-manager on think so bubblebox remains the sole owner of the user
+# layer (dotfiles, dconf, user units, per-user Flatpaks).
 
 { config, lib, pkgs, ... }:
 
@@ -186,11 +186,11 @@
 
   # ── Host-resident tools ──────────────────────────────────────────
   # Only what must exist before/under any bubblebox sandbox. Everything
-  # else stays a bubblebox package (../thinkpad/bubblebox/profile.toml).
+  # else stays a bubblebox package (./bubblebox/profile.toml).
   environment.systemPackages = with pkgs; [
     distrobox
     toolbox
-    # cjust (hosts/thinkpad/Justfile) — `just`+`fzf` back the task menu,
+    # cjust (hosts/think/Justfile) — `just`+`fzf` back the task menu,
     # python3 reads profile.toml (tomllib).
     just
     fzf
@@ -199,13 +199,12 @@
     vim
     # npm-managed dev CLIs (railway, agent-browser)
     nodejs_22
-    # host scripts + system units (image step 2: jq/curl/wget/rsync/bc)
+    # host scripts + system units (jq/curl/wget/rsync/bc)
     curl
     wget
     rsync
     jq
     bc
-    age
     # bubblebox runtime — README "Requirements". The engine itself stays a
     # pinned release that `cjust bubblebox-install` puts in ~/.local/bin.
     bubblewrap

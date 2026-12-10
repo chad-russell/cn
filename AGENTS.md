@@ -34,8 +34,7 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 | Adding or updating a service (NixOS module, quadlet, Caddy route) | [docs/adding-a-service.md](docs/adding-a-service.md) |
 | Creating or deleting anything under `~crussell` on bee/bees | [docs/home-directory-layout.md](docs/home-directory-layout.md) |
 | Home Assistant (HAOS) | [hosts/homeassistant/README.md](hosts/homeassistant/README.md) |
-| The `think` laptop (NixOS since 2026-12-09: applying changes, boot, disk layout, disk space, hand-placed state, reinstall notes, post-switch notes) | [hosts/think/README.md](hosts/think/README.md) |
-| The `think` user layer (bubblebox profile, `cjust`), its restic excludes, Tailscale and Wycliffe VPN notes | [hosts/thinkpad/README.md](hosts/thinkpad/README.md) |
+| The `think` laptop (NixOS OS + bubblebox/`cjust` user layer, boot, disk layout, backups, Tailscale, Wycliffe VPN, reinstall notes) | [hosts/think/README.md](hosts/think/README.md) |
 | A past project: Forgejo backup, Immich loop, Kaneo, RustFS migration | `docs/<topic>/` |
 
 ## Repository Map
@@ -48,9 +47,8 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 ├── treefmt.toml              # nixfmt-classic formatter config
 ├── hosts/                    # Per-host config; every deploy target has a README runbook
 │   ├── bee/  bees/  nas/  gateway/   # NixOS deploy targets
-│   ├── think/                        # `think` laptop (NixOS since 2026-12-09) — built by CI, applied on the laptop, not a deploy target
-│   ├── homeassistant/                # HAOS docs + helper scripts, Nebula add-on, incident post-mortems
-│   └── thinkpad/                     # `think` user layer: bubblebox/, the cjust Justfile, restic excludes
+│   ├── think/                        # `think` laptop (NixOS + bubblebox/`cjust` user layer, restic excludes, Wycliffe VPN) — built by CI, applied on the laptop
+│   └── homeassistant/                # HAOS docs + helper scripts, Nebula add-on, incident post-mortems
 ├── modules/                  # Shared NixOS modules (see modules/README.md)
 ├── lib/host-meta.nix         # Single source of truth: host → IPs + deploy metadata
 ├── nebula/                   # Overlay network: PKI, config templates, scripts, README
@@ -91,7 +89,7 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
   └─────────────────────────────────────────────────┘
 
 Also on LAN: homeassistant / HAOS at 192.168.20.51, Nebula 10.10.0.51.
-Laptop: think / NixOS 26.05 (`hosts/think/`), the only OS on it since 2026-12-10; user layer under `hosts/thinkpad/`.
+Laptop: think / NixOS 26.05 (`hosts/think/`), including its bubblebox/`cjust` user layer.
 ```
 
 Public DNS: `*.crussell.io` → `178.156.171.212` (gateway). Internal DNS: `*.internal.crussell.io` → `10.10.0.6` (bees) — internal clients reach bees directly over the overlay, bypassing the gateway.
@@ -102,7 +100,7 @@ Public DNS: `*.crussell.io` → `178.156.171.212` (gateway). Internal DNS: `*.in
 | --- | --- | --- | --- | --- | --- |
 | `bees` | `192.168.20.41` | `10.10.0.6` | NixOS 26.05 | `hosts/bees/` | Production server: Caddy (**internal `*.internal.crussell.io` only**), ntfy, datenight, linkding, papra, Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, Immich, OpenObserve (central logs), Kaneo, Chex Mix Timer. |
 | `bee` | `192.168.20.105` | `10.10.0.12` + lighthouse `10.10.0.1` | NixOS 26.05 | `hosts/bee/` | Dev server: Nebula lighthouse (local LH `10.10.0.1` + Hetzner relay), Hermes Agent gateway (retiring), dsh web UI, sweatshop + sandbox previews, hindsight, filebrowser, artifacts, comfylab, tastyquant, restic backup. |
-| `think` | varies | `10.10.0.10` | NixOS 26.05 | `hosts/think/` (user layer `hosts/thinkpad/bubblebox/`) | Laptop: GNOME, bubblebox tools + Flatpaks, native Nebula (`nebula@homelab`), restic to S3. Switched from Bluefin 2026-12-09; Bluefin removed 2026-12-10, so NixOS is the only OS. Not a deploy target — applied on the laptop with `nixos-rebuild`. |
+| `think` | varies | `10.10.0.10` | NixOS 26.05 | `hosts/think/` | Laptop: GNOME, bubblebox tools + Flatpaks, native Nebula (`nebula@homelab`), restic to S3. Not a deploy target — applied on the laptop with `nixos-rebuild`. |
 | `nas` | `192.168.20.31` | `10.10.0.3` | NixOS 26.05 | `hosts/nas/` | NFS storage: media, photos, backups. Btrfs RAID1, btrfs-maintenance. Shared RustFS S3 (`10.10.0.3:9000`, logs parquet). |
 | `homeassistant` | `192.168.20.51` | `10.10.0.51` | HAOS | `hosts/homeassistant/` (add-on + docs) | Home Assistant OS. Nebula via local add-on. |
 | `gateway` | `178.156.171.212` | `10.10.0.2` | NixOS 26.05 | `hosts/gateway/` | Hetzner Cloud VPS: **Caddy public TLS ingress** for `*.crussell.io` (HTTP-01, reverse-proxies to backends over Nebula). Nebula lighthouse/relay. Forgejo (`git.crussell.io`). |

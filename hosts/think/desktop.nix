@@ -1,24 +1,21 @@
 # ── think: display manager, sessions, portals, desktop utilities ────
 #
-# Ports the desktop half of the Bluefin image's Containerfile (step 2; the
-# file is in git history). Everything USER-side is bubblebox's: niri's config.kdl, the
-# dconf defaults layer, monitors.xml, GTK settings, autostart entries.
+# System-level desktop stack (GDM, GNOME, PipeWire, Wayland utilities,
+# fonts, Flatpak daemon). Everything USER-side is bubblebox's (./bubblebox/):
+# the dconf defaults layer, monitors.xml, GTK settings, autostart entries.
 
 { lib, pkgs, ... }:
 
 {
   # ── Sessions ─────────────────────────────────────────────────────
-  # GNOME is the only session (decided 2026-12-09): the compositor stack
-  # that was tried on Bluefin — niri + Ambxst, ShojiWM — is not ported.
-  # GDM picks the sole session by itself. GNOME's module also enables
-  # gnome-keyring and unlocks it at login, which is what opens the
-  # carried-over login keyring.
+  # GNOME is the only session. GDM picks the sole session by itself, and
+  # GNOME's module enables and unlocks gnome-keyring at login.
   services.displayManager.gdm.enable = true;
   services.desktopManager.gnome.enable = true;
 
   # ── Audio ────────────────────────────────────────────────────────
-  # GNOME defaults these on; set explicitly so the niri session keeps
-  # them if GNOME is ever dropped.
+  # GNOME defaults these on; set explicitly to keep audio/input/power
+  # wiring self-documenting.
   security.rtkit.enable = true;
   services.pipewire = {
     enable = true;

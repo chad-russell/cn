@@ -1,0 +1,294 @@
+# Declarative bubblebox profile -- self-contained (flake.nix analog).
+# Realized by `bubblebox apply` into ~/.config/bubblebox/profile.lock (the
+# pinned realization) + a content-addressed generation. See DESIGN-gc.md.
+#
+# Each entry below is a ROOT -- an entrypoint name exposed as a
+# ~/.local/bin/<name> wrapper. The entrypoint's `package` field (default =
+# the entrypoint's own name) names the underlying OCI image, so a root can
+# share another package's image (e.g. age-keygen -> age) without a duplicate
+# build. Compose deps (e.g. nvim's rg/fd) are pulled automatically via each
+# entrypoint's compose list and don't need to be listed here.
+#
+# This file is the single source of truth, applied IN PLACE:
+# ~/.config/bubblebox/profile.toml symlinks here (cjust bubblebox-apply sets
+# it up) and the engine mirrors profile.lock next to this file.
+# Forward-compatible with Phase 4 versioning ("nvim:stable"); for now each entry is a bare package name. (Top-level keys
+# must precede the [[source]]/[[cache]] table headers -- standard TOML.)
+packages = [
+  "age", "age-keygen", "aws", "bat", "dust", "eza", "fastfetch", "fd", "gh", "htop",
+  "nvim", "oh-my-posh", "pnpm", "psql", "railway", "rg", "rust-dev", "sops", "slack", "terraform",
+  "tokei", "uv", "witr", "ghostty", "wezterm", "yazi", "zoxide",
+]
+
+# -- Flatpak apps ([flatpak], bubblebox >= 0.4.0) ------------------------------
+# Declarative flatpaks in the PER-USER installation (no root/polkit; app data
+# in ~/.var/app is per-user either way, so moving from the old system
+# installation keeps logins/settings). `apply` installs missing apps, heals
+# manual uninstalls, and uninstalls only apps a previous generation declared.
+# Anything else installed is reported as "unmanaged" and left alone
+# (prune = false). Updates stay with flatpak (`flatpak update --user`).
+#
+# Adopted 2026-10-15 from think's system installation, with the 14
+# Fedora-remote GNOME apps switched to the same ids from flathub (Fedora's OCI
+# remote lives in the system installation only; they came from the
+# installer's first boot, NOT the image, so a reinstall would otherwise lose
+# them).
+[flatpak]
+remotes.flathub = "https://dl.flathub.org/repo/flathub.flatpakrepo"
+apps = [
+  # browsers + comms
+  # (com.slack.Slack is the DESKTOP app; the bubblebox `slack` package above
+  #  is the unrelated Slack developer CLI -- not a duplicate.)
+  "app.zen_browser.zen", "com.google.Chrome", "com.slack.Slack", "dev.vencord.Vesktop",
+  "us.zoom.Zoom",
+  "org.localsend.localsend_app",
+  # security / vpn
+  "com.onepassword.OnePassword", "me.proton.Pass", "com.protonvpn.www",
+  # dev + making
+  "dev.zed.Zed", "com.bambulab.BambuStudio", "com.usebottles.bottles", "org.gnome.Boxes",
+  "org.godotengine.Godot",
+  # games + image editors: Flathub apps that were only ever in the SYSTEM
+  # installation, so the 2026-10-15 migration never saw them. Declaring
+  # them moves them into the per-user installation, i.e. into $HOME --
+  # which is what carries over to NixOS (hosts/think/README.md). App data
+  # in ~/.var/app is shared by both installations.
+  "com.valvesoftware.Steam", "be.alexandervanhee.gradia", "com.jeffser.Popcorn",
+  # system tools
+  "com.github.tchx84.Flatseal", "io.github.kolunmi.Bazaar", "io.missioncenter.MissionCenter",
+  "net.nokyan.Resources", "dev.edfloreshz.CosmicTweaks", "io.github.getnf.embellish",
+  "page.tesk.Refine",
+  # media
+  "io.github.nokse22.high-tide", "org.gnome.Showtime", "studio.planetpeanut.Bobby",
+  # GNOME core apps (were Fedora-remote system flatpaks)
+  "org.gnome.Calculator", "org.gnome.Characters", "org.gnome.Extensions", "org.gnome.Logs",
+  "org.gnome.Loupe", "org.gnome.NautilusPreviewer", "org.gnome.Papers", "org.gnome.Snapshot",
+  "org.gnome.TextEditor", "org.gnome.Weather", "org.gnome.baobab", "org.gnome.clocks",
+  "org.gnome.font-viewer", "org.fedoraproject.MediaWriter",
+]
+
+# Registries: when present, apply is PROFILE-AUTHORITATIVE -- it resolves using
+# ONLY these (no separate `source add`/`cache add` step needed). Empty -> fall
+# back to sources.toml/caches.toml.
+#
+# 2026-10-06 -- flipped to the published git source to dogfood the
+# external-consumer flow: `apply` shallow-clones it under the bubblebox data
+# dir on first use (channel.toml inside registers the bees cache as a
+# substituent automatically). After new packages merge upstream, refresh with
+# `bubblebox source update personal`; cache pulls need nothing (package
+# indexes resolve from the [[cache]] below). ~/Code/bubblebox-pkgs stays as
+# the contribution checkout (PRs; CI publishes).
+[[source]]
+name = "personal"
+kind = "git"
+url = "git+https://git.crussell.io/chad/bubblebox-pkgs.git"
+
+# Binary cache: packages built + signed by bubblebox-pkgs CI (publish.yml),
+# served by caddy on bees. With this declared, `apply --refresh` resolves
+# against it AND devshell pull-on-entry can fetch off-host. Local descriptors win whenever the cache
+# is unreachable or lacks a package (mixed local+cache setups keep working).
+[[cache]]
+name = "bees"
+url = "https://bubblebox.internal.crussell.io"
+# The profile's [[cache]] overrides the source's channel.toml, so the signing
+# key must be repeated here or verification is silently off. With it, index +
+# default-entrypoint signatures are MANDATORY (CI signs at publish; the key is
+# the one in bubblebox-pkgs channel.toml / `bubblebox cache public-key`).
+public_key = "10c3f915ab56866211b0f30be0fcf724962d75dbcbe00a2f2cc4541de07112f0"
+
+# -- Host-resident files (Phase B) --------------------------------------------
+# Source files live in `files/` next to this profile.toml, mirroring $HOME.
+# `bubblebox apply` hashes each file's content into the content-addressed store
+# and symlinks $HOME/<dst> -> the store blob. Re-apply to change (declarative --
+# no live-edit). `kind = "dir"` walks the tree into per-file store symlinks;
+# user-owned files in managed dirs (e.g. opencode's auth.json) are never touched.
+#
+# Replaces the old Justfile `dotfiles` string + `cjust link`.
+[[files]]
+dst = ".zshrc"
+
+[[files]]
+dst = ".zshenv"
+
+[[files]]
+dst = ".aws/config"
+
+[[files]]
+dst = ".config/oh-my-posh.json"
+
+[[files]]
+dst = ".config/environment.d/10-bubblebox.conf"
+
+# Declared dconf defaults: a keyfile compiled into a file-db layered UNDER the
+# user-db via DCONF_PROFILE (Settings changes still win; `dconf reset` falls
+# back to the declared value). See .config/dconf/bubblebox.d/00-thinkpad.
+[[files]]
+dst = ".config/environment.d/20-dconf.conf"
+
+[[files]]
+dst = ".config/dconf/bubblebox.profile"
+
+[[files]]
+dst = ".config/dconf/bubblebox.d"
+kind = "dir"
+
+# -- more host-resident config (2026-10-15: previously hand-edited) --------
+[[files]]
+dst = ".gitconfig"
+
+[[files]]
+dst = ".config/mimeapps.list"
+
+# Portal backend selection (portals.conf(5)): pin ONLY the FileChooser
+# interface to the gnome backend for its Adwaita GTK4 dialog (the modern
+# picker); gtk stays the generic fallback for everything else. Header
+# comment in the file itself explains the full why.
+[[files]]
+dst = ".config/xdg-desktop-portal/portals.conf"
+
+# GNOME monitor layout (was hand-maintained; now declared here).
+[[files]]
+dst = ".config/monitors.xml"
+
+# GTK icon theme for GTK3/GTK4 apps (GNOME itself reads the dconf layer).
+[[files]]
+dst = ".config/gtk-3.0/settings.ini"
+
+[[files]]
+dst = ".config/gtk-4.0/settings.ini"
+
+# Login autostart. Real files, not symlinks: the old zen symlink pointed at
+# the SYSTEM flatpak export, gone since the per-user flatpak migration.
+[[files]]
+dst = ".config/autostart/app.zen_browser.zen.desktop"
+
+[[files]]
+dst = ".config/autostart/ghostty.desktop"
+
+# User-scope flatpak overrides (host/etc access for theming).
+[[files]]
+dst = ".local/share/flatpak/overrides/global"
+
+[[files]]
+dst = ".config/ghostty/config"
+
+[[files]]
+dst = ".config/wezterm/wezterm.lua"
+
+[[files]]
+dst = ".config/nvim"
+kind = "dir"
+
+# sops EDIT-MODE override: composes nvim into the sops sandbox and sets EDITOR
+# so `sops edit` / polymer's `node scripts/secrets/edit.mjs` can open the
+# decrypted file (sops execs $EDITOR inside its own sandbox; the host nvim
+# wrapper is not runnable there). See the override file for the full story.
+[[files]]
+dst = ".config/bubblebox/entrypoints/sops.toml"
+
+[[files]]
+dst = ".local/bin/zen-browser"
+
+# PhysCAD launcher / first-run installer. The AppImage itself is NOT a
+# dotfile — it lives version-named at ~/.local/opt/physcad/ and updates
+# itself (electron-updater against physcad.io/updates). This script only
+# bootstraps the download when missing and resolves the current file at
+# launch, so the menu entry never needs rewriting across self-updates.
+[[files]]
+dst = ".local/bin/physcad"
+
+[[files]]
+dst = ".local/share/applications/physcad.desktop"
+
+# PhysCAD icon, copied straight out of the AppImage's own
+# usr/share/icons/hicolor/1024x1024/apps/physcad.png — the brand mark, stable
+# across versions; re-extract only if PhysCAD ever changes it. It goes into
+# the 512x512 folder, not 1024x1024: an icon named in a .desktop file is
+# looked up by size folder, and only in folders the icon theme's index lists.
+# The stock index runs 16 to 512. In 1024x1024 it was never found, and the
+# launcher showed a generic icon. (The image keeps its 1024px; it is scaled.)
+[[files]]
+dst = ".local/share/icons/hicolor/512x512/apps/physcad.png"
+
+# PhysCAD's *.physcad MIME registration + document icon. Byte-identical to
+# what the app itself installs via its "linux integration" — which we DISABLE
+# (settings linuxIntegration.off=true) because it also plants a duplicate
+# version-pinned menu entry. Ours points at the launcher instead.
+[[files]]
+dst = ".local/share/mime/packages/physcad.xml"
+
+[[files]]
+dst = ".local/share/icons/hicolor/512x512/mimetypes/application-x-physcad.png"
+
+# T3 Code launcher / first-run installer — same model as physcad above.
+# The AppImage itself is NOT a dotfile: it lives version-free-named at
+# ~/.local/opt/t3code/T3-Code-x86_64.AppImage and updates itself
+# (electron-updater against the GitHub releases feed baked into the
+# AppImage — the same latest-linux.yml this script bootstraps from).
+# The script resolves the newest AppImage in that dir at launch (menu
+# entry and keybinds never need rewriting), exports
+# T3CODE_DESKTOP_LAUNCHER_PATH so the app's own hidden t3code:// URL
+# handler entry points at the launcher, and re-downloads (sha512-verified
+# against the feed) when the payload is missing.
+[[files]]
+dst = ".local/bin/t3code"
+
+[[files]]
+dst = ".local/share/applications/t3code.desktop"
+
+# T3 Code icon (512px hicolor), byte-identical to the official .deb's
+# usr/share/icons/hicolor/512x512/apps/t3code.png — the largest size
+# upstream ships, the brand mark, stable across versions; re-extract
+# only if T3 Code ever changes it.
+#
+# Icons here are found by name, so nothing may leave an icon-theme.cache in
+# ~/.local/share/icons/hicolor: the toolkit trusts such a cache for as long
+# as the folder's own date is not newer, and icons added beneath it since are
+# then invisible. One written there on 2026-12-08 hid this icon until it was
+# deleted. If you run gtk-update-icon-cache on that folder, run it again
+# after changing anything in it.
+[[files]]
+dst = ".local/share/icons/hicolor/512x512/apps/t3code.png"
+
+# bubblebox drift + update check (read-only `plan --json`; ntfy on drift or
+# new CI builds; never applies). Full story in the script header.
+[[files]]
+dst = ".local/bin/thinkpad-bubblebox-check"
+# dconf declared-layer inspector: status (shadowed/overridden keys), adopt
+# (reset shadow copies so declared defaults show through), accept <key>.
+[[files]]
+dst = ".local/bin/dconf-bubblebox"
+
+# Application menu entries
+[[files]]
+dst = ".local/share/applications/wezterm.desktop"
+
+[[files]]
+dst = ".local/share/applications/ghostty.desktop"
+
+# -- Systemd user units (Phase C) ---------------------------------------------
+# Source files live in `units/` next to this profile.toml. Replaces the old
+# Justfile `user_units` string + `cjust units`. A declared name carrying its
+# own suffix (e.g. "nightly.timer") is used verbatim; bare names get the
+# implicit ".service".
+# (The bubblebox-pkgs nightly CI moved to bee -- NixOS, always-on; see
+# hosts/bee. Don't run CI on the laptop.)
+
+# Daily bubblebox drift + update check (see .local/bin/thinkpad-bubblebox-check).
+# Reports only.
+[[units]]
+name = "thinkpad-bubblebox-check.service"
+
+[[units]]
+name = "thinkpad-bubblebox-check.timer"
+enable = true
+
+# Compiles .config/dconf/bubblebox.d -> ~/.local/state/dconf/bubblebox (the
+# file-db in bubblebox.profile): at login, and on keyfile change via the path
+# unit. `cjust bubblebox-apply` also triggers it directly.
+[[units]]
+name = "dconf-bubblebox-compile.service"
+enable = true
+
+[[units]]
+name = "dconf-bubblebox-compile.path"
+enable = true
