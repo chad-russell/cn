@@ -39,6 +39,7 @@
       gawk
       gitMinimal
       gnused
+      jq # update-flake.yml flake.lock revision lookup
       nodejs
       wget
       nix
