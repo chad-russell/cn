@@ -1,18 +1,12 @@
 # ── think: restic offsite backup (S3) ───────────────────────────────
 #
-# Native port of the rootful-quadlet flow think used on Bluefin
-# (../thinkpad/backup/ + its restic-* quadlets): same repo, same
-# retention, same schedule, same excludes file, same ntfy topic. Only
-# the runtime changes — a systemd service instead of a podman container,
-# so it no longer depends on a locally built image and a seeded
-# /etc/restic-backup.
-#
-# S3-only by design: the laptop roams, NFS-to-NAS is fragile off the
-# home network (../thinkpad/backup/README.md).
+# Native systemd restic backup to S3 (excludes + manual ops notes in
+# ./backup/). S3-only by design: the laptop roams, NFS-to-NAS is fragile
+# off the home network (./backup/README.md).
 { config, lib, pkgs, ... }:
 
 let
-  # Change together with ../thinkpad/backup/README.md.
+  # Change together with ./backup/README.md.
   repo = "s3:https://s3.us-east-2.amazonaws.com/crussell-restic-backups/think";
   ntfyUrl = "https://ntfy.internal.crussell.io/homelab-backups";
   home = config.users.users.crussell.home;
@@ -26,9 +20,7 @@ let
   # /data/<x> excludes under a /data target, and silently matches
   # nothing under any other target.)
   excludes = pkgs.runCommand "restic-excludes-think" { } ''
-    ${lib.getExe pkgs.gnused} 's|^/data/|${home}/|' ${
-      ../thinkpad/backup/excludes
-    } > $out
+    ${lib.getExe pkgs.gnused} 's|^/data/|${home}/|' ${./backup/excludes} > $out
   '';
 in {
   # The fleet age identity, in ~/.config/age/key.txt (in `home`). Every
