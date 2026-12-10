@@ -13,7 +13,7 @@ This file is the hub: the rules, the machine registry, the repo map, the change 
 1. **Source of truth:** `flake.nix`, `hosts/*/*.nix`, `modules/*.nix`, and live host state are authoritative.
 2. **Use Nix for host config changes** whenever possible. Deploy with `nix run .#deploy -- <host>` run **from `bees`** (the deploy origin — see [Making Changes](#making-changes)).
 3. **Git origin is Forgejo:** `ssh://git@git.crussell.io:2222/chad/cn.git` (bee + bees checkouts). GitHub `chad-russell/cn` is an automatic **push mirror** — every push to Forgejo syncs out; never push to GitHub directly.
-4. **Caddy route source lives in `hosts/bees/caddy/`** and is installed to `/etc/caddy` by the `hosts/bees/caddy.nix` module; deploy `bees`, then **restart** the Caddy container — a reload is not enough (see [Known Traps](#known-traps)).
+4. **Caddy route source lives in `hosts/bees/caddy/`** and is installed to `/etc/caddy` by `hosts/bees/caddy.nix`; deploying `bees` automatically runs `caddy-restart-on-config-change` (which rebuilds the image if the Dockerfile changed, runs `daemon-reload`, and restarts `caddy.service`) — a `caddy reload` inside the container is not enough (see [Known Traps](#known-traps)).
 5. **Never commit plaintext secrets.** Existing plaintext secret-like files should be treated carefully; do not print or copy their contents into docs, logs, or chat unless explicitly necessary.
 6. **When unsure, verify live state over SSH** using the [SSH Access](#ssh-access) notes.
 7. **Never restart lockout-sensitive units on your own initiative** — nebula, sshd, networking, gateway caddy. They need the user's explicit confirmation in the same request: the requester is often on a phone whose path runs through exactly that infrastructure.
@@ -24,6 +24,7 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 
 | When your task is… | Read |
 | --- | --- |
+| Looking up any public/internal route, host, port, unit, or non-HTTP overlay service | [docs/service-map.md](docs/service-map.md) |
 | Anything under `hosts/bees/`: a bees service, internal Caddy routes, Beszel | [hosts/bees/README.md](hosts/bees/README.md) |
 | Anything under `hosts/bee/`: bee's quadlets and user units | [hosts/bee/README.md](hosts/bee/README.md) |
 | Storage, or public ingress and `*.crussell.io` routes | [hosts/nas/README.md](hosts/nas/README.md), [hosts/gateway/README.md](hosts/gateway/README.md) |
@@ -99,7 +100,7 @@ Public DNS: `*.crussell.io` → `178.156.171.212` (gateway). Internal DNS: `*.in
 | Host | LAN IP | Nebula IP | OS | Config | Purpose / services |
 | --- | --- | --- | --- | --- | --- |
 | `bees` | `192.168.20.41` | `10.10.0.6` | NixOS 26.05 | `hosts/bees/` | Production server: Caddy (**internal `*.internal.crussell.io` only**), ntfy, datenight, linkding, papra, Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, Immich, OpenObserve (central logs), Kaneo, Chex Mix Timer. |
-| `bee` | `192.168.20.105` | `10.10.0.12` + lighthouse `10.10.0.1` | NixOS 26.05 | `hosts/bee/` | Dev server: Nebula lighthouse (local LH `10.10.0.1` + Hetzner relay), Hermes Agent gateway (retiring), dsh web UI, sweatshop + sandbox previews, hindsight, filebrowser, artifacts, comfylab, tastyquant, restic backup. |
+| `bee` | `192.168.20.105` | `10.10.0.12` + lighthouse `10.10.0.1` | NixOS 26.05 | `hosts/bee/` | Dev server: Nebula lighthouse (local LH `10.10.0.1` + Hetzner relay), Hermes Agent gateway, dsh web UI, sweatshop + sandbox previews, hindsight, filebrowser, artifacts, comfylab, tastyquant, restic backup. |
 | `think` | varies | `10.10.0.10` | NixOS 26.05 | `hosts/think/` | Laptop: GNOME, bubblebox tools + Flatpaks, native Nebula (`nebula@homelab`), restic to S3. Not a deploy target — applied on the laptop with `nixos-rebuild`. |
 | `nas` | `192.168.20.31` | `10.10.0.3` | NixOS 26.05 | `hosts/nas/` | NFS storage: media, photos, backups. Btrfs RAID1, btrfs-maintenance. Shared RustFS S3 (`10.10.0.3:9000`, logs parquet). |
 | `homeassistant` | `192.168.20.51` | `10.10.0.51` | HAOS | `hosts/homeassistant/` (add-on + docs) | Home Assistant OS. Nebula via local add-on. |
@@ -188,7 +189,7 @@ Inventory, key placement, and rotation: [secrets/README.md](secrets/README.md).
 
 ## Known Traps
 
-- **A Caddy route change needs a container restart.** A deploy repoints the `/etc/caddy` symlinks on the host, but the running `systemd-caddy` container keeps the old store path. `caddy reload` inside it is not enough — deploy `bees`, then `sudo systemctl restart caddy.service` ([procedure](hosts/bees/README.md#updating-caddy-routes)).
+- **A Caddy route change needs a container restart (not `caddy reload`).** A deploy repoints the `/etc/caddy` symlinks on the host, while the running `systemd-caddy` container keeps the old store path if only reloaded. `hosts/bees/caddy.nix` handles this automatically via `system.activationScripts.caddy-restart-on-config-change` whenever routes, `Caddyfile`, `Dockerfile`, or `caddy.container` change; if you ever need to force it manually on `bees`, run `sudo systemctl restart caddy.service` ([procedure](hosts/bees/README.md#updating-caddy-routes)).
 - **Deploying bee can kill the session doing the deploy.** `scripts/deploy.sh` schedules bee's activation through `systemd-run` from root SSH so the switch survives; expect the bounce with raw commands.
 - **Bare `sudo` fails in local agent shells on bee.** `PATH` lacks `/run/wrappers/bin`, so `sudo` resolves to the unwrapped store binary and dies with a misleading setuid error. Use `/run/wrappers/bin/sudo`. polkit also refuses crussell's bare `systemctl restart` of system units — that "Access denied" is expected, not a fault.
 - **Nothing ad-hoc under `~crussell` on bee/bees.** Every path must be a deployment checkout, declared data, a rebuildable cache, or trash ([docs/home-directory-layout.md](docs/home-directory-layout.md)).
