@@ -17,6 +17,7 @@ Every file is encrypted to the single age key below. "Consumed by" is where the 
 | `beszel-agent-env.age` | `KEY` + `TOKEN` shared by every beszel-agent | `modules/beszel-agent.nix` (bees, bee, nas, gateway) |
 | `chex-mix-timer-env.age` | Web Push VAPID key pair | `hosts/bees/chex-mix-timer.nix` |
 | `discord-infra-webhook.age` | Discord webhook for the bees liveness watch | `hosts/gateway/bees-watch.nix` |
+| `forgejo-cli-keys.age` | Forgejo CLI (`fj`) `keys.json` (`glen` Application token for `git.crussell.io` + `:2222` SSH alias, materialized to `~/.local/share/forgejo-cli/keys.json` for T3 Code PR browsing) | `modules/agent-secrets.nix` (`bee`, `bees`, `think`) |
 | `forgejo-runner-auth-bee.age` | Runner auth token for `bee` (`services.forgejo-runner`, raw token for UUID `f1515d10-...`) | `hosts/bee/forgejo-runner.nix` |
 | `forgejo-runner-auth-bees.age` | Runner auth token for `bees` (`services.forgejo-runner`, raw token for UUID `b683cec3-...`) | `hosts/bees/forgejo-runner.nix` |
 | `forgejo-token.age` | `FORGEJO_TOKEN` — the agent's API token | login shells (`modules/server-shell.nix`), `modules/agent-secrets.nix` (`bee`, `bees`, `think`), dsh-web (`modules/dsh.nix`) |

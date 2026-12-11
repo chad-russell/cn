@@ -37,7 +37,8 @@
   services.homelab-bubblebox.enable = true;
 
   # Shared agent CLIs (codex, claude-code, opencode 2.x, antigravity-cli,
-  # cursor-cli, cloudflared) + agent-secrets (/run/agenix/* + /etc/zshenv)
+  # cursor-cli, cloudflared, forgejo-cli) + agent-secrets (/run/agenix/*,
+  # /etc/zshenv, and ~/.local/share/forgejo-cli/keys.json)
   # come from modules/ai-harnesses.nix; T3 Code itself stays the self-updating
   # desktop AppImage managed by bubblebox (~/.local/bin/t3code). Hermes
   # Desktop is the other agent UI here — a Nix package (./hermes-desktop.nix)

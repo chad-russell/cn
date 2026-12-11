@@ -33,7 +33,9 @@ in
 
   config = {
     # Shared coding-agent CLIs across bee, bees, and think so every NixOS host
-    # tracks the same pinned harness versions.
+    # tracks the same pinned harness versions. `forgejo-cli` (`fj`) is needed
+    # alongside ~/.local/share/forgejo-cli/keys.json (modules/agent-secrets.nix)
+    # so T3 Code recognizes git.crussell.io as Forgejo and can browse/sync PRs.
     environment.systemPackages = [
       agents.codex
       agents.claude-code
@@ -41,6 +43,7 @@ in
       agents.antigravity-cli
       unstable.cursor-cli
       pkgs.cloudflared
+      pkgs.forgejo-cli
     ]
     ++ lib.optional cfg.enable t3code;
 
@@ -53,6 +56,8 @@ in
       # User-manager ntfy-failure@ template from modules/freshness-checks.nix.
       onFailure = [ "ntfy-failure@t3code-nix.service" ];
       unitConfig.ConditionUser = "crussell";
+      # Clear T3 Code's 1h negative unknown-remote cache when forgejo-cli changes.
+      restartTriggers = [ pkgs.forgejo-cli ];
       environment.PATH = lib.mkForce "/run/wrappers/bin:/run/current-system/sw/bin";
       serviceConfig = {
         WorkingDirectory = "%h";
