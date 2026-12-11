@@ -16,6 +16,7 @@
 include = ["../bubblebox-shared/profile.toml"]
 
 packages = [
+  "agent-browser",
   "btop",
   "delta",
   "just",

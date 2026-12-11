@@ -1,5 +1,5 @@
-id = "cafe75bd4db6118ddfb0caab3b212b10d89e94a1785e91e320de4f9d30bdf868"
-created_at = 1797002279
+id = "4abca202096e9f1d1071ed4aa7029783373d9cb73e907a02d92012adc3f147e2"
+created_at = 1797029627
 roots = [
     "age",
     "age-keygen",
@@ -17,6 +17,7 @@ roots = [
     "sops",
     "tokei",
     "yazi",
+    "agent-browser",
     "btop",
     "delta",
     "just",
@@ -52,7 +53,7 @@ url = "https://bubblebox.internal.crussell.io"
 
 [[package]]
 name = "cloudflared"
-digest = "a965a0cc82a1484a90c8fb9a0e9f8b698829d528544bc1ac108b7515dfc28304"
+digest = "4cd07fa83a2d616eae98f26114b8e1026000a7ead8292281578dde30c8794205"
 
 [package.origin]
 kind = "import"
@@ -157,6 +158,14 @@ url = "https://bubblebox.internal.crussell.io"
 [[package]]
 name = "yazi"
 digest = "0cac221d19a249a43a47f1773ade947cc5220a015b7edbcbe448bef7de98abbe"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "agent-browser"
+digest = "d6373968b21c0fe565e5be64240b34095942ffe55768700f76dbdaa59d8f3058"
 
 [package.origin]
 kind = "cache"
