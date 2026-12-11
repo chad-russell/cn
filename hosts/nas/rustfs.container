@@ -26,7 +26,7 @@ Environment=RUSTFS_REGION=us-east-1
 Environment=RUSTFS_CONSOLE_ENABLE=false
 Environment=RUSTFS_HEALTH_ENDPOINT_ENABLE=true
 EnvironmentFile=/run/agenix/rustfs-env
-PublishPort=10.10.0.3:9000:9000
+PublishPort=@nas.nebula@:9000:9000
 Volume=/pool/rustfs:/data
 Exec=/data
 HealthCmd=curl --fail --silent http://127.0.0.1:9000/health/ready

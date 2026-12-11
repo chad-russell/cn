@@ -64,6 +64,7 @@
 }:
 
 let
+  fleet = import ../lib/fleet.nix;
   cfg = config.services.dsh;
 
   # dsh's loopback-only webserver; bridged to Nebula by socket-proxyd.
@@ -76,7 +77,7 @@ let
   hostname = "dsh.internal.crussell.io";
 
   # bees llama.cpp endpoint over Nebula (llama-server@Qwen3.8 systemd unit).
-  llamaBaseUrl = "http://10.10.0.6:8888/v1";
+  llamaBaseUrl = "http://${fleet.hosts.bees.nebula}:8888/v1";
   llamaModel = "Qwen3.8-27B-UD-Q6_K_XL";
 
   # Gloo platform (employer-paid, WORK ONLY — never for personal tasks).

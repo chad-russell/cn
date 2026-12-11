@@ -43,6 +43,7 @@
 }:
 
 let
+  fleet = import ../lib/fleet.nix;
   cfg = config.services.homelab-log-shipper;
 
   remap = ''
@@ -99,7 +100,7 @@ in
 
     endpoint = lib.mkOption {
       type = lib.types.str;
-      default = "http://10.10.0.6:5080";
+      default = "http://${fleet.hosts.bees.nebula}:5080";
       description = ''
         OpenObserve base URL. The sink posts JSON events to
         <endpoint>/api/default/default/_json — OpenObserve's documented

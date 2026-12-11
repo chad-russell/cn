@@ -54,6 +54,7 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 │   └── homeassistant/                # HAOS docs + helper scripts, Nebula add-on, incident post-mortems
 ├── modules/                  # Shared NixOS modules (see modules/README.md)
 ├── lib/host-meta.nix         # Single source of truth: host → IPs + deploy metadata
+├── lib/fleet.nix             # Addresses for Nix code + `@bees.nebula@`/`@registry@` placeholders in quadlets and Caddy routes
 ├── nebula/                   # Overlay network: PKI, config templates, scripts, README
 ├── pkgs/                     # In-repo packages (dsh, bubblebox)
 ├── scripts/                  # deploy.sh, ci-log.sh, check-repo.sh, check-updates.sh, verify-immich.sh

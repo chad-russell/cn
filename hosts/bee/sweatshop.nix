@@ -32,12 +32,13 @@
 }:
 
 let
-  image = "10.10.0.6:5000/sweatshop/app:main";
+  fleet = import ../../lib/fleet.nix;
+  image = "${fleet.registry}/sweatshop/app:main";
   dataDir = "/home/crussell/sweatshop-data";
 in
 {
   environment.etc."sweatshop/sweatshop.container" = {
-    source = ./sweatshop/sweatshop.container;
+    text = fleet.render ./sweatshop/sweatshop.container;
     mode = "0444";
   };
 

@@ -6,14 +6,14 @@
 
 @sagent-bees host sagent.internal.crussell.io sagent-bees.internal.crussell.io
 handle @sagent-bees {
-    reverse_proxy 10.10.0.6:7474 {
+    reverse_proxy @bees.nebula@:7474 {
         flush_interval -1
     }
 }
 
 @sagent-bee host sagent-bee.internal.crussell.io
 handle @sagent-bee {
-    reverse_proxy 10.10.0.12:7474 {
+    reverse_proxy @bee.nebula@:7474 {
         flush_interval -1
     }
 }

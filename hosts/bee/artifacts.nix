@@ -15,6 +15,7 @@
 # `artifacts` documents the publishing workflow.
 { config, pkgs, ... }:
 let
+  fleet = import ../../lib/fleet.nix;
   # Copy into the store AND gate on byte-compilation — a SyntaxError in the
   # python must fail the *build*, not the running unit (that bit us once:
   # 2026-09-14, `global` after use shipped through a clean nix eval).
@@ -37,7 +38,7 @@ in
     serviceConfig = {
       User = "crussell";
       Group = "users";
-      ExecStart = "${pkgs.python3}/bin/python3 ${serverPy} --bind 10.10.0.12 --port 8910 --root /home/crussell/artifacts";
+      ExecStart = "${pkgs.python3}/bin/python3 ${serverPy} --bind ${fleet.hosts.bee.nebula} --port 8910 --root /home/crussell/artifacts";
       Restart = "on-failure";
       RestartSec = 3;
     };

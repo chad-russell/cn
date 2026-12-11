@@ -36,6 +36,7 @@
 }:
 
 let
+  fleet = import ../../lib/fleet.nix;
   repo = "/home/crussell/tastyquant";
   # Image-run oneshot: dist is baked into the zot image — no checkout,
   # no pnpm build. Data + read-only .env bind exactly as tools/tq did.
@@ -44,7 +45,7 @@ let
       -v /home/crussell/tastyquant-data:/work/data \
       -v /home/crussell/tastyquant-data/env/.env:/work/.env:ro \
       -e TQ_ENV_FILE=/work/.env -e TZ=UTC -w /work \
-      10.10.0.6:5000/tastyquant/app:main \
+      ${fleet.registry}/tastyquant/app:main \
       node apps/fetcher/dist/${cli}'';
   oneshot = cli: desc: {
     description = desc;
@@ -118,19 +119,19 @@ in
   # symlink into crussell's user quadlet search path, reload the user
   # manager (mechanics as sweatshop.nix).
   environment.etc."tastyquant-quadlets/tastyquant-desk.container" = {
-    source = ./tastyquant-quadlets/tastyquant-desk.container;
+    text = fleet.render ./tastyquant-quadlets/tastyquant-desk.container;
     mode = "0644";
   };
   environment.etc."tastyquant-quadlets/tastyquant-market.container" = {
-    source = ./tastyquant-quadlets/tastyquant-market.container;
+    text = fleet.render ./tastyquant-quadlets/tastyquant-market.container;
     mode = "0644";
   };
   environment.etc."tastyquant-quadlets/tastyquant-gateway.container" = {
-    source = ./tastyquant-quadlets/tastyquant-gateway.container;
+    text = fleet.render ./tastyquant-quadlets/tastyquant-gateway.container;
     mode = "0644";
   };
   environment.etc."tastyquant-quadlets/tastyquant-site.container" = {
-    source = ./tastyquant-quadlets/tastyquant-site.container;
+    text = fleet.render ./tastyquant-quadlets/tastyquant-site.container;
     mode = "0644";
   };
   system.activationScripts.tastyquant-quadlets = lib.stringAfter [ "users" ] ''

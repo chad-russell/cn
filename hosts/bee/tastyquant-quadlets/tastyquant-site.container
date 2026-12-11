@@ -1,12 +1,12 @@
-# tastyquant analytics site (apps/site, 10.10.0.12:8808) — the desk's
+# tastyquant analytics site (apps/site, @bee.nebula@:8808) — the desk's
 # backend. Also the SPAWNER host: on Approve it launches one-off placement
 # containers through the podman socket (read-plane .env for reprice runs;
 # .env.production never mounts here — only the spawned executor sees it).
 [Unit]
-Description=tastyquant analytics site (apps/site, 10.10.0.12:8808 — desk backend)
+Description=tastyquant analytics site (apps/site, @bee.nebula@:8808 — desk backend)
 
 [Container]
-Image=10.10.0.6:5000/tastyquant/app:main
+Image=@registry@/tastyquant/app:main
 ContainerName=tq-site
 AutoUpdate=registry
 Network=host
@@ -20,7 +20,7 @@ Environment=TQ_REPRICE_CACHE_VOLUME=tq-build-cache
 # Spawn image mode (2026-10-29): placement/reprice containers run the
 # SAME baked code as this stack — no repo bind, data + trade env bind
 # from their declared dirs (tastyquant #12's MOUNT_REPO=0 path).
-Environment=TQ_REPRICE_IMAGE=10.10.0.6:5000/tastyquant/app:main
+Environment=TQ_REPRICE_IMAGE=@registry@/tastyquant/app:main
 Environment=TQ_REPRICE_MOUNT_REPO=0
 Environment=TQ_REPRICE_ENV_HOST=%h/tastyquant-data/env
 Environment=TQ_REPRICE_DATA_HOST=%h/tastyquant-data
@@ -29,7 +29,7 @@ Environment=TQ_EXECUTOR_AUDIT_DB=/work/data/executor/executor.db
 Volume=%h/tastyquant-data:/work/data
 Volume=%h/tastyquant-data/env/.env:/work/.env:ro
 Volume=/run/user/1000/podman/podman.sock:/run/user/1000/podman/podman.sock
-Exec=node apps/site/dist/server.js --db data/v2/portfolio.db --port 8808 --host 10.10.0.12
+Exec=node apps/site/dist/server.js --db data/v2/portfolio.db --port 8808 --host @bee.nebula@
 
 [Service]
 Restart=always

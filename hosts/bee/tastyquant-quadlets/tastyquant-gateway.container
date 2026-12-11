@@ -5,7 +5,7 @@
 Description=tastyquant order gateway (apps/executor, 127.0.0.1:8810)
 
 [Container]
-Image=10.10.0.6:5000/tastyquant/app:main
+Image=@registry@/tastyquant/app:main
 ContainerName=tq-gateway
 AutoUpdate=registry
 Network=host

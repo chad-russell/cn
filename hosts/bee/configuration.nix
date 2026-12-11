@@ -10,6 +10,9 @@
   ...
 }:
 
+let
+  fleet = import ../../lib/fleet.nix;
+in
 {
   imports = [
     ../../modules/base-server.nix
@@ -195,7 +198,7 @@
   # podman auto-update (replaces deprecated registries.insecure).
   virtualisation.containers.registries.settings.registry = [
     {
-      location = "10.10.0.6:5000";
+      location = fleet.registry;
       insecure = true;
     }
   ];

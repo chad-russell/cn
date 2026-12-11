@@ -3,6 +3,8 @@
 # Addressing + deploy info for every host. Consumed by:
 #   - flake.nix               deploy/install scripts (the deployable hosts)
 #   - modules/nebula-hosts.nix   /etc/hosts overlay entries (all hosts)
+#   - lib/fleet.nix              every other address in Nix code, quadlets,
+#                                and Caddy routes (`@<host>.nebula@`)
 #
 # Adding a host: add one entry here. If it's a NixOS deploy target, also give
 # it `lan`, `deployUser`, `installUser` and a `nixosConfigurations.<name>`

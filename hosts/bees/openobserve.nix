@@ -11,9 +11,12 @@
   ...
 }:
 
+let
+  fleet = import ../../lib/fleet.nix;
+in
 {
   environment.etc."containers/systemd/openobserve.container" = {
-    source = ./openobserve/openobserve.container;
+    text = fleet.render ./openobserve/openobserve.container;
     mode = "0644";
   };
 
@@ -38,7 +41,7 @@
       creds=$(grep -E '^ZO_ROOT_USER_(EMAIL|PASSWORD)=' "$CREDENTIALS_DIRECTORY/openobserve-env" 2>/dev/null || grep -E '^ZO_ROOT_USER_(EMAIL|PASSWORD)=' /run/agenix/openobserve-env)
       u=$(echo "$creds" | grep EMAIL | cut -d= -f2-)
       p=$(echo "$creds" | grep PASSWORD | cut -d= -f2-)
-      code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 8 -u "$u:$p" http://10.10.0.6:5080/api/default/streams)
+      code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 8 -u "$u:$p" http://${fleet.hosts.bees.nebula}:5080/api/default/streams)
       echo "openobserve /api/default/streams -> $code"
       [ "$code" = "200" ]
     '';

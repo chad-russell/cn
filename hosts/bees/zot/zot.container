@@ -10,7 +10,7 @@ ContainerName=zot
 # overlay (think, bee, ...) but NOT from the LAN or the internet. bees runs
 # with networking.firewall.enable=false, so the bind address IS the access
 # control. No TLS: transport security is the Nebula WireGuard tunnel itself.
-PublishPort=10.10.0.6:5000:5000
+PublishPort=@bees.nebula@:5000:5000
 Volume=/var/lib/zot:/var/lib/zot:Z
 Volume=/etc/zot/config.json:/etc/zot/config.json:ro
 

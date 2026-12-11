@@ -22,6 +22,9 @@
   ...
 }:
 
+let
+  fleet = import ../../lib/fleet.nix;
+in
 {
   services.caddy = {
     enable = true;
@@ -32,19 +35,19 @@
     virtualHosts."homeassistant.crussell.io".extraConfig = ''
       # 10.10.0.2 (gateway Nebula) is in HA's http.trusted_proxies, so Caddy's
       # standard X-Forwarded-For header passes real client IPs through to HA.
-      reverse_proxy 10.10.0.51:8123
+      reverse_proxy ${fleet.hosts.homeassistant.nebula}:8123
     '';
 
     virtualHosts."jellyfin.crussell.io".extraConfig = ''
-      reverse_proxy 10.10.0.6:8096
+      reverse_proxy ${fleet.hosts.bees.nebula}:8096
     '';
 
     virtualHosts."photos.crussell.io".extraConfig = ''
-      reverse_proxy 10.10.0.6:2283
+      reverse_proxy ${fleet.hosts.bees.nebula}:2283
     '';
 
     virtualHosts."datenight.crussell.io".extraConfig = ''
-      reverse_proxy 10.10.0.6:7890
+      reverse_proxy ${fleet.hosts.bees.nebula}:7890
     '';
 
     # chex-mix-timer.crussell.io — holiday Chex Mix party timer (PWA;
@@ -52,7 +55,7 @@
     # see hosts/bees/chex-mix-timer.nix). Public, no auth: the backend's
     # only job is scheduling each visitor's own Web Push alert.
     virtualHosts."chex-mix-timer.crussell.io".extraConfig = ''
-      reverse_proxy 10.10.0.6:8732
+      reverse_proxy ${fleet.hosts.bees.nebula}:8732
     '';
 
     # kaneo.crussell.io — Kaneo PM quadlet on bees (all-interfaces
@@ -62,7 +65,7 @@
     # follow-up DISABLE_REGISTRATION=true env in kaneo.container).
     # WebSockets (live board updates) pass through plain reverse_proxy.
     virtualHosts."kaneo.crussell.io".extraConfig = ''
-      reverse_proxy 10.10.0.6:5173
+      reverse_proxy ${fleet.hosts.bees.nebula}:5173
     '';
 
     # glen.crussell.io — Google OAuth consent branding for the "Glen" app
@@ -83,7 +86,7 @@
         file_server
       }
       handle {
-        reverse_proxy 10.10.0.6:3097
+        reverse_proxy ${fleet.hosts.bees.nebula}:3097
       }
     '';
 
@@ -91,7 +94,7 @@
     # (Next.js + Payload app on bee, crussell user unit purlinens.service,
     # port 3002; see ~/purlinens on bee). Preview only — not customer-facing.
     virtualHosts."purlinens-preview.crussell.io".extraConfig = ''
-      reverse_proxy 10.10.0.12:3002
+      reverse_proxy ${fleet.hosts.bee.nebula}:3002
     '';
 
     # git.crussell.io — Forgejo on the gateway itself (loopback HTTP;

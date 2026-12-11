@@ -1,4 +1,4 @@
-# sweatshop app previews (bee — sweatshop.service on 10.10.0.12:3330, the
+# sweatshop app previews (bee — sweatshop.service on @bee.nebula@:3330, the
 # same upstream as sweatshop.internal.crussell.io). Each sandbox preview
 # gets its own subdomain, https://<slug>.preview.internal.crussell.io
 # (slug: 12 chars [A-Za-z0-9]); sweatshop reads the slug from the
@@ -9,7 +9,7 @@
 # publicly.
 
 handle {
-    reverse_proxy 10.10.0.12:3330 {
+    reverse_proxy @bee.nebula@:3330 {
         flush_interval -1
     }
 }

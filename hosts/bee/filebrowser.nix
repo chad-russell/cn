@@ -17,9 +17,12 @@
   ...
 }:
 
+let
+  fleet = import ../../lib/fleet.nix;
+in
 {
   environment.etc."filebrowser/filebrowser.container" = {
-    source = ./filebrowser/filebrowser.container;
+    text = fleet.render ./filebrowser/filebrowser.container;
     mode = "0444";
   };
 

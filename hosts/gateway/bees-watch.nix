@@ -35,12 +35,13 @@
 }:
 
 let
+  fleet = import ../../lib/fleet.nix;
   # Probe script: bees-watch-probe <target-ip> [state-file]
   # Exit 0 always (a failed probe is DATA, not a unit failure); journal
   # lines tell the story. All binaries are explicit store paths.
   probe = pkgs.writeShellScript "bees-watch-probe" ''
     set -u
-    target="''${1:-10.10.0.6}"
+    target="''${1:-${fleet.hosts.bees.nebula}}"
     state="''${2:-/var/lib/bees-watch/state}"
     now=$(${pkgs.coreutils}/bin/date +%s)
 
@@ -136,7 +137,7 @@ in
 
     serviceConfig = {
       Type = "oneshot";
-      ExecStart = "${probe} 10.10.0.6";
+      ExecStart = "${probe} ${fleet.hosts.bees.nebula}";
       User = "bees-watch";
       Group = "bees-watch";
       StateDirectory = "bees-watch";

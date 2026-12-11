@@ -1,5 +1,5 @@
 [Unit]
-Description=filebrowser (gtstef/filebrowser) — web file manager, Nebula 10.10.0.12:8093
+Description=filebrowser (gtstef/filebrowser) — web file manager, Nebula @bee.nebula@:8093
 
 [Container]
 Image=docker.io/gtstef/filebrowser:stable
@@ -12,7 +12,7 @@ AutoUpdate=registry
 # user maps to a shifted host uid that cannot read the 0660 config, and
 # --userns=keep-id trips a crun exec bug with this image (verified 2026-09-19).
 User=0:0
-PublishPort=10.10.0.12:8093:8080
+PublishPort=@bee.nebula@:8093:8080
 # Faithful port of the manual container's mounts (podman inspect 2026-09-19).
 # rmt + business mounts removed 2026-10-23 — Chad trashed those home dirs.
 # NOTE (security): browses the whole home incl. employer trees + hermes

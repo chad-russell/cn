@@ -62,7 +62,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 
 ### Updating Caddy Routes
 
-Edit `hosts/bees/caddy/Caddyfile` or snippets under `hosts/bees/caddy/routes/` and deploy `bees`. The `caddy-restart-on-config-change` activation script (`hosts/bees/caddy.nix`) tracks the resolved `/etc/caddy/routes` store path plus SHA-256 hashes of `/etc/caddy/Caddyfile` and `/etc/caddy/Dockerfile` in `/var/lib/caddy-config-generation`, so a deploy **automatically** rebuilds `localhost/caddy-route53:latest` (if the Dockerfile changed), runs `systemctl daemon-reload`, and runs `systemctl try-restart caddy.service`.
+Edit `hosts/bees/caddy/Caddyfile` or snippets under `hosts/bees/caddy/routes/` and deploy `bees`. Backends are written as `@<host>.nebula@:<port>`; `caddy.nix` renders them from `lib/host-meta.nix` (see `lib/fleet.nix`). The `caddy-restart-on-config-change` activation script (`hosts/bees/caddy.nix`) tracks the resolved `/etc/caddy/routes` store path plus SHA-256 hashes of `/etc/caddy/Caddyfile` and `/etc/caddy/Dockerfile` in `/var/lib/caddy-config-generation`, so a deploy **automatically** rebuilds `localhost/caddy-route53:latest` (if the Dockerfile changed), runs `systemctl daemon-reload`, and runs `systemctl try-restart caddy.service`.
 
 A bare `caddy reload` inside the container is **never enough** because the container bind-mounts `/etc/caddy` symlinks at start and retains the old store path until recreated. Manual restart/validation is still needed when:
 - Only `hosts/bees/caddy/caddy.container` changed (not tracked by the generation marker — run `daemon-reload` + `restart`).

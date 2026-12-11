@@ -26,6 +26,7 @@
 }:
 
 let
+  fleet = import ../../lib/fleet.nix;
   # Cost-first coding-agent policy. DSH's persistent Hindsight plugin reads this
   # once per workspace; other supported harnesses read the same file per hook.
   # Deliberate recall/reflect/ingest tools remain available, but automatic
@@ -33,7 +34,7 @@ let
   codingAgentConfig = pkgs.writeText "hindsight-coding-agent.json" (
     builtins.toJSON {
       serverMode = "self-hosted";
-      apiUrl = "http://10.10.0.12:8888";
+      apiUrl = "http://${fleet.hosts.bee.nebula}:8888";
       autoReflect = false;
       reflectBudget = "low";
       pageTriggerType = "manual";
@@ -55,7 +56,7 @@ in
   };
 
   environment.etc."hindsight/hindsight.container" = {
-    source = ./hindsight/hindsight.container;
+    text = fleet.render ./hindsight/hindsight.container;
     mode = "0444";
   };
 

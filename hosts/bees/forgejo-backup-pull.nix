@@ -20,14 +20,15 @@
 }:
 
 let
+  fleet = import ../../lib/fleet.nix;
   dumpDir = "/var/lib/forgejo-dumps";
-  src = "root@10.10.0.2:/var/lib/forgejo/dump-temp/";
+  src = "root@${fleet.hosts.gateway.nebula}:/var/lib/forgejo/dump-temp/";
 in
 {
   # gateway's host key (ssh-keyscan 10.10.0.2, matches bees root's
   # known_hosts) — pinned so the root pull unit never needs TOFU prompts.
   programs.ssh.knownHosts.gateway-nebula = {
-    hostNames = [ "10.10.0.2" ];
+    hostNames = [ fleet.hosts.gateway.nebula ];
     publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAk49Sp8/Tb9lZLmDlGNAvkb5CbTmy3gVYzwzCa+Nwee";
   };
 

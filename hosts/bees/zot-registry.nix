@@ -18,9 +18,12 @@
 
 { config, lib, ... }:
 
+let
+  fleet = import ../../lib/fleet.nix;
+in
 {
   environment.etc."containers/systemd/zot.container" = {
-    source = ./zot/zot.container;
+    text = fleet.render ./zot/zot.container;
     mode = "0644";
   };
   environment.etc."zot/config.json" = {

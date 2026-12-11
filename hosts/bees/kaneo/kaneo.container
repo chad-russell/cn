@@ -22,14 +22,14 @@ Environment=KANEO_CLIENT_URL=https://kaneo.crussell.io
 Environment=POSTGRES_HOST=kaneo-postgres
 Environment=POSTGRES_DB=kaneo
 Environment=POSTGRES_USER=kaneo
-# Proxy chain: gateway Caddy (Nebula 10.10.0.2) → bees host port → this
+# Proxy chain: gateway Caddy (Nebula @gateway.nebula@) → bees host port → this
 # container's bundled nginx (loopback peer) → API. Rootful podman's netavark
 # port-forward DNATs, which preserves the gateway's source IP; SNAT'd
 # (hairpin) traffic instead appears from the kaneo.network gateway
 # (10.99.53.1, pinned in kaneo.network). Trust both proxy IPs plus the
 # loopback defaults so real client IPs survive for rate limits and
 # session records.
-Environment=TRUSTED_PROXIES=127.0.0.0/8,::1/128,10.99.53.1/32,10.10.0.2/32
+Environment=TRUSTED_PROXIES=127.0.0.0/8,::1/128,10.99.53.1/32,@gateway.nebula@/32
 Environment=TZ=America/New_York
 # POSTGRES_PASSWORD + AUTH_SECRET (agenix).
 EnvironmentFile=/run/agenix/kaneo-env

@@ -10,9 +10,12 @@
   ...
 }:
 
+let
+  fleet = import ../../lib/fleet.nix;
+in
 {
   environment.etc."containers/systemd/rustfs.container" = {
-    source = ./rustfs.container;
+    text = fleet.render ./rustfs.container;
     mode = "0644";
   };
 
@@ -60,12 +63,12 @@
       export AWS_SECRET_ACCESS_KEY="$RUSTFS_SECRET_KEY"
       export AWS_REGION=us-east-1
       for i in $(seq 1 30); do
-        if aws --endpoint-url http://10.10.0.3:9000 s3api head-bucket \
+        if aws --endpoint-url http://${fleet.hosts.nas.nebula}:9000 s3api head-bucket \
             --bucket openobserve >/dev/null 2>&1; then
           echo "bucket openobserve present"
           exit 0
         fi
-        if aws --endpoint-url http://10.10.0.3:9000 s3api create-bucket \
+        if aws --endpoint-url http://${fleet.hosts.nas.nebula}:9000 s3api create-bucket \
             --bucket openobserve >/dev/null 2>&1; then
           echo "bucket openobserve created"
           exit 0
@@ -81,7 +84,7 @@
     description = "nas rustfs health";
     extraPath = [ pkgs.curl ];
     checkCommand = ''
-      code=$(curl -s -o /dev/null -w '%{http_code}' http://10.10.0.3:9000/health/ready)
+      code=$(curl -s -o /dev/null -w '%{http_code}' http://${fleet.hosts.nas.nebula}:9000/health/ready)
       echo "rustfs /health/ready -> $code"
       [ "$code" = "200" ]
     '';

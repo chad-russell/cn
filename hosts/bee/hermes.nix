@@ -14,6 +14,7 @@
 }:
 
 let
+  fleet = import ../../lib/fleet.nix;
   models = import ../../lib/models.nix;
 in
 {
@@ -613,7 +614,7 @@ in
   # closed with 4513. Check that field first when a remote client connects
   # over HTTP but drops on the WebSocket.
   systemd.services.hermes-serve = {
-    description = "Hermes Serve API (Nebula 10.10.0.12:9119)";
+    description = "Hermes Serve API (Nebula ${fleet.hosts.bee.nebula}:9119)";
     wantedBy = [ "multi-user.target" ];
     after = [
       "network-online.target"
@@ -655,7 +656,7 @@ in
       # it identically). Sharing via setgid dirs + supplementary group.
       Group = "users";
       SupplementaryGroups = [ "hermes" ];
-      ExecStart = "/run/current-system/sw/bin/hermes serve --host 10.10.0.12 --port 9119";
+      ExecStart = "/run/current-system/sw/bin/hermes serve --host ${fleet.hosts.bee.nebula} --port 9119";
       EnvironmentFile = [ config.age.secrets.hermes-bee-env-glen.path ];
       Restart = "on-failure";
       RestartSec = 5;

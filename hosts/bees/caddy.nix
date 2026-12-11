@@ -13,6 +13,9 @@
   ...
 }:
 
+let
+  fleet = import ../../lib/fleet.nix;
+in
 {
   age.secrets.aws-env.file = ../../secrets/aws-env.age;
 
@@ -21,12 +24,12 @@
     mode = "0644";
   };
   environment.etc."caddy/Caddyfile" = {
-    source = ./caddy/Caddyfile;
+    text = fleet.render ./caddy/Caddyfile;
     mode = "0644";
   };
   # Note: must NOT set mode on a directory source, otherwise Nix's
   # setup-etc.pl tries to copy() instead of symlink, which fails for dirs.
-  environment.etc."caddy/routes".source = ./caddy/routes;
+  environment.etc."caddy/routes".source = fleet.renderDir pkgs "caddy-routes" ./caddy/routes;
   environment.etc."caddy/Dockerfile" = {
     source = ./caddy/Dockerfile;
     mode = "0644";

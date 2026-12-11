@@ -27,6 +27,9 @@
   ...
 }:
 
+let
+  fleet = import ../../lib/fleet.nix;
+in
 {
   age.secrets.kaneo-env = {
     file = ../../secrets/kaneo-env.age;
@@ -34,7 +37,7 @@
   };
 
   environment.etc."containers/systemd/kaneo.container" = {
-    source = ./kaneo/kaneo.container;
+    text = fleet.render ./kaneo/kaneo.container;
     mode = "0644";
   };
   environment.etc."containers/systemd/kaneo-postgres.container" = {

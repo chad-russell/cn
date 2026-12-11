@@ -1,5 +1,5 @@
 [Unit]
-Description=hindsight (ghcr.io/vectorize-io/hindsight) - agent memory API+MCP on Nebula 10.10.0.12:8888, UI :9999
+Description=hindsight (ghcr.io/vectorize-io/hindsight) - agent memory API+MCP on Nebula @bee.nebula@:8888, UI :9999
 After=network-online.target
 Wants=network-online.target
 
@@ -56,8 +56,8 @@ PodmanArgs=--shm-size=1g
 # Nebula-only listeners, like filebrowser (D-017): never LAN-exposed; the
 # UI/API for other machines goes through bees Caddy
 # (hindsight.internal.crussell.io / hindsight-ui.internal.crussell.io).
-PublishPort=10.10.0.12:8888:8888
-PublishPort=10.10.0.12:9999:9999
+PublishPort=@bee.nebula@:8888:8888
+PublishPort=@bee.nebula@:9999:9999
 # Named volume → ~/.local/share/containers/storage/volumes/hindsight-data
 # (inside bee's restic path; the 9 GB image layers are excluded from backup
 # separately in backup.nix). Container user hindsight (UID 1000) owns the

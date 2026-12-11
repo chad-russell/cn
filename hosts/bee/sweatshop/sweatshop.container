@@ -1,11 +1,11 @@
 # sweatshop — renamed successor (repo
 # git.crussell.io/chad/sweatshop). One app, apps/web (TanStack Start +
 # nitro), serving https://sweatshop.internal.crussell.io via bees Caddy
-# (hosts/bees/caddy/routes/internal/sweatshop.caddy) → 10.10.0.12:3330.
+# (hosts/bees/caddy/routes/internal/sweatshop.caddy) → @bee.nebula@:3330.
 #
 # Runs the CI-built zot image (:main). Deploy flow (no cn change needed):
 #   merge to chad/sweatshop main → bees Forgejo runner builds the image →
-#   pushes 10.10.0.6:5000/sweatshop/app:main → CI ssh's to bee, pulls and
+#   pushes @registry@/sweatshop/app:main → CI ssh's to bee, pulls and
 #   `systemctl --user restart sweatshop.service`. The nightly
 #   podman-auto-update (AutoUpdate=registry) catches any missed restart.
 # NixOS activation (hosts/bee/sweatshop.nix) only installs/reloads this
@@ -21,14 +21,14 @@
 # Sandboxes: sweatshop drives the host rootless podman engine via dockerode
 # through the mounted socket, so sandboxes run as sibling containers.
 # Published sandbox preview ports are reachable on the engine host at
-# 10.10.0.12:<port>.
+# @bee.nebula@:<port>.
 [Unit]
-Description=sweatshop (apps/web, 10.10.0.12:3330 → sweatshop.internal)
+Description=sweatshop (apps/web, @bee.nebula@:3330 → sweatshop.internal)
 After=network-online.target
 Wants=network-online.target
 
 [Container]
-Image=10.10.0.6:5000/sweatshop/app:main
+Image=@registry@/sweatshop/app:main
 ContainerName=sweatshop
 AutoUpdate=registry
 # Host network: binds the Nebula IP directly and lets the app reach
@@ -46,7 +46,7 @@ Environment=SWEATSHOP_CODEX_HOME=/data/codex-home
 # original Host intact — the app strips the slug off the front of it.
 Environment=SWEATSHOP_PREVIEW_DOMAIN=preview.internal.crussell.io
 Environment=PORT=3330
-Environment=HOST=10.10.0.12
+Environment=HOST=@bee.nebula@
 Volume=/home/crussell/sweatshop-data:/data
 # Host rootless podman socket (the built-in "Podman" profile uses it).
 Volume=%t/podman/podman.sock:/var/run/docker.sock

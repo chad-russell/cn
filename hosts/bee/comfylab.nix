@@ -22,11 +22,12 @@
 }:
 
 let
+  fleet = import ../../lib/fleet.nix;
   dataDir = "/home/crussell/comfylab-data";
 in
 {
   environment.etc."comfylab/comfylab.container" = {
-    source = ./comfylab/comfylab.container;
+    text = fleet.render ./comfylab/comfylab.container;
     mode = "0444";
   };
 

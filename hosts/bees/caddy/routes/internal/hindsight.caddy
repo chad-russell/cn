@@ -6,7 +6,7 @@
 # and agent tool calls stall.
 @hindsight host hindsight.internal.crussell.io
 handle @hindsight {
-    reverse_proxy 10.10.0.12:8888 {
+    reverse_proxy @bee.nebula@:8888 {
         flush_interval -1
     }
 }
@@ -16,7 +16,7 @@ handle @hindsight {
 # terminates TLS.
 @hindsight-ui host hindsight-ui.internal.crussell.io
 handle @hindsight-ui {
-    reverse_proxy 10.10.0.12:9999 {
+    reverse_proxy @bee.nebula@:9999 {
         flush_interval -1
     }
 }

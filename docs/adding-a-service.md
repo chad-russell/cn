@@ -2,6 +2,10 @@
 
 How to add a service to a host, or change an existing one. Each host's modules and containers are inventoried in its README — start from [Where to Look](../AGENTS.md#where-to-look).
 
+## Addresses
+
+Never hard-code a Nebula IP or the registry address. In Nix code, use `fleet = import ../../lib/fleet.nix;` and `fleet.hosts.<host>.nebula` / `fleet.registry`. In a quadlet or Caddy route file, write `@<host>.nebula@` or `@registry@` and install it with `text = fleet.render ./x.container;` (a directory: `fleet.renderDir pkgs "<name>" ./dir`). An unknown host in a placeholder fails the build.
+
 ## Preferred: native NixOS module
 
 1. Add a `hosts/<host>/<service>.nix` module or edit the host config.

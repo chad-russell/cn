@@ -1,4 +1,4 @@
-# preview CLI managed router (bees — rootless preview-caddy on 10.10.0.6:7080).
+# preview CLI managed router (bees — rootless preview-caddy on @bees.nebula@:7080).
 # Uses the `pv-` hostname prefix (`host_prefix = "pv-"` in ~/.config/preview/config.toml)
 # so preview CLI environments share the *.preview.internal.crussell.io wildcard
 # cert without colliding with sweatshop's 12-char [A-Za-z0-9] sandbox slugs.
@@ -12,7 +12,7 @@
 
 @preview-cli header_regexp Host ^(?i)pv-[^.]+\.preview\.internal\.crussell\.io(:[0-9]+)?$
 handle @preview-cli {
-    reverse_proxy 10.10.0.6:7080 {
+    reverse_proxy @bees.nebula@:7080 {
         flush_interval -1
     }
 }

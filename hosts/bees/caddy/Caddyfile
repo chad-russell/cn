@@ -27,7 +27,7 @@
 
 # sweatshop app previews — one subdomain per sandbox preview:
 # https://<slug>.preview.internal.crussell.io. Same upstream as
-# sweatshop.internal.crussell.io (bee 10.10.0.12:3330); sweatshop reads
+# sweatshop.internal.crussell.io (bee @bee.nebula@:3330); sweatshop reads
 # the slug from the Host header (passed through untouched) and routes
 # to the right sandbox. The slug labels sit one level deeper than
 # *.internal.crussell.io, so this site needs its own wildcard cert —
@@ -58,7 +58,7 @@
         propagation_timeout 5m
     }
 
-    reverse_proxy 10.10.0.6:7080
+    reverse_proxy @bees.nebula@:7080
 }
 
 # dsh-relay management pages on the standard relay port — the dsh web UI's
@@ -66,7 +66,7 @@
 # Caddy terminates TLS with the same wildcard cert; the relay behind does its
 # own self-signed TLS (skip verify, SNI = the public hostname it accepts).
 dsh.internal.crussell.io:3443 {
-    reverse_proxy https://10.10.0.12:3443 {
+    reverse_proxy https://@bee.nebula@:3443 {
         transport http {
             tls_insecure_skip_verify
             tls_server_name dsh.internal.crussell.io

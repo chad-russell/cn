@@ -5,5 +5,5 @@
 
 @forgery host forgery.internal.crussell.io
 handle @forgery {
-    reverse_proxy 10.10.0.6:7475
+    reverse_proxy @bees.nebula@:7475
 }
