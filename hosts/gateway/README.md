@@ -33,7 +33,7 @@ Configured in `hosts/gateway/caddy.nix` (public DNS `*.crussell.io` → `178.156
 
 | Public Hostname | Backend | Notes |
 | --- | --- | --- |
-| `homeassistant.crussell.io` | `10.10.0.51:8123` | Home Assistant (direct over Nebula; strips `X-Forwarded-For`) |
+| `homeassistant.crussell.io` | `10.10.0.51:8123` | Home Assistant (direct over Nebula; `10.10.0.2` in HA `trusted_proxies`) |
 | `jellyfin.crussell.io` | `10.10.0.6:8096` | Jellyfin (`bees`) |
 | `photos.crussell.io` | `10.10.0.6:2283` | Immich (`bees`) |
 | `datenight.crussell.io` | `10.10.0.6:7890` | Date Night restaurant picker (`bees`) |

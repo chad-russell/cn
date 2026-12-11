@@ -9,7 +9,7 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 
 | Hostname | Backend Host & Port | Unit | Config File | Notes |
 | --- | --- | --- | --- | --- |
-| `homeassistant.crussell.io` | `homeassistant` (`10.10.0.51:8123`) | HAOS core | `hosts/gateway/caddy.nix` | Strips `X-Forwarded-For` (`trusted_proxies` workaround) |
+| `homeassistant.crussell.io` | `homeassistant` (`10.10.0.51:8123`) | HAOS core | `hosts/gateway/caddy.nix` | Direct over Nebula (`10.10.0.2` in HA `trusted_proxies`) |
 | `jellyfin.crussell.io` | `bees` (`10.10.0.6:8096`) | `jellyfin.service` (quadlet) | `hosts/gateway/caddy.nix`, `hosts/bees/media-services.nix` | Media server |
 | `photos.crussell.io` | `bees` (`10.10.0.6:2283`) | `immich-server.service` (quadlet) | `hosts/gateway/caddy.nix`, `hosts/bees/immich-quadlet.nix` | Immich photo server |
 | `datenight.crussell.io` | `bees` (`10.10.0.6:7890`) | `datenight.service` | `hosts/gateway/caddy.nix`, `hosts/bees/datenight.nix` | Date Night restaurant picker |
