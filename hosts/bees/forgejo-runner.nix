@@ -9,21 +9,24 @@
 # nix works for the job user without extra grants (daemon socket is
 # 0666, allowed-users = *, flakes enabled system-wide, and /nix/store
 # is readable); pinned flake inputs are already in bees's store.
-# Registration token (TOKEN=... env file) agenix'd; the module's
-# ExecStartPre re-registers automatically when token or labels change.
+# Uses NixOS 26.11's native services.forgejo-runner with declarative UUID +
+# LoadCredential token_url (raw runner token extracted from the pre-26.11
+# .runner state file, so no runner re-registration is needed).
 { config, lib, pkgs, ... }:
 
 {
-  # Module default package is the ancient gitea-actions-runner 1.0.3;
-  # forgejo-runner 13.x pairs with the Forgejo 15.x server on gateway.
-  services.gitea-actions-runner.package = pkgs.forgejo-runner;
-
-  services.gitea-actions-runner.instances.bees = {
+  services.forgejo-runner.instances.bees = {
     enable = true;
-    name = "bees";
-    url = "https://git.crussell.io";
-    tokenFile = config.age.secrets.forgejo-runner-token-bees.path;
-    labels = [ "nix-host:host" ];
+    settings = {
+      log.level = "info";
+      runner.labels = [ "nix-host:host" ];
+      server.connections.default = {
+        url = "https://git.crussell.io";
+        uuid = "b683cec3-1bfc-4ed1-a43c-827617e0527a";
+      };
+    };
+    secrets.server.connections.default.token_url =
+      config.age.secrets.forgejo-runner-auth-bees.path;
     # Module defaults (bash … wget) + nix. hostPackages become the unit
     # PATH for :host jobs — the job shell sees exactly these (+ actions
     # tooling), NOT bees's systemPackages, so keep the list explicit.
@@ -59,11 +62,10 @@
       gnugrep
       gzip # tar -czf shells out to gzip (build-portable.sh artifact packing)
     ];
-    settings = { log.level = "info"; };
   };
 
-  age.secrets.forgejo-runner-token-bees.file =
-    ../../secrets/forgejo-runner-token-bees.age;
+  age.secrets.forgejo-runner-auth-bees.file =
+    ../../secrets/forgejo-runner-auth-bees.age;
 
   # composefs + bubblewrap are runtime deps of the bubblebox CI jobs this
   # runner now serves (DESIGN-gitops.md §4): the engine's store/descriptor
@@ -73,16 +75,19 @@
 
   # CI deploys (deploy.yml) run the daemon and its :host job shells as
   # crussell — the module default DynamicUser can build but has no SSH
-  # keys or sudo for `nix run .#deploy`. Registration + config stay under
-  # /var/lib/gitea-runner/bees (absolute paths via $STATE_DIRECTORY and
-  # --config), so repointing HOME is safe: job shells resolve ~/.ssh and
-  # gitconfig as crussell. Trust note: single-user forge (registration
-  # disabled) — only chad/glen can open PRs that execute jobs here.
-  systemd.services."gitea-runner-bees" = {
+  # keys or sudo for `nix run .#deploy`. State stays under
+  # /var/lib/forgejo-runner/bees (WorkingDirectory + StateDirectory), so
+  # repointing HOME is safe: job shells resolve ~/.ssh and gitconfig as
+  # crussell. ExecPaths is cleared because DynamicUser is disabled (the
+  # module only sets ExecPaths to undo DynamicUser's noexec id-mapped
+  # mount). Trust note: single-user forge (registration disabled) — only
+  # chad/glen can open PRs that execute jobs here.
+  systemd.services.forgejo-runner-bees = {
     serviceConfig = {
       DynamicUser = lib.mkForce false;
       User = lib.mkForce "crussell";
       Group = lib.mkForce "users";
+      ExecPaths = lib.mkForce [ ];
     };
     environment.HOME = lib.mkForce "/home/crussell";
   };

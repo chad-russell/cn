@@ -9,7 +9,7 @@ Public edge of the homelab: terminates TLS for all `*.crussell.io` hostnames (Le
 | **Role** | Public TLS ingress (`*.crussell.io`), public Nebula lighthouse + relay, Git forge (`git.crussell.io`), off-box liveness monitor |
 | **Public IP** | `178.156.171.212` (Hetzner Cloud DHCP on `enp1s0`) |
 | **Nebula IP** | `10.10.0.2` (lighthouse + relay, UDP `4242`) |
-| **OS** | NixOS 26.05 on Hetzner Cloud x86_64 (legacy BIOS, GRUB) |
+| **OS** | NixOS 26.11 on Hetzner Cloud x86_64 (legacy BIOS, GRUB) |
 | **Firewall** | TCP `22`, `80`, `443`, `2222`; UDP `4242` |
 | **SSH** | `ssh -o IdentitiesOnly=yes root@10.10.0.2` (public fallback `root@178.156.171.212`; key-only, `fail2ban` active) |
 | **Deploy** | `nix run .#deploy -- gateway` (run from `bees`) |

@@ -9,7 +9,7 @@ Btrfs RAID1 storage server exporting NFS/SMB shares for media, photos, backups, 
 | **Role** | Primary storage server (NFS, SMB, shared RustFS S3) |
 | **LAN IP** | `192.168.20.31` (primary `enp3s0` 2.5GbE; `enp2s0` DHCP fallback) |
 | **Nebula IP** | `10.10.0.3` |
-| **OS** | NixOS 26.05 |
+| **OS** | NixOS 26.11 |
 | **Hardware** | UGREEN DXP4800 (Intel N100 4C/4T, 32 GB DDR5, 512 GB NVMe root, 4×12 TB SATA HDD Btrfs RAID1 `/pool`) |
 | **Firewall** | TCP `2049` (NFS), `9000` (RustFS), plus Samba/WSDD/Avahi ports |
 | **SSH** | `ssh -o IdentitiesOnly=yes crussell@10.10.0.3` (key-only; LAN fallback `192.168.20.31`) |

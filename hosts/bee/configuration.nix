@@ -3,7 +3,7 @@
 # NixOS install on Crucial P3 Plus 1TB NVMe, 32GB RAM.
 # General-purpose server — services to be added incrementally.
 
-{ config, lib, pkgs, unstable, bubblebox, ... }:
+{ config, lib, pkgs, bubblebox, ... }:
 
 {
   imports = [
@@ -186,6 +186,14 @@
   # ── Podman ──────────────────────────────────────────────────
   virtualisation.podman = { enable = true; };
 
+  # zot (bees, Nebula-only) serves plain HTTP — mark it insecure once here
+  # for comfylab, sweatshop, and tastyquant rootless quadlet pulls and
+  # podman auto-update (replaces deprecated registries.insecure).
+  virtualisation.containers.registries.settings.registry = [{
+    location = "10.10.0.6:5000";
+    insecure = true;
+  }];
+
   # IP forwarding for published container ports (netavark DNAT) — see the
   # matching comment in hosts/bees/configuration.nix (2026-09-05: fleet bump
   # left forwarding=0 and killed all cross-host access to published ports).
@@ -204,10 +212,10 @@
     # invokes bare `python3` directly when probing/spawning the remote backend,
     # so a system python3 must be on the SSH login shell's PATH.
     pkgs.python3
-    # Proton Pass CLI (from nixos-unstable — not in 25.11; needs ≥2.3 for
-    # `agent` mode). Agent-scoped access to the "Glen" Proton Pass vault:
-    # viewer PAT with audit logging (agent monitor), see proton-pass skill.
-    unstable.proton-pass-cli
+    # Proton Pass CLI (26.11 ships 2.7.1 with `agent` mode). Agent-scoped
+    # access to the "Glen" Proton Pass vault: viewer PAT with audit logging
+    # (agent monitor), see proton-pass skill.
+    pkgs.proton-pass-cli
     # Chromium for Hermes' browser toolset. NixOS chromium bundles all shared
     # libs; upstream's packaged browser download fails on NixOS (missing
     # libglib etc.). settings.browser.executable_path in ./hermes.nix points

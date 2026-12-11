@@ -3,7 +3,7 @@
 
   inputs = {
     # ── Nixpkgs ────────────────────────────────────────────────────
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     # ── Disk partitioning ──────────────────────────────────────────
@@ -56,26 +56,10 @@
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
-    # ── Forgejo pin (gateway) ─────────────────────────────────────
-    # Like hermes-agent, deliberately does NOT follow our nixpkgs: the NixOS
-    # forgejo module's default package is forgejo-lts (the 15.x line), so the
-    # weekly lock bumps never move the forge forward — gateway wants the
-    # latest stable feature release. nixos-26.05 branch HEAD at this rev
-    # carries forgejo 17.0.1. Drop this pin once forgejo-lts reaches 17.x.
-    nixpkgs-forgejo.url =
-      "github:NixOS/nixpkgs/ac588ef1c914865dad517b337ea0eb9694a4021c";
-
-    # ── Hermes WebUI (community web frontend for Hermes Agent) ────────
-    # https://github.com/nesquena/hermes-webui — runs the agent in-process
-    # against HERMES_HOME. Like hermes-agent, does NOT follow our nixpkgs;
-    # the NixOS module derives the agent interpreter from
-    # services.hermes-agent.package's passthru.hermesVenv.
-    # hermes-webui = { url = "github:nesquena/hermes-webui"; };  # retired 2026-09-01
-
   };
 
   outputs = { self, nixpkgs, nixpkgs-unstable, disko, agenix, hermes-agent
-    , llm-agents, nixpkgs-forgejo, preview, sagent, forgery, quadview, ... }:
+    , llm-agents, preview, sagent, forgery, quadview, ... }:
     let
       lib = nixpkgs.lib;
 
@@ -95,13 +79,6 @@
 
       # System pkgs for callPackage above.
       pkgs = import nixpkgs {
-        system = "x86_64-linux";
-        config.allowUnfree = true;
-      };
-
-      # Pinned pkgs set that carries forgejo 17.0.1 (see the
-      # nixpkgs-forgejo input comment above). Passed to gateway only.
-      forgejo-pkgs = import nixpkgs-forgejo {
         system = "x86_64-linux";
         config.allowUnfree = true;
       };
@@ -160,22 +137,14 @@
       nixosConfigurations.bee = mkHost {
         hostname = "bee";
         extraSpecialArgs = { inherit preview sagent forgery quadview; };
-        extraModules = [
-          hermes-agent.nixosModules.default
-          # hermes-webui.nixosModules.default  # retired 2026-09-01
-        ];
+        extraModules = [ hermes-agent.nixosModules.default ];
       };
       nixosConfigurations.bees = mkHost {
         hostname = "bees";
         extraSpecialArgs = { inherit preview sagent forgery quadview; };
       };
       nixosConfigurations.nas = mkHost { hostname = "nas"; };
-      nixosConfigurations.gateway = mkHost {
-        hostname = "gateway";
-        # forgejo on gateway tracks the pinned nixpkgs-forgejo input (17.0.1),
-        # not our nixpkgs' forgejo-lts default.
-        extraSpecialArgs = { inherit forgejo-pkgs; };
-      };
+      nixosConfigurations.gateway = mkHost { hostname = "gateway"; };
       # The laptop. Not a deploy target: no `deployUser` in
       # lib/host-meta.nix, so the deploy/install apps refuse it and
       # deploy.yml never targets it. `nix flake check` builds it here;
@@ -190,15 +159,7 @@
 
       # ── Dev shell (nix develop) ──────────────────────────────────
       devShells.x86_64-linux.default = pkgs.mkShell {
-        packages = with pkgs; [
-          treefmt
-          nixfmt-classic
-          shellcheck
-          age
-          jq
-          just
-          nebula
-        ];
+        packages = with pkgs; [ treefmt nixfmt shellcheck age jq just nebula ];
       };
 
       # ── Packages ─────────────────────────────────────────────────

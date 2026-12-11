@@ -45,9 +45,4 @@ in {
     chown -R crussell:users ${dataDir}/env ${dataDir}/images ${dataDir}/ssh
     chmod 700 ${dataDir}/ssh
   '';
-
-  # zot (bees, Nebula-only) serves plain HTTP. Same entry as sweatshop.nix;
-  # list options concatenate, so the duplicate is harmless and keeps this
-  # module self-contained.
-  virtualisation.containers.registries.insecure = [ "10.10.0.6:5000" ];
 }
