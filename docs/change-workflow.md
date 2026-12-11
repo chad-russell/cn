@@ -26,6 +26,8 @@ Job shells execute as `crussell` on bees (host-exec runner, per-host override in
 
 ### What else CI does
 
+- **Open PRs stay current with main.** After every merge, `pr-autoupdate.yml` merges `main` into each open PR that is behind (Forgejo's update API, as glen), which re-runs CI on the PR. A PR whose merge has a real textual conflict gets a comment listing the files, plus a `cn-ci` ntfy ping; resolving it is agent work, so hand the PR link back to an agent.
+- **Agents: one PR per independent change.** If a PR depends on another one, say so in its description and base it on that branch, not on `main`.
 - **Deploys queue instead of cancelling.** Two deploys never run at once: a second one waits, because a deploy cancelled mid-switch is worse than a queued one.
 - **Retry after a failed deploy** uses the `workflow_dispatch` trigger ("Run workflow" in the Actions UI): a run on current main re-evaluates drift and deploys only what changed. This Forgejo build has no re-run API.
 
