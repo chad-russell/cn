@@ -1,6 +1,6 @@
 # hosts/server-bubblebox/ — shared headless server bubblebox profile
 
-Declarative headless CLI tool, dotfile, entrypoint override, and user maintenance unit profile shared by `bee` and `bees`.
+Declarative headless CLI tool, dotfile, entrypoint override, and user maintenance unit profile shared by `bee` and `bees`. Inherits common sources, cache, CLI packages (including declarative OCI import `cloudflared`), `.config/nvim`, `entrypoints/sops.toml`, and `bubblebox-gc.{service,timer}` from [`../bubblebox-shared/profile.toml`](../bubblebox-shared/profile.toml) via `include = [...]` (`bubblebox >= 0.5.0`).
 
 The bubblebox engine (`pkgs/bubblebox`), rootless runtime dependencies (`bubblewrap`, `fuse3`, `composefs`, `util-linux`), setuid `fusermount3` wrapper (`programs.fuse.enable`), and `~/.local/bin` on `PATH` are installed declaratively by `modules/bubblebox-host.nix` (default-enabled with `serverProfile = true` on `bee` and `bees` via `modules/base-server.nix`).
 

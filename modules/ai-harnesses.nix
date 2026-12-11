@@ -42,7 +42,6 @@ in
       opencode
       agents.antigravity-cli
       unstable.cursor-cli
-      pkgs.cloudflared
       pkgs.forgejo-cli
     ]
     ++ lib.optional cfg.enable t3code;
