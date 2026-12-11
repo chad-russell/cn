@@ -87,6 +87,15 @@
       "/home/crussell/.config/sagent"
       "/home/crussell/.local/state/sagent"
 
+      # Orca remote daemon state (~/.orca): session/orchestration/profile/bot
+      # SQLite DBs (+ -wal/-shm siblings), custom bots/, mcp-servers/,
+      # attachments, and E2EE/authority keys. Transient runtime dirs, caches,
+      # live sockets, and rolling local DB copies are excluded below; the
+      # managed runtime (~/.orca-remote) and git worktrees (~/orca/workspaces)
+      # stay outside backup scope. Created via tmpfiles below so restic never
+      # fails with ENOENT on a fresh install before first Orca connect.
+      "/home/crussell/.orca"
+
       # Immich photo library (on NAS via NFS)
       "/mnt/photos"
     ];
@@ -139,8 +148,32 @@
       "/home/crussell/.local/state/sagent/harnesses/*/log"
       "/home/crussell/.local/state/sagent/harnesses/*/shell-snapshots"
       "/home/crussell/.local/state/sagent/harnesses/*/shell_snapshots"
+
+      # Orca transient/rebuildable runtime dirs, refreshable caches, live
+      # sockets/locks, and rolling local profile-state backups (live
+      # profile-state.db + WAL are already captured above).
+      "/home/crussell/.orca/logs"
+      "/home/crussell/.orca/daemon"
+      "/home/crussell/.orca/provider-processes"
+      "/home/crussell/.orca/agent-session-runtimes"
+      "/home/crussell/.orca/acp-listing-sessions"
+      "/home/crussell/.orca/agy-discovery"
+      "/home/crussell/.orca/chat-scratch"
+      "/home/crussell/.orca/terminal-history"
+      "/home/crussell/.orca/rate-limit-pty-cwd"
+      "/home/crussell/.orca/.profile-state-access"
+      "/home/crussell/.orca/codex-runtime-home"
+      "/home/crussell/.orca/agent-model-catalog.db*"
+      "/home/crussell/.orca/profiles/*/orca-github-cache.db*"
+      "/home/crussell/.orca/profiles/*/profile-state.db.backup.*"
+      "/home/crussell/.orca/orcad.lock"
+      "/home/crussell/.orca/o-*.sock"
     ];
   };
+
+  systemd.tmpfiles.rules = [
+    "d /home/crussell/.orca 0700 crussell users -"
+  ];
 
   # ── Btrfs snapshots ────────────────────────────────────────────
   services.btrfs-snapshots = {

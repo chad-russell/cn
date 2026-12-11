@@ -9,11 +9,19 @@ Server home dirs are infrastructure runtime state, not personal workspaces. Ever
 3. **Rebuildable cache** — anything under `~/.cache`, `~/.npm`, etc. Safe to delete at any time; nobody may depend on its contents.
 4. **Trash** — `~/.local/share/trash`. Treat as deleted.
 
-Anything that fits none of these gets archived to trash or deleted. Dotfiles come from Nix (`modules/server-shell.nix`) or bubblebox only; a dotfile dir belonging to a retired tool is trash, not memorabilia. Development happens in sweatshop sandboxes, not in bare home-dir checkouts (the `~/Gloo` → sweatshop migration is the known exception still in progress).
+Anything that fits none of these gets archived to trash or deleted. Dotfiles come from Nix (`modules/server-shell.nix`) or bubblebox (`hosts/server-bubblebox/`) only; a dotfile dir belonging to a retired tool is trash, not memorabilia. Interactive remote development runs through **Orca** (`~/orca/workspaces` git worktrees + optional Podman environments) on `bees` (primary) and `bee` (backup), alongside `sagent` sandboxes where isolated containers are wanted. **Sweatshop is deprecated/retired** and slated for removal; **T3 Code** (`~/.t3`) is being phased out in favor of Orca.
 
-## Inventory After the 2026-10-23 Cleanup
+## Agent & Dev State Roots (`bee` and `bees`)
 
-- **bee:** `Code` (cn + repos), `artifacts`, `filebrowser`, `personal`, `purlinens` (→ GitHub + Railway gitops, in progress), `sweatshop` (renamed successor checkout), `sweatshop-data`, `sweatshop-old` (retired app data, read-only), `tastyquant`, `Gloo` (exception, migrating).
-- **bees:** `Code`, `comfy-tools`, `noms`, `nsfw-suite`, `nsfw-suite-data`, `deploy-inbox.sh` (review pending).
+- `~/.orca` — declared Orca daemon/user state (session, orchestration, profile, and bot DBs, custom bots, MCP config, attachments, E2EE/authority keys); covered by restic in `hosts/bee/backup.nix` and `hosts/bees/backup.nix` (transient runtime dirs/caches/sockets excluded).
+- `~/.orca-remote` — Orca-managed `orcad` + Node runtime auto-deployed over SSH; rebuildable cache, not backed up.
+- `~/orca/workspaces` — Orca git worktrees for active branches; ephemeral dev workspaces, not backed up.
+- `~/.config/sagent`, `~/.local/state/sagent` — declared `sagent` config, harness auth, and transcript DB; covered by restic (`sessions/` excluded).
+- `~/.t3/userdata` — T3 Code state (phasing out; still backed up while in use).
+
+## Inventory Snapshot (Updated 2026-12-11)
+
+- **bee:** `Code` (cn + repos), `orca` (Orca workspaces), `artifacts`, `filebrowser`, `personal`, `purlinens` (→ GitHub + Railway gitops, in progress), `sweatshop` / `sweatshop-data` (deprecated/retired, pending removal), `sweatshop-old` (retired app data, read-only), `tastyquant`, `comfylab-data`, `Gloo`.
+- **bees:** `Code`, `orca` (Orca workspaces), `comfy-tools`, `noms`, `nsfw-suite`, `nsfw-suite-data`, `deploy-inbox.sh` (review pending).
 
 This inventory is a snapshot, not live state — verify with `ls` before relying on it.
