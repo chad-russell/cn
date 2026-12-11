@@ -50,7 +50,7 @@ in
       relays = [ publicLhIp ];
 
       listen.host = "0.0.0.0";
-      listen.port = null;
+      listen.port = lib.mkDefault null;
 
       tun.disable = false;
 

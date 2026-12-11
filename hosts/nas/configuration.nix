@@ -113,6 +113,10 @@
   # Certs must be deployed to /etc/nebula/{ca.crt,host.crt,host.key}
   # before enabling. Reuse the existing TrueNAS certs from nebula/pki/.
   # (enable + client defaults live in modules/nebula-client.nix)
+  # Pin listen port so NixOS's nebula module auto-opens UDP 4242 in the
+  # firewall. With listen.port = null (ephemeral), nixos-fw drops direct LAN
+  # handshakes and traffic falls back to relaying via Hetzner (~90ms RTT).
+  services.nebula.networks.homelab.listen.port = 4242;
 
   # ── Beszel monitoring agent ────────────────────────────────────
   # Report the btrfs RAID1 storage pool in addition to the root fs.
