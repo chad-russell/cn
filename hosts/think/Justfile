@@ -346,6 +346,92 @@ t3code-status:
     echo "  path — don't move the payload out of ${dir}."
 
 # ═══════════════════════════════════════════════════════════════════════════
+# Orca (AppImage; the app self-updates)
+# ═══════════════════════════════════════════════════════════════════════════
+#
+# The parallel agent IDE desktop app (github.com/stablyai/orca).
+# Same self-updating AppImage flow as t3code above:
+#   - the AppImage lives VERSION-FREE-NAMED at
+#     ~/.local/opt/orca/orca-linux.AppImage (upstream's own asset name)
+#     and UPDATES ITSELF via electron-updater against stablyai/orca
+#     GitHub releases (the same latest-linux.yml we bootstrap from).
+#   - ~/.local/bin/orca-desktop (bubblebox [[files]]) is the LAUNCHER +
+#     first-run installer. Named `orca-desktop` (not `orca` or `orca-ide`)
+#     so it never shadows GNOME Orca or collides with Orca's own in-app
+#     CLI symlink at ~/.local/bin/orca-ide (Settings → General → Orca CLI).
+#   - the menu entry (.local/share/applications/orca-ide.desktop) points
+#     at the launcher, owns the window identity (StartupWMClass=orca), and
+#     registers the orca:// URL handler (pre-declared in mimeapps.list).
+#
+#   cjust orca          # download-if-missing + launch (same as the menu)
+#   cjust orca-install  # download-if-missing, no launch (feed-verified)
+#   cjust orca-status   # what's installed vs the published feed
+
+# Download the AppImage if missing (feed-resolved, sha512-verified), then
+# launch it. Same code path as the menu entry.
+[group('orca')]
+orca:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    launcher="${HOME}/.local/bin/orca-desktop"
+    if [ ! -x "$launcher" ]; then
+      echo "ERROR: ${launcher} missing — run 'cjust bubblebox-apply' first." >&2
+      exit 1
+    fi
+    exec "$launcher" "$@"
+
+# Just the install step (no launch). Idempotent — a no-op when the local
+# file is already byte-identical to the manifest (which also covers "the
+# app self-updated since"). Pulls are always verified against the
+# manifest's own sha512/size before the file is moved into place.
+[group('orca')]
+orca-install:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    launcher="${HOME}/.local/bin/orca-desktop"
+    if [ ! -x "$launcher" ]; then
+      echo "ERROR: ${launcher} missing — run 'cjust bubblebox-apply' first." >&2
+      exit 1
+    fi
+    "$launcher" --orca-install-only
+
+# Read-only: installed AppImage, the feed's published version, a sha512
+# comparison of the local payload against the feed, and the update story
+# (the app updates itself in-app; this only reports).
+[group('orca')]
+orca-status:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dir="${HOME}/.local/opt/orca"
+    app="${dir}/orca-linux.AppImage"
+    feed_url="https://github.com/stablyai/orca/releases/latest/download/latest-linux.yml"
+    echo "=== installed (${dir}) ==="
+    ls -1 "${dir}" 2>/dev/null | sed 's/^/  /' || echo "  (nothing — cjust orca-install)"
+    echo "=== published (feed) ==="
+    feed="$(curl -fsSL --max-time 15 "$feed_url" || true)"
+    if [ -n "$feed" ]; then
+      ver="$(sed -n 's/^version:[[:space:]]*//p' <<<"$feed" | head -1)"
+      want="$(sed -n 's/^[[:space:]]*-*[[:space:]]*sha512:[[:space:]]*//p' <<<"$feed" | head -1)"
+      echo "  ${ver:-unparsed}"
+      if [ -f "$app" ] && [ -n "$want" ]; then
+        got="$(sha512sum "$app" | cut -d' ' -f1)"
+        got="$(printf '%b' "$(sed 's/../\\x&/g' <<<"$got")" | base64 -w0)"
+        if [ "$got" = "$want" ]; then
+          echo "  installed payload byte-identical to the feed (sha512 verified)"
+        else
+          echo "  installed payload differs from the feed — launch the app to"
+          echo "  let its updater bring it current (or cjust orca-install)"
+        fi
+      fi
+    else
+      echo "  (feed unreachable)"
+    fi
+    echo "=== notes ==="
+    echo "  updates are the app's own (electron-updater vs GitHub releases):"
+    echo "  use Settings → General → Orca Updates. No daily timer here on purpose."
+    echo "  CLI registration (Settings → General → Orca CLI) symlinks ~/.local/bin/orca-ide."
+
+# ═══════════════════════════════════════════════════════════════════════════
 # bubblebox tools
 # ═══════════════════════════════════════════════════════════════════════════
 #

@@ -1,0 +1,204 @@
+#!/usr/bin/env bash
+# orca-desktop — launcher + first-run installer for the Orca AppImage.
+#
+# MODEL (t3code's, adapted): the app owns its own updates —
+# electron-updater, GitHub provider (resources/app-update.yml baked into
+# the AppImage: owner stablyai / repo orca), i.e. the SAME feed this
+# script bootstraps from (the electron-builder manifest latest-linux.yml
+# on the latest GitHub release). This script only BOOTSTRAPS: when no
+# AppImage is installed it resolves the manifest's `version:` + the
+# x86_64 AppImage entry, downloads it, verifies it against the manifest's
+# base64 sha512 (+ size), and installs it. After that it stays out of the
+# way: it runs whatever AppImage is there and passes args through.
+#
+# WHY NAMED `orca-desktop` (not `orca` or `orca-ide`):
+#   - `orca` collides with GNOME Orca (the screen reader).
+#   - `orca-ide` is the path Orca's own in-app CLI registration
+#     (Settings → General → Orca CLI) symlinks at ~/.local/bin/orca-ide.
+#     Keeping this launcher at ~/.local/bin/orca-desktop leaves
+#     ~/.local/bin/orca-ide free for Orca to manage without colliding
+#     with a read-only bubblebox symlink.
+#
+# WHY A LAUNCHER AT ALL (and not a menu entry pointing at the AppImage):
+#   1. First run has nothing to launch — the app is a ~270 MB download
+#      that must NOT live in the bubblebox content-addressed store
+#      (binaries are not dotfiles; same reasoning as physcad/t3code).
+#      This script is small and IS bubblebox-managed ([[files]]), so the
+#      install logic stays declarative and version-controlled even though
+#      the payload is not.
+#   2. A STABLE path. Upstream publishes a VERSION-FREE asset name
+#      (orca-linux.AppImage), and electron-updater installs updates by
+#      deleting $APPIMAGE and writing the downloaded file beside it under
+#      the downloaded name — with the version-free name that lands on the
+#      exact SAME path, so the payload lives forever at
+#      ~/.local/opt/orca/orca-linux.AppImage and the menu entry never
+#      breaks.
+#   3. The "reminder to download when it's missing": a desktop launch
+#      with no payload shows a notification, downloads, and starts the
+#      app — no dead menu entry after a restore that skipped ~/.local/opt.
+#
+# NixOS note: `appimage-run` (programs.appimage in hosts/think) extracts
+# the type-2 AppImage once into ~/.cache/appimage-run/<sha256> and runs
+# AppRun in a bwrap FHS env while exporting both $APPIMAGE (the real file)
+# and $APPDIR (the extracted root) — satisfying both electron-updater's
+# in-place self-updates and Orca's AppImage runtime-identity check.
+set -euo pipefail
+
+APP_NAME="Orca"
+DEST_DIR="$HOME/.local/opt/orca"
+FEED_URL="https://github.com/stablyai/orca/releases/latest/download/latest-linux.yml"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/orca-launcher"
+
+need() { command -v "$1" >/dev/null 2>&1 || { echo "orca-desktop: missing dependency: $1" >&2; exit 1; }; }
+need curl; need sha512sum; need base64
+
+# The AppImage currently installed. The version-free name is canonical
+# (upstream's asset name; self-updates land there in place).
+installed() {
+  local preferred="$DEST_DIR/orca-linux.AppImage"
+  if [ -x "$preferred" ]; then
+    echo "$preferred"
+    return 0
+  fi
+  ls -1 "$DEST_DIR"/orca-*-linux*.AppImage "$DEST_DIR"/Orca-*.AppImage 2>/dev/null | sort -V | tail -1 || true
+}
+
+# say <msg> — terminal when interactive, a desktop notification when one
+# is available. The .desktop entry runs this with no tty, so the
+# notification is what the user actually sees during a first-run
+# download.
+say() {
+  if [ -t 1 ]; then echo "orca-desktop: $*" >&2; fi
+  if command -v notify-send >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+    notify-send -a orca-desktop -i orca-ide "$APP_NAME" "$*" >/dev/null 2>&1 || true
+  fi
+}
+
+# verify <file> <sha512(base64)> [size] — the manifest publishes base64
+# sha512 (electron-builder standard). Size is a cheap second check.
+verify() {
+  local f="$1" want="$2" want_size="${3:-}" got have_size
+  # coreutils only (sha512sum hex -> raw -> base64): openssl is not on a
+  # stock NixOS PATH. The hex->raw step is plain printf, no xxd needed.
+  got="$(sha512sum "$f" | cut -d' ' -f1)" || return 1
+  got="$(printf '%b' "$(sed 's/../\\x&/g' <<<"$got")" | base64 -w0)"
+  if [ "$got" != "$want" ]; then
+    echo "orca-desktop: sha512 mismatch for $f" >&2
+    echo "  want: $want" >&2
+    echo "  got:  $got" >&2
+    return 1
+  fi
+  if [ -n "$want_size" ]; then
+    have_size="$(stat -c%s "$f")"
+    [ "$have_size" = "$want_size" ] || { echo "orca-desktop: size mismatch (${have_size} != $want_size)" >&2; return 1; }
+  fi
+  return 0
+}
+
+# install → prints the installed AppImage path. Idempotent: skips the
+# download when the local file is already byte-identical to the manifest.
+install() {
+  mkdir -p "$DEST_DIR" "$STATE_DIR"
+  local feed version path sha512 size url dst tmp
+  feed="$(curl -fsSL --max-time 30 "$FEED_URL")" || { echo "orca-desktop: cannot reach $FEED_URL" >&2; return 1; }
+
+  # Parse the manifest: plain YAML, the fields we need are one-per-line.
+  # The FIRST url:/sha512:/size: triple belongs to the x64 AppImage entry
+  # (the manifest also lists .deb and .rpm); the case below asserts we
+  # really got it.
+  version="$(sed -n 's/^version:[[:space:]]*//p' <<<"$feed" | head -1)"
+  path="$(sed -n 's/^[[:space:]]*-*[[:space:]]*url:[[:space:]]*//p' <<<"$feed" | head -1)"
+  sha512="$(sed -n 's/^[[:space:]]*-*[[:space:]]*sha512:[[:space:]]*//p' <<<"$feed" | head -1)"
+  size="$(sed -n 's/^[[:space:]]*-*[[:space:]]*size:[[:space:]]*//p' <<<"$feed" | head -1)"
+  case "$path" in
+    orca-linux.AppImage) ;;
+    *) echo "orca-desktop: manifest's first file entry is not orca-linux.AppImage ($path)" >&2; return 1 ;;
+  esac
+  [ -n "$version" ] && [ -n "$sha512" ] && [ -n "$size" ] \
+    || { echo "orca-desktop: could not parse $FEED_URL" >&2; return 1; }
+  # The manifest's url: is relative to the release download dir — which
+  # is the FEED_URL's own dir (releases/latest/download/).
+  url="${FEED_URL%/*}/$path"
+  dst="$DEST_DIR/$path"
+
+  if [ -f "$dst" ] && verify "$dst" "$sha512" "$size" 2>/dev/null; then
+    say "$version already installed"
+    echo "$dst"
+    return 0
+  fi
+
+  say "downloading ${version} (~$((size / 1024 / 1024)) MB)…"
+  tmp="$(mktemp "$DEST_DIR/.download.XXXXXX")"
+  curl -fsSL --retry 3 --max-time 1800 -o "$tmp" "$url" \
+    || { rm -f "$tmp"; echo "orca-desktop: download failed: $url" >&2; return 1; }
+  chmod 0755 "$tmp"
+  verify "$tmp" "$sha512" "$size" || { rm -f "$tmp"; return 1; }
+  mv -f "$tmp" "$dst"
+  printf '%s\t%s\n' "$(date -Is)" "$version" >>"$STATE_DIR/installs.log"
+  say "installed ${version}"
+  echo "$dst"
+}
+
+# ─── entry point ───────────────────────────────────────────────────────────
+# `--orca-install-only` (used by `cjust orca-install`): do the
+# download-if-missing-and-verify and exit 0 without starting the app.
+install_only=0
+if [ "${1:-}" = "--orca-install-only" ]; then
+  install_only=1
+  shift
+fi
+
+appimage="$(installed)"
+if [ -z "$appimage" ] || [ ! -x "$appimage" ]; then
+  say "not installed — fetching from ${FEED_URL%/*}"
+  install >/dev/null || exit 1
+  appimage="$(installed)"
+fi
+if [ -z "$appimage" ]; then
+  echo "orca-desktop: no AppImage found in $DEST_DIR" >&2
+  exit 1
+fi
+if [ "$install_only" = 1 ]; then
+  if ! install >/dev/null; then
+    echo "orca-desktop: install/verify failed for $appimage" >&2
+    exit 1
+  fi
+  installed
+  exit 0
+fi
+
+# Load provider + Forgejo tokens when launched from the desktop menu (no login
+# shell, so /etc/zshenv never ran). Reads NixOS agenix files in /run/agenix
+# (modules/agent-secrets.nix); pre-existing env vars are left untouched.
+_orca_load_secret() {
+  local var="$1" path="$2"
+  if [ -z "${!var:-}" ] && [ -r "$path" ]; then
+    set -a
+    # shellcheck disable=SC1090
+    . "$path"
+    set +a
+  fi
+}
+_orca_load_secret ZHIPU_API_KEY /run/agenix/zai-api-key
+_orca_load_secret OPENROUTER_API_KEY /run/agenix/openrouter-api-key
+_orca_load_secret GLOO_API_KEY /run/agenix/gloo-api-key
+_orca_load_secret FORGEJO_TOKEN /run/agenix/forgejo-token
+
+# Run it. On NixOS, appimage-run extracts once into ~/.cache/appimage-run/<sha256>
+# and runs AppRun in a bwrap FHS env while exporting $APPIMAGE and $APPDIR.
+if [ -e /etc/NIXOS ]; then
+  command -v appimage-run >/dev/null 2>&1 \
+    || { echo "orca-desktop: appimage-run not on PATH (programs.appimage.enable in hosts/think)" >&2; exit 1; }
+  exec appimage-run "$appimage" "$@"
+fi
+
+out="$(mktemp)"; err="$(mktemp)"; rc=0
+"$appimage" "$@" >"$out" 2>"$err" || rc=$?
+if [ "$rc" -ne 0 ] && grep -q 'Cannot mount AppImage' "$out" "$err"; then
+  say "FUSE mount failed — retrying with --appimage-extract-and-run"
+  rc=0
+  "$appimage" --appimage-extract-and-run "$@" >"$out" 2>"$err" || rc=$?
+fi
+cat "$out"; cat "$err" >&2
+rm -f "$out" "$err"
+exit "$rc"

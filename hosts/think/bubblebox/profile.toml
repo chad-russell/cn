@@ -254,6 +254,24 @@ dst = ".local/share/applications/t3code.desktop"
 [[files]]
 dst = ".local/share/icons/hicolor/512x512/apps/t3code.png"
 
+# Orca launcher / first-run installer — same model as t3code above.
+# The AppImage itself is NOT a dotfile: it lives version-free-named at
+# ~/.local/opt/orca/orca-linux.AppImage and updates itself (electron-updater
+# against stablyai/orca GitHub releases — the same latest-linux.yml this
+# script bootstraps from). The launcher is named `orca-desktop` (not `orca`
+# or `orca-ide`) so it neither shadows GNOME Orca nor collides with Orca's
+# own in-app CLI symlink (~/.local/bin/orca-ide).
+[[files]]
+dst = ".local/bin/orca-desktop"
+
+[[files]]
+dst = ".local/share/applications/orca-ide.desktop"
+
+# Orca icon (512px hicolor), byte-identical to upstream's
+# usr/share/icons/hicolor/512x512/apps/orca-ide.png from the AppImage.
+[[files]]
+dst = ".local/share/icons/hicolor/512x512/apps/orca-ide.png"
+
 # bubblebox drift + update check (read-only `plan --json`; ntfy on drift or
 # new CI builds; never applies). Full story in the script header.
 [[files]]

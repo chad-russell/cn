@@ -11,7 +11,7 @@ NixOS system configuration and bubblebox user layer for `think` (Intel Core Ultr
 | Nebula | native `nebula@homelab`, `10.10.0.10` |
 | Tailscale | native `services.tailscale`, on demand (disabled at boot) |
 | Backup | `restic-backups-think.timer` (daily S3) + `restic-backups-think-check.timer` (weekly) |
-| Coding agents | local CLIs via `modules/ai-harnesses.nix` (`codex`, `claude-code`, `opencode`, `antigravity-cli`, `cursor-cli`, `cloudflared`) + `/run/agenix/*` secrets; T3 Code desktop via self-updating AppImage |
+| Coding agents | local CLIs via `modules/ai-harnesses.nix` (`codex`, `claude-code`, `opencode`, `antigravity-cli`, `cursor-cli`, `cloudflared`) + `/run/agenix/*` secrets; T3 Code and Orca desktop via self-updating AppImages |
 | Hermes Desktop | upstream v1.0 Electron app, Nix-packaged from the `hermes-agent` flake input ([`hermes-desktop.nix`](hermes-desktop.nix)) — a client for the agent on `bee` ([Hermes Desktop](#hermes-desktop)) |
 | User layer | [`bubblebox/`](bubblebox/profile.toml) (tools, dotfiles, dconf defaults, user units, Flatpaks) + [`Justfile`](Justfile) (`cjust`) |
 | Reinstall | not scripted (see [Reinstall](#reinstall)) |
@@ -49,7 +49,7 @@ One owner per layer. `home-manager` is not a flake input, so NixOS and bubblebox
 | restic S3 backup (`backup.nix`) | systemd user units (`[[units]]`) |
 | GDM, GNOME, portals, audio, Flatpak daemon | per-user Flatpak app set (`[flatpak]`) |
 | podman, bubblebox runtime deps (`bwrap`, `fuse3`, `composefs`), `nix-ld`, `appimage-run` | pinned bubblebox engine in `~/.local/bin` (`cjust bubblebox-install`) |
-| coding-agent CLIs + `/run/agenix/*` & `/etc/zshenv` secrets (`modules/ai-harnesses.nix`, `modules/agent-secrets.nix`) | T3 Code & PhysCAD AppImage launchers (`~/.local/bin/{t3code,physcad}`) |
+| coding-agent CLIs + `/run/agenix/*` & `/etc/zshenv` secrets (`modules/ai-harnesses.nix`, `modules/agent-secrets.nix`) | T3 Code, Orca & PhysCAD AppImage launchers (`~/.local/bin/{t3code,orca-desktop,physcad}`) |
 | Hermes Desktop (`hermes-desktop.nix`) — a store path, so it updates with the system | |
 
 `services.t3code-nix.enable = false` in `configuration.nix` opts out of the headless server unit (`t3code-nix.service`) while still inheriting the shared coding-agent CLIs, Numtide cache, and agenix provider secrets (`ZHIPU_API_KEY`, `OPENROUTER_API_KEY`, `GLOO_API_KEY`, `FORGEJO_TOKEN`).
@@ -61,9 +61,10 @@ One owner per layer. `home-manager` is not a flake input, so NixOS and bubblebox
 - **Dotfiles (`bubblebox/files/` + `[[files]]`):** content-addressed blobs symlinked into `$HOME` by `bubblebox apply`. Declarative — edit under `bubblebox/files/` and re-run `cjust bubblebox-apply`. No secrets here (use agenix).
 - **GNOME settings (dconf defaults):** declared in `bubblebox/files/.config/dconf/bubblebox.d/00-thinkpad` and compiled into a file-db layered *under* the user-db via `DCONF_PROFILE` (`20-dconf.conf`). Changes made in Settings still win; `dconf reset <key>` falls back to the repo value. Helpers: `dconf-bubblebox status`, `dconf-bubblebox adopt`, `dconf-bubblebox accept <key>`.
 - **Flatpak apps (`[flatpak]`):** managed per-user (`~/.local/share/flatpak`). `cjust bubblebox-apply` installs missing apps and heals manual removals; unmanaged apps are left alone. Update with `flatpak update --user`.
-- **Self-updating AppImages (PhysCAD, T3 Code):** binaries stay out of the bubblebox store and update in-place via `electron-updater`; repo-managed launchers (`~/.local/bin/{physcad,t3code}`) bootstrap missing payloads (manifest-verified sha512 + size) and exec `appimage-run` on NixOS.
+- **Self-updating AppImages (PhysCAD, T3 Code, Orca):** binaries stay out of the bubblebox store and update in-place via `electron-updater`; repo-managed launchers (`~/.local/bin/{physcad,t3code,orca-desktop}`) bootstrap missing payloads (manifest-verified sha512 + size) and exec `appimage-run` on NixOS.
   - **PhysCAD** (`cjust physcad*`): payload at `~/.local/opt/physcad/PhysCAD-*-x86_64.AppImage`. Set `linuxIntegration.off = true` in `~/.config/PhysCAD/physcad-settings.json` to suppress its duplicate menu entry; MIME registration + 512px icons live in `bubblebox/files/`.
   - **T3 Code** (`cjust t3code*`): version-free payload at `~/.local/opt/t3code/T3-Code-x86_64.AppImage` (do not move — `~/.t3/bin/t3` embeds this path). The launcher loads `/run/agenix/*` tokens for desktop-menu launches (where `/etc/zshenv` has not run) and exports `T3CODE_DESKTOP_LAUNCHER_PATH` so the app's hidden `t3code://` URL handler points at the launcher. `x-scheme-handler/t3code` is pre-declared in `mimeapps.list`.
+  - **Orca** (`cjust orca*`): version-free payload at `~/.local/opt/orca/orca-linux.AppImage`. The launcher is named `orca-desktop` (not `orca` or `orca-ide`) so it neither shadows GNOME Orca nor collides with Orca's in-app CLI registration (`~/.local/bin/orca-ide`). Loads `/run/agenix/*` tokens for desktop-menu launches; `x-scheme-handler/orca` is pre-declared in `mimeapps.list`. For remote machines, add `crussell@bee` (`10.10.0.12`) or `crussell@bees` (`10.10.0.6`) under **Settings → SSH** — no server-side NixOS changes are needed because both hosts already have `programs.nix-ld`, `openssh` (SFTP + TCP forwarding), `crussell` linger, and the shared coding-agent CLIs/secrets; Orca auto-deploys and updates its managed `orcad` runtime under `~/.orca-remote` on first connect.
 - **Explicit state roots:** `~/Code` (work), `~/.var/app/` (Flatpak state), `~/.local/share/bubblebox/` (content store & per-tool persist dirs), `/run/user/$UID/bubblebox/` (ephemeral FUSE mounts).
 
 ## Hermes Desktop
