@@ -18,6 +18,8 @@ Image=ghcr.io/usekaneo/kaneo:2.52.0
 ContainerName=kaneo
 # Public origin (gateway Caddy terminates TLS, proxies here over Nebula).
 Environment=KANEO_CLIENT_URL=https://kaneo.crussell.io
+# Lock public self-registration (admin account already exists; invites still work).
+Environment=DISABLE_REGISTRATION=true
 # DB connection (POSTGRES_PASSWORD comes from the agenix env file).
 Environment=POSTGRES_HOST=kaneo-postgres
 Environment=POSTGRES_DB=kaneo
