@@ -23,6 +23,7 @@
   lib,
   pkgs,
   forgery,
+  toolkit-ui,
   ...
 }:
 
@@ -31,6 +32,7 @@ let
   hostMeta = import ../lib/host-meta.nix;
   system = pkgs.stdenv.hostPlatform.system;
   forgeryPkg = forgery.packages.${system}.default;
+  forgeryUiPkg = toolkit-ui.packages.${system}.forgery;
   portStr = toString cfg.port;
 in
 {
@@ -84,7 +86,7 @@ in
             # Boot-started user units do not source /etc/zshenv; load
             # forgejo-token so FORGEJO_TOKEN is available to `forgery serve`.
             EnvironmentFile = [ config.age.secrets.forgejo-token.path ];
-            ExecStart = "${forgeryPkg}/bin/forgery serve --bind ${cfg.bindAddress}:${portStr}";
+            ExecStart = "${forgeryPkg}/bin/forgery serve --bind ${cfg.bindAddress}:${portStr} --static-dir ${forgeryUiPkg}";
             Restart = "on-failure";
             RestartSec = "5s";
           };

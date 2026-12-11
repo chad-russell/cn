@@ -26,6 +26,7 @@
   pkgs,
   preview,
   sagent,
+  toolkit-ui,
   ...
 }:
 
@@ -34,6 +35,7 @@ let
   hostMeta = import ../lib/host-meta.nix;
   system = pkgs.stdenv.hostPlatform.system;
   sagentPkg = sagent.packages.${system}.default;
+  sagentUiPkg = toolkit-ui.packages.${system}.sagent;
   previewPkg = preview.packages.${system}.default;
   portStr = toString cfg.port;
 in
@@ -92,7 +94,7 @@ in
           config.age.secrets.openrouter-api-key.path
           config.age.secrets.forgejo-token.path
         ];
-        ExecStart = "${sagentPkg}/bin/sagent serve --bind ${cfg.bindAddress}:${portStr}";
+        ExecStart = "${sagentPkg}/bin/sagent serve --bind ${cfg.bindAddress}:${portStr} --static-dir ${sagentUiPkg}";
         Restart = "on-failure";
         RestartSec = "5s";
         KillMode = "process";

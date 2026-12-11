@@ -22,6 +22,7 @@
   lib,
   pkgs,
   quadview,
+  toolkit-ui,
   ...
 }:
 
@@ -30,6 +31,7 @@ let
   hostMeta = import ../lib/host-meta.nix;
   system = pkgs.stdenv.hostPlatform.system;
   quadviewPkg = quadview.packages.${system}.default;
+  quadviewUiPkg = toolkit-ui.packages.${system}.quadview;
   portStr = toString cfg.port;
 in
 {
@@ -72,7 +74,7 @@ in
       }:/run/current-system/sw/bin";
       serviceConfig = {
         WorkingDirectory = "%h";
-        ExecStart = "${quadviewPkg}/bin/quadview serve --bind ${cfg.bindAddress}:${portStr}";
+        ExecStart = "${quadviewPkg}/bin/quadview serve --bind ${cfg.bindAddress}:${portStr} --static-dir ${quadviewUiPkg}";
         Restart = "on-failure";
         RestartSec = "5s";
       };

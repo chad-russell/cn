@@ -58,6 +58,12 @@
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
+    # ── toolkit-ui (shared @toolkit/ui + quadview, forgery, sagent SPAs) ─
+    toolkit-ui = {
+      url = "git+ssh://git@git.crussell.io:2222/chad/toolkit-ui.git?ref=main";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
+
   };
 
   outputs =
@@ -73,6 +79,7 @@
       sagent,
       forgery,
       quadview,
+      toolkit-ui,
       ...
     }:
     let
@@ -168,6 +175,7 @@
             sagent
             forgery
             quadview
+            toolkit-ui
             ;
         };
         extraModules = [ hermes-agent.nixosModules.default ];
@@ -180,6 +188,7 @@
             sagent
             forgery
             quadview
+            toolkit-ui
             ;
         };
       };
