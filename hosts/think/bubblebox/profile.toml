@@ -17,7 +17,7 @@
 packages = [
   "age", "age-keygen", "aws", "bat", "dust", "eza", "fastfetch", "fd", "gh", "htop",
   "nvim", "oh-my-posh", "pnpm", "psql", "railway", "rg", "rust-dev", "sops", "slack", "terraform",
-  "tokei", "uv", "witr", "ghostty", "wezterm", "yazi", "zoxide",
+  "tokei", "uv", "vicinae", "witr", "ghostty", "wezterm", "yazi", "zoxide",
 ]
 
 # -- Flatpak apps ([flatpak], bubblebox >= 0.4.0) ------------------------------
@@ -270,6 +270,13 @@ dst = ".local/share/applications/wezterm.desktop"
 [[files]]
 dst = ".local/share/applications/ghostty.desktop"
 
+# vicinae settings: theme, providers, and launchPrefix = vicinae-launch (the
+# host-app escape). vicinae is the launcher under GNOME as well — its unit
+# binds to graphical-session.target — so it is NOT a retired-compositor
+# leftover. #196 pruned it as one; it came back with the unit below.
+[[files]]
+dst = ".config/vicinae/settings.json"
+
 # -- Systemd user units (Phase C) ---------------------------------------------
 # Source files live in `units/` next to this profile.toml. Replaces the old
 # Justfile `user_units` string + `cjust units`. A declared name carrying its
@@ -277,6 +284,12 @@ dst = ".local/share/applications/ghostty.desktop"
 # implicit ".service".
 # (The bubblebox-pkgs nightly CI moved to bee -- NixOS, always-on; see
 # hosts/bee. Don't run CI on the laptop.)
+
+# vicinae launcher daemon (settings under [[files]] above). In use under
+# GNOME, not only under the retired compositors -- keep it.
+[[units]]
+name = "vicinae"
+enable = true
 
 # Daily bubblebox drift + update check (see .local/bin/thinkpad-bubblebox-check).
 # Reports only.

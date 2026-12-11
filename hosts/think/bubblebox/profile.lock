@@ -1,5 +1,5 @@
-id = "59f5953e522c63db109db0534c5a6d711fc63755e344de77ba4be669783e4fe3"
-created_at = 1796910823
+id = "a10de409e64d3b3b7e466d7c126898648697efce34ba31e423419d0200375238"
+created_at = 1796965801
 roots = [
     "age",
     "age-keygen",
@@ -23,6 +23,7 @@ roots = [
     "terraform",
     "tokei",
     "uv",
+    "vicinae",
     "witr",
     "ghostty",
     "wezterm",
@@ -193,6 +194,14 @@ url = "https://bubblebox.internal.crussell.io"
 [[package]]
 name = "uv"
 digest = "17070db9b57f5824c631a78b6974e222d0b9b003ed98af0b09ea178bf5f621b3"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "vicinae"
+digest = "2e684b08f8cfb446516ea98dc57d8bdcd7f9b81c2d21d9acfc1ac6e928f30c81"
 
 [package.origin]
 kind = "cache"
@@ -453,6 +462,15 @@ blob = "3e05eb7fae2aafa8633757fbb4a89acad85c8d7a266e66d7cd24795a83db9cc6"
 [[file]]
 dst = ".local/share/applications/ghostty.desktop"
 blob = "1512d2a7df17ca87693d33175e35648dae817ffaf30b00831447fa376b34eca7"
+
+[[file]]
+dst = ".config/vicinae/settings.json"
+blob = "17ad3d1609fc9625d5d0b6642ac08736d3b15c901660456159241ff1ab4d7d0c"
+
+[[unit]]
+name = "vicinae"
+enabled = true
+blob = "8857fc11670ea0765d9e67c0a851771d97d4150625760172a2781e3416bfa8ab"
 
 [[unit]]
 name = "thinkpad-bubblebox-check.service"
