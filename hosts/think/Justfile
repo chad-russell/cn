@@ -55,7 +55,7 @@ bubblebox_bin := env_var_or_default("BUBBLEBOX_BIN", if path_exists("/run/curren
 # is declared in bubblebox/profile.toml (profile-authoritative) — no separate
 # `source add` step. Dotfiles and units are applied by `bubblebox-apply`.
 [group('setup')]
-setup: bubblebox-install bubblebox-doctor bubblebox-apply bubblebox-fj
+setup: bubblebox-install bubblebox-doctor bubblebox-apply
     @echo "==> Setup complete."
     @echo "    OS-level deps live in hosts/think/: apply with"
     @echo "      cd ~/Code/cn && git pull && sudo nixos-rebuild switch --flake .#think"
@@ -585,28 +585,6 @@ bubblebox-build *tools:
       echo "==> bubblebox-build ${t}"
       {{ bubblebox_bin }} build "$t"
     done
-
-# Install or update fj from the digest recorded in bubblebox-pkgs/imports.toml.
-# The entrypoint override (.config/bubblebox/entrypoints/fj.toml) is deployed
-# declaratively via `[[files]]` in bubblebox/profile.toml (`cjust bubblebox-apply`).
-[group('bubblebox')]
-bubblebox-fj: bubblebox-link-profile
-    #!/usr/bin/env bash
-    set -euo pipefail
-    {{ bubblebox_bin }} source update personal
-    imports="${BUBBLEBOX_DATA_DIR:-$HOME/.local/share/bubblebox}/sources/personal/imports.toml"
-    spec=$(python3 -c '
-    import sys, tomllib
-
-    with open(sys.argv[1], "rb") as manifest:
-        imports = tomllib.load(manifest)["import"]
-    entry = next(entry for entry in imports if entry["name"] == "fj")
-    print(entry["image"], entry["binary"], sep="\t")
-    ' "$imports")
-    IFS=$'\t' read -r image binary <<< "$spec"
-    {{ bubblebox_bin }} import --name fj --binary "$binary" "$image"
-    {{ bubblebox_bin }} run fj -- version
-    {{ bubblebox_bin }} export fj
 
 # ═══════════════════════════════════════════════════════════════════════════
 # system

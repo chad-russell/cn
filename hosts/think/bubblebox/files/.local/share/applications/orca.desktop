@@ -20,7 +20,7 @@ Comment=Next-gen IDE for parallel agentic development
 # our 512px hicolor PNG instead of Papirus/hicolor's screen-reader `orca.svg`.
 # Launcher stays `orca-desktop` so Orca's in-app CLI installer can own
 # ~/.local/bin/orca-ide without colliding with a bubblebox symlink.
-Exec=/var/home/crussell/.local/bin/orca-desktop %U
+Exec=/home/crussell/.local/bin/orca-desktop %U
 Icon=orca-ide
 Terminal=false
 StartupWMClass=orca
