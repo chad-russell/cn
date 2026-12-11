@@ -1,0 +1,105 @@
+# Keep every open PR current with main, so merging one PR never leaves
+# the others blocked as "out of date".
+#
+# On every push to main (i.e. after each merge), for each open PR against
+# main from this repo whose branch is behind main:
+#
+#   1. Merge main into the PR branch through Forgejo's update API
+#      (POST /pulls/{n}/update?style=merge) as glen. The push re-runs ci.yml
+#      on the PR, so the merged result is re-checked (a clean text merge
+#      can still break the build).
+#   2. If the merge has a real textual conflict, comment on the PR with the
+#      conflicting files and ping ntfy cn-ci. One comment per (PR head,
+#      main) pair, so a PR that stays conflicted isn't spammed.
+#
+# Auth: glen's PAT from /run/agenix/forgejo-token (same as update-flake.yml).
+# The job token can't be used: pushes made with it don't trigger CI.
+name: pr-autoupdate
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+# Two merges in quick succession: the second run sees the newest main.
+concurrency:
+  group: pr-autoupdate
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: nix-host
+    timeout-minutes: 15
+    steps:
+      - name: Update open PRs
+        run: |
+          set -eu
+          API="https://git.crussell.io/api/v1/repos/chad/cn"
+          set -a
+          . /run/agenix/forgejo-token
+          set +a
+          : "${FORGEJO_TOKEN:?FORGEJO_TOKEN missing from /run/agenix/forgejo-token}"
+          api() { curl -fsS -H "Authorization: token ${FORGEJO_TOKEN}" "$@"; }
+
+          MAIN_SHA="$(api "$API/branches/main" | jq -r .commit.id)"
+          echo "main is ${MAIN_SHA}"
+
+          # Full-history scratch clone, only used to name conflicting files.
+          WORK="$(mktemp -d)"
+          trap 'rm -rf "$WORK"' EXIT
+          git -C "$WORK" init -q
+          git -C "$WORK" remote add origin https://git.crussell.io/chad/cn.git
+          fetch() {
+            git -C "$WORK" -c credential.helper='!f() { echo "username=glen"; echo "password=$FORGEJO_TOKEN"; }; f' \
+              fetch -q origin "$@"
+          }
+
+          api "$API/pulls?state=open&limit=50" \
+            | jq -c '.[] | select(.base.ref == "main" and .head.repo.full_name == "chad/cn")
+                     | {number, ref: .head.ref, sha: .head.sha, title}' \
+            | while read -r pr; do
+                n="$(printf '%s' "$pr" | jq -r .number)"
+                ref="$(printf '%s' "$pr" | jq -r .ref)"
+                head="$(printf '%s' "$pr" | jq -r .sha)"
+                title="$(printf '%s' "$pr" | jq -r .title)"
+
+                if ! fetch "+refs/heads/main:refs/remotes/origin/main" "+refs/heads/${ref}:refs/remotes/origin/pr"; then
+                  echo "#${n} ${ref}: branch fetch failed, skipping"
+                  continue
+                fi
+                if git -C "$WORK" merge-base --is-ancestor origin/main origin/pr; then
+                  echo "#${n} ${ref}: already up to date"
+                  continue
+                fi
+
+                code="$(curl -s -o "$WORK/resp" -w '%{http_code}' -X POST \
+                  -H "Authorization: token ${FORGEJO_TOKEN}" "$API/pulls/${n}/update?style=merge")"
+                if [ "$code" = 200 ]; then
+                  echo "#${n} ${ref}: merged main in (CI re-runs on the PR)"
+                  continue
+                fi
+                echo "#${n} ${ref}: update failed (HTTP ${code}): $(cat "$WORK/resp")"
+
+                files="$(git -C "$WORK" merge-tree --write-tree --name-only origin/main origin/pr 2>/dev/null \
+                  | sed -n '2,/^$/p' | sed '/^$/d' || true)"
+                marker="<!-- pr-autoupdate conflict ${head} ${MAIN_SHA} -->"
+                if api "$API/issues/${n}/comments" | jq -e --arg m "$marker" 'any(.[]; .body | contains($m))' >/dev/null; then
+                  echo "#${n}: conflict already reported for this head/main pair"
+                  continue
+                fi
+                body="$(printf '%s\nMerging `main` into this branch conflicts, so it needs a manual merge or rebase.\n\nConflicting files:\n%s\n' \
+                  "$marker" "$(printf '%s\n' "${files:-(could not determine)}" | sed 's/^/- `/; s/$/`/')")"
+                api -X POST -H "Content-Type: application/json" \
+                  -d "$(jq -n --arg b "$body" '{body: $b}')" "$API/issues/${n}/comments" >/dev/null
+                curl -fsS -H "Title: PR #${n} conflicts with main" -H "Tags: warning" \
+                  -H "Click: https://git.crussell.io/chad/cn/pulls/${n}" \
+                  -d "#${n} ${title}: merging main conflicts in $(printf '%s' "${files:-?}" | tr '\n' ' ')" \
+                  http://127.0.0.1:8090/cn-ci >/dev/null || true
+              done
+
+      - name: Notify failure (ntfy cn-ci)
+        if: failure()
+        run: |
+          curl -s -H "Title: pr-autoupdate FAILED" -H "Priority: high" -H "Tags: warning" \
+            -d "Keeping open PRs current with main failed — logs: https://git.crussell.io/chad/cn/actions" \
+            http://127.0.0.1:8090/cn-ci >/dev/null || true

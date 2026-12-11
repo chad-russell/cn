@@ -37,7 +37,7 @@ scripts/               # deploy.sh, ci-log.sh, check-repo.sh, check-updates.sh, 
 docs/                  # reference docs (change-workflow, adding-a-service, home-directory-layout,
                        # service-map) and topic runbooks (forgejo-backup, immich, kaneo)
 secrets/               # agenix-encrypted secrets (README has the inventory)
-.forgejo/workflows/    # CI: PR checks, merge → auto-deploy, flake updates, update checks
+.forgejo/workflows/    # CI: PR checks, merge → auto-deploy, open PRs kept current, flake updates, update checks
 ```
 
 ## Network
