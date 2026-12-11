@@ -205,8 +205,6 @@
     python3
     git
     vim
-    # npm-managed dev CLIs (railway, agent-browser)
-    nodejs_22
     # host scripts + system units (jq/curl/wget/rsync/bc)
     curl
     wget

@@ -185,6 +185,11 @@ kind = "dir"
 [[files]]
 dst = ".config/bubblebox/entrypoints/sops.toml"
 
+# fj entrypoint override: writable_home so fj reads/writes credentials where
+# T3 Code expects them (deployed declaratively by `bubblebox apply`).
+[[files]]
+dst = ".config/bubblebox/entrypoints/fj.toml"
+
 [[files]]
 dst = ".local/bin/zen-browser"
 

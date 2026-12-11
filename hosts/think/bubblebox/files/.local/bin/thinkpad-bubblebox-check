@@ -24,7 +24,13 @@
 #     re-ping daily, a NEW CI build or new drift does)
 set -euo pipefail
 
-BB="${BUBBLEBOX_BIN:-$HOME/.local/bin/bubblebox}"
+if [ -n "${BUBBLEBOX_BIN:-}" ]; then
+  BB="$BUBBLEBOX_BIN"
+elif [ -x "/run/current-system/sw/bin/bubblebox" ]; then
+  BB="/run/current-system/sw/bin/bubblebox"
+else
+  BB="$HOME/.local/bin/bubblebox"
+fi
 CACHE="https://bubblebox.internal.crussell.io"
 NTFY="https://ntfy.internal.crussell.io/homelab-alerts"
 STATE_DIR="$HOME/.local/state/thinkpad-bubblebox-check"

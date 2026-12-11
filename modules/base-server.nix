@@ -18,11 +18,15 @@
     ./bubblebox-host.nix
   ];
 
-  # Default-enable bubblebox host support on interactive/dev servers (bee, bees);
+  # Default-enable bubblebox host support (and shared server profile linking +
+  # daily drift/update checks) on interactive/dev servers (bee, bees);
   # minimal storage/ingress appliances (nas, gateway) stay off unless opted in.
-  services.homelab-bubblebox.enable = lib.mkDefault (
-    config.networking.hostName == "bee" || config.networking.hostName == "bees"
-  );
+  services.homelab-bubblebox = {
+    enable = lib.mkDefault (
+      config.networking.hostName == "bee" || config.networking.hostName == "bees"
+    );
+    serverProfile = lib.mkDefault config.services.homelab-bubblebox.enable;
+  };
 
   # ── Users ────────────────────────────────────────────────────────
   users.users.crussell = {
@@ -58,21 +62,24 @@
   networking.enableIPv6 = false;
 
   # ── Base packages ────────────────────────────────────────────────
-  environment.systemPackages = with pkgs; [
-    git
-    vim
-    curl
-    htop
-    jq
-    ethtool
-    nfs-utils
-    ripgrep
-    fd
-    # Python one-offs: `uv run --with <pkgs> python …` or PEP 723 inline
-    # script metadata. Replaces ad-hoc `nix-shell -p python3.withPackages`
-    # (quoting hell, eval cost per invocation). uv envs cache in ~/.cache/uv.
-    uv
-  ];
+  environment.systemPackages =
+    (with pkgs; [
+      git
+      vim
+      curl
+      jq
+      ethtool
+      nfs-utils
+      ripgrep
+      fd
+      # Python one-offs: `uv run --with <pkgs> python …` or PEP 723 inline
+      # script metadata. Replaces ad-hoc `nix-shell -p python3.withPackages`
+      # (quoting hell, eval cost per invocation). uv envs cache in ~/.cache/uv.
+      uv
+    ])
+    # On bee/bees, htop comes from hosts/server-bubblebox/profile.toml;
+    # keep it native on minimal appliances (nas, gateway) without bubblebox.
+    ++ lib.optionals (!config.services.homelab-bubblebox.enable) [ pkgs.htop ];
 
   # ── Allow unfree packages ────────────────────────────────────────
   nixpkgs.config.allowUnfree = true;

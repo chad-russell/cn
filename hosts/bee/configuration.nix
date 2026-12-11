@@ -7,7 +7,6 @@
   config,
   lib,
   pkgs,
-  bubblebox,
   ...
 }:
 
@@ -52,20 +51,6 @@
     ../../modules/beszel-agent.nix
     # Journald → OpenObserve shipper (central logs on bees)
     ../../modules/vector-log-shipper.nix
-    # ./searxng.nix      # retired 2026-09-03 — every upstream engine except
-    #                      # bing had flagged this IP (google 403, ddg/startpage
-    #                      # CAPTCHA, brave rate-limit, yahoo flaky-then-dead,
-    #                      # qwant/mojeek denied), leaving Bing-only results.
-    #                      # Hermes web_search now uses the built-in keyless
-    #                      # ring (exa/parallel/firecrawl/keenable MCP free
-    #                      # tiers) — see web-search-scrape skill.
-    # ./hermes-webui.nix  # retired 2026-09-01 — desktop + Discord are the
-    #                      # only chat surfaces now; webui state dir was 210 MB
-    # ./hermes-gloo.nix  # removed 2026-09-06 (single-brain collapse — work
-    #                      # lane folded into the default glen gateway)
-    # ./trades-site.nix  # removed 2026-10-23 — v1 ~/tasty_options stack
-    #                      # superseded by tastyquant (./tastyquant.nix,
-    #                      # trades.internal.crussell.io)
     ./tastyquant.nix
     # comfylab (https://comfylab.internal.crussell.io) — mobile ComfyUI
     # front-end, rootless quadlet on 10.10.0.12:3350 (CI-built zot image).
@@ -226,6 +211,7 @@
   # ── Dev tools ───────────────────────────────────────────────────
   environment.systemPackages = [
     pkgs.git
+    # Kept native on bee: mcp-github in ./hermes.nix calls bare `gh auth token` on system PATH.
     pkgs.github-cli
     # System python3 for the hermes desktop app's SSH remote bootstrap. The
     # hermes-agent module ships its own venv Python (private, used by the
@@ -245,10 +231,6 @@
     # Node.js for agent-browser's .js launcher shim (the native Rust binary
     # is self-contained, but Hermes calls agent-browser via node_modules/.bin).
     pkgs.nodejs_22
-    # AWS CLI v2 — GitHub OIDC → IAM role migration for storyhub-worker
-    # (infra/storyhub-worker terraform, SSO login for deploy access).
-    # SSO config lives in ~/.aws (cli cache + sso cache present).
-    pkgs.awscli2
     # Vercel CLI — storyhub deploy management (login token lands in
     # ~/.vercel/auth.json; enables REST/MCP deploy visibility).
     # nixpkgs 26.05 removed nodePackages and never exposed `vercel` at the
@@ -257,80 +239,11 @@
     # pkgs.nodePackages.vercel
   ];
 
-  # ── bubblebox-pkgs nightly CI ────────────────────────────────────
-  # The DESIGN-ecosystem.md §3.3 quality bar: every package in
-  # ~/src/bubblebox-pkgs gets lint + build + smoke-run + footprint gate
-  # nightly, in a fully ISOLATED bubblebox store (never publishes, never
-  # touches real host state). Moved here from thinkpad (2026-08-26) — CI
-  # belongs on an always-on server, not the laptop.
-  #
-  # The engine itself (bubblebox + bubblebox-fuse) now comes from Nix
-  # (`pkgs/bubblebox`, installed via modules/bubblebox-host.nix). The only
-  # imperative piece this unit still depends on is:
-  #   ~/src/bubblebox-pkgs
-  #     git clone of chad/bubblebox-pkgs (origin on git.crussell.io);
-  #     nightly.sh `git pull --ff-only` keeps it current — push commits
-  #     before expecting the CI to see them.
-  # NOTE: non-login PATHs lack /run/wrappers/bin (setuid fusermount3) —
-  #   the engine resolves the wrapper itself since bubblebox 8d59009 and
-  #   pkgs tools/nightly.sh prepends it; don't strip that hardening.
-  # Linger keeps crussell's user manager (and thus this timer) alive without
-  # an SSH session.
+  # Keep crussell's user manager alive for rootless quadlets, user timers, and
+  # Hermes' `systemd-run --user --scope` dispatch. (The legacy
+  # bubblebox-pkgs-nightly user timer was retired once chad/bubblebox-pkgs
+  # moved nightly verification to .forgejo/workflows/nightly.yml on bees.)
   users.users.crussell.linger = true;
-
-  systemd.user.services."bubblebox-pkgs-nightly" = {
-    description = "bubblebox-pkgs nightly verification (isolated store; never publishes)";
-    # Skip cleanly instead of failing every night if the repo checkout is
-    # absent (e.g. pre-stage host).
-    unitConfig.ConditionPathExists = [ "%h/src/bubblebox-pkgs/tools/nightly.sh" ];
-    # Everything the engine + script shell out to, pinned here rather than
-    # trusting the user-manager PATH (whose default is systemd's compiled-in
-    # /usr/bin:/bin fallback — no bash, no coreutils on NixOS).
-    path = [
-      pkgs.bash
-      pkgs.coreutils
-      pkgs.gnugrep
-      pkgs.gawk
-      pkgs.gnused
-      pkgs.findutils
-      pkgs.gnutar
-      pkgs.composefs
-      pkgs.podman
-      pkgs.git
-      # git pulls origin over ssh (ssh://git@git.crussell.io:2222); without ssh
-      # on PATH the nightly's `git pull --ff-only` fails silently (stderr is
-      # discarded) and the run verifies a stale checkout.
-      pkgs.openssh
-      pkgs.python3
-      pkgs.bubblewrap
-      pkgs.fuse3
-      pkgs.util-linux
-    ];
-    environment = {
-      PKGS_REPO = "%h/src/bubblebox-pkgs";
-      ENGINE_BIN = "${bubblebox}/bin/bubblebox";
-      BUBBLEBOX_FUSE_BIN = "${bubblebox}/bin/bubblebox-fuse";
-      RUN_HOME = "%h/.local/state/bubblebox-nightly";
-    };
-    serviceConfig = {
-      Type = "oneshot";
-      # A cold full verify (26 pkgs incl. podman builds + cargo) takes ~1h.
-      TimeoutStartSec = "2h";
-      Nice = 10;
-      IOSchedulingClass = "idle";
-      ExecStart = "%h/src/bubblebox-pkgs/tools/nightly.sh";
-    };
-  };
-
-  systemd.user.timers."bubblebox-pkgs-nightly" = {
-    description = "Nightly bubblebox-pkgs verification run";
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnCalendar = "*-*-* 04:17:00";
-      RandomizedDelaySec = "30m";
-      Persistent = true;
-    };
-  };
 
   # ── Beszel monitoring agent ────────────────────────────────────
   # (enabled by default in modules/beszel-agent.nix)

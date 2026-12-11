@@ -31,13 +31,12 @@ bubblebox_profile := justfile_directory() + "/bubblebox/profile.toml"
 
 # bubblebox engine: packaged by NixOS (pkgs/bubblebox, installed via
 # modules/bubblebox-host.nix at /run/current-system/sw/bin/bubblebox), with a
-# fallback to ~/.local/bin/bubblebox for non-NixOS or custom installs. The
-# laptop is a pure CONSUMER — packages are built, signed, and published by
-# bubblebox-pkgs CI (publish.yml) to the bees cache; nothing here builds
-# packages by default. Bump pkgs/bubblebox/default.nix + this pin to upgrade.
+# fallback to ~/.local/bin/bubblebox for custom installs. The laptop is a pure
+# CONSUMER — packages are built, signed, and published by bubblebox-pkgs CI
+# (publish.yml) to the bees cache; nothing here builds packages by default.
+# Bump pkgs/bubblebox/default.nix to upgrade.
 # Set BUBBLEBOX_BIN to point recipes at a dev checkout build instead
 # (e.g. ~/Code/bubblebox/target/release/bubblebox).
-bubblebox_version := "0.4.5"
 bubblebox_bin := env_var_or_default("BUBBLEBOX_BIN", if path_exists("/run/current-system/sw/bin/bubblebox") == "true" { "/run/current-system/sw/bin/bubblebox" } else { env_var_or_default("HOME", "/tmp") + "/.local/bin/bubblebox" })
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -365,63 +364,46 @@ t3code-status:
 # No ordering trap any more: nothing local builds packages, so apply can never
 # roll a fresh local build back to a stale lock.
 
-# Make the pinned engine the one every wrapper launches. The engine comes from
-# NixOS (pkgs/bubblebox) when the system has the pinned version, else from the
-# release tarball into ~/.local/bin. Idempotent: skips the download when a
-# matching binary exists, and re-points only the wrappers that launch another
-# engine binary than the one in use.
+# Verify the NixOS-managed bubblebox engine (pkgs/bubblebox) and re-point any
+# stale ~/.local/bin wrappers at it. NixOS handles wrapper re-pointing
+# automatically on switch and login via bubblebox-repoint-wrappers.service
+# (modules/bubblebox-host.nix); this recipe is a manual trigger / verification
+# step (and works with BUBBLEBOX_BIN pointing at a dev checkout).
 [group('bubblebox')]
 bubblebox-install:
     #!/usr/bin/env bash
     set -euo pipefail
-    want="{{ bubblebox_version }}"
-    sys_bin="/run/current-system/sw/bin/bubblebox"
-    engine=""
-    if [ -x "${sys_bin}" ]; then
-      sys_have="$("${sys_bin}" --version 2>/dev/null | awk '{print $2}' || true)"
-      if [ "${sys_have}" = "${want}" ]; then
-        echo "bubblebox ${sys_have} managed by NixOS (pkgs/bubblebox)"
-        engine="${sys_bin}"
-      fi
+    engine="{{ bubblebox_bin }}"
+    if [ ! -x "${engine}" ]; then
+      echo "ERROR: bubblebox engine not found at ${engine}." >&2
+      echo "       Install via NixOS (pkgs/bubblebox, modules/bubblebox-host.nix):" >&2
+      echo "       sudo nixos-rebuild switch --flake ~/Code/cn#think" >&2
+      exit 1
     fi
-    if [ -z "${engine}" ]; then
-      engine="$HOME/.local/bin/bubblebox"
-      have="$("${engine}" --version 2>/dev/null | awk '{print $2}' || true)"
-      if [ "${have}" = "${want}" ]; then
-        echo "bubblebox ${have} already installed"
-      else
-        name="bubblebox-v${want}-linux-x86_64"
-        url="https://git.crussell.io/chad/bubblebox/releases/download/v${want}/${name}.tar.gz"
-        tmp="$(mktemp -d)"; trap 'rm -rf "${tmp}"' EXIT
-        echo "==> ${have:-none} -> ${want}  (${url})"
-        curl -fsSL "${url}" | tar -xz -C "${tmp}"
-        "${tmp}/${name}/install.sh" "${tmp}/${name}"
-      fi
+    have="$("${engine}" --version 2>/dev/null | awk '{print $2}' || true)"
+    echo "bubblebox ${have:-unknown} (${engine})"
+    # Use the NixOS user service when running with the default system engine;
+    # fall back to an inline scan (e.g. when BUBBLEBOX_BIN overrides the path).
+    if [ -z "${BUBBLEBOX_BIN:-}" ] && systemctl --user cat bubblebox-repoint-wrappers.service >/dev/null 2>&1; then
+      systemctl --user start bubblebox-repoint-wrappers.service
+      exit 0
     fi
-    # Wrappers bake in the ABSOLUTE engine path, and `apply` only (re)writes
-    # wrappers for newly added roots. Under NixOS each engine version is a new
-    # store path, so a system upgrade strands them on the old one: on
-    # 2026-12-10 all 28 wrappers on think kept launching 0.4.3 after the
-    # system had moved to 0.4.4. Re-point every root whose generated wrapper
-    # launches a different engine binary than the one in use. Only text
-    # wrappers `bubblebox export` wrote are touched: a root name taken by some
-    # other script is left alone, and `grep -I` keeps binaries out — the engine
-    # itself carries the wrapper template as a string.
-    roots=$(python3 -c 'import tomllib; print(" ".join(tomllib.load(open("{{ bubblebox_profile }}","rb"))["packages"]))')
     engine_real="$(readlink -f "${engine}")"
-    stale=""
-    for r in ${roots}; do
-      w="$HOME/.local/bin/${r}"
-      [ -f "${w}" ] && grep -Iq 'Auto-generated by `bubblebox export`' "${w}" || continue
+    bin_dir="$HOME/.local/bin"
+    [ -d "${bin_dir}" ] || exit 0
+    shopt -s nullglob
+    stale=()
+    for w in "${bin_dir}"/*; do
+      [ ! -L "${w}" ] && [ -f "${w}" ] && grep -Iq 'Auto-generated by `bubblebox export`' "${w}" || continue
       baked="$(sed -n "s/^[[:space:]]*exec[[:space:]]\{1,\}\(['\"]\)\(.*\)\1[[:space:]]\{1,\}run[[:space:]].*/\2/p" "${w}" | head -1)"
-      if [ -n "${baked}" ] && [ "$(readlink -f "${baked}")" = "${engine_real}" ]; then
+      if [ -n "${baked}" ] && [ "$(readlink -f "${baked}" 2>/dev/null || true)" = "${engine_real}" ]; then
         continue
       fi
-      stale="${stale} ${r}"
+      stale+=("$(basename "${w}")")
     done
-    if [ -n "${stale}" ]; then
-      "${engine}" -q export ${stale} >/dev/null
-      echo "==> re-pointed $(echo ${stale} | wc -w) wrapper(s) at ${engine}"
+    if [ "${#stale[@]}" -gt 0 ]; then
+      "${engine}" -q export "${stale[@]}" >/dev/null
+      echo "==> re-pointed ${#stale[@]} wrapper(s) at ${engine}"
     fi
 
 # Pre-flight the host: every runtime dep (bwrap, fuse3, composefs, userns,
@@ -518,6 +500,8 @@ bubblebox-build *tools:
     done
 
 # Install or update fj from the digest recorded in bubblebox-pkgs/imports.toml.
+# The entrypoint override (.config/bubblebox/entrypoints/fj.toml) is deployed
+# declaratively via `[[files]]` in bubblebox/profile.toml (`cjust bubblebox-apply`).
 [group('bubblebox')]
 bubblebox-fj: bubblebox-link-profile
     #!/usr/bin/env bash
@@ -534,10 +518,6 @@ bubblebox-fj: bubblebox-link-profile
     ' "$imports")
     IFS=$'\t' read -r image binary <<< "$spec"
     {{ bubblebox_bin }} import --name fj --binary "$binary" "$image"
-    entrypoint="${BUBBLEBOX_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/bubblebox}/entrypoints/fj.toml"
-    if [ ! -e "$entrypoint" ] && [ ! -L "$entrypoint" ]; then
-      install -Dm644 "{{ justfile_directory() }}/bubblebox/fj.toml" "$entrypoint"
-    fi
     {{ bubblebox_bin }} run fj -- version
     {{ bubblebox_bin }} export fj
 

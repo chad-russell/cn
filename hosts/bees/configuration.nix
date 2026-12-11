@@ -222,11 +222,6 @@
     '')
   ];
 
-  # ── Dev tools ───────────────────────────────────────────────────
-  # GitHub CLI, same as bee (hosts/bee/configuration.nix) — for repo
-  # work against the GitHub push mirror from bees shells.
-  environment.systemPackages = [ pkgs.github-cli ];
-
   # ── State version ───────────────────────────────────────────────
   system.stateVersion = "25.11";
 }

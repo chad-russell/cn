@@ -27,17 +27,25 @@ in
   };
 
   # ── CLI packages ─────────────────────────────────────────────────
-  environment.systemPackages = with pkgs; [
-    age
-    oh-my-posh
-    fzf
-    eza
-    zoxide
-    bat
-    fd
-    ghostty.terminfo
-    tea # Gitea/Forgejo CLI (PRs, issues) — login "glen", FORGEJO_TOKEN
-  ];
+  environment.systemPackages =
+    (with pkgs; [
+      age
+      oh-my-posh
+      fzf
+      zoxide
+      fd
+      ghostty.terminfo
+      tea # Gitea/Forgejo CLI (PRs, issues) — login "glen", FORGEJO_TOKEN
+    ])
+    # On bee/bees, eza and bat come from hosts/server-bubblebox/profile.toml;
+    # keep them native on minimal appliances (nas, gateway) without bubblebox.
+    ++ lib.optionals (!config.services.homelab-bubblebox.enable) (
+      with pkgs;
+      [
+        eza
+        bat
+      ]
+    );
 
   # ── Zsh system config ────────────────────────────────────────────
   programs.zsh = {
