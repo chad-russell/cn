@@ -118,11 +118,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796930610,
-        "narHash": "sha256-JKrT6ioR1oCSxH2JyksM5lTni5i0Hg4V64pnQlp9nx4=",
+        "lastModified": 1796948001,
+        "narHash": "sha256-vygl+1vZCnLhc7mub4uMRA31p1odtq00BjIZbZjlgjA=",
         "ref": "main",
-        "rev": "5cb57a524f264dea98b8c8ba57d58674c2b9facc",
-        "revCount": 2,
+        "rev": "d14da15dfcf487e72c88a3cb7d43e51087bd0544",
+        "revCount": 3,
         "type": "git",
         "url": "ssh://git@git.crussell.io:2222/chad/forgery.git"
       },
@@ -381,11 +381,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796927744,
-        "narHash": "sha256-7jk3DaItwEEcExdIQUTmsb+35pw0IGK1+4sUsfArWYM=",
+        "lastModified": 1796948000,
+        "narHash": "sha256-aZ+w/8NQtpQD5kyp1cWuECLx/FTQTjD47uNk9nIbawg=",
         "ref": "main",
-        "rev": "fdeed65044e88bd32c60cb486d72e0eff221f29d",
-        "revCount": 9,
+        "rev": "1e4dfb0310a592551c3779e9666ec1654e3c4283",
+        "revCount": 11,
         "type": "git",
         "url": "ssh://git@git.crussell.io:2222/chad/sagent.git"
       },
