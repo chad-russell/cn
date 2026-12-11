@@ -14,14 +14,14 @@
 # it up) and the engine mirrors profile.lock next to this file.
 # Forward-compatible with Phase 4 versioning ("nvim:stable"); for now each entry is a bare package name. (Top-level keys
 # must precede the [[source]]/[[cache]] table headers -- standard TOML.)
-# Inherits shared sources, cache, common CLI tools, .config/nvim, sops.toml,
-# and bubblebox-gc.{service,timer} from ../../bubblebox-shared/profile.toml
-# via `include = [...]` (bubblebox >= 0.5.0).
+# Inherits shared sources, cache, common CLI tools, .config/nvim,
+# .config/oh-my-posh.json, sops.toml, and bubblebox-gc.{service,timer} from
+# ../../bubblebox-shared/profile.toml via `include = [...]` (bubblebox >= 0.5.0).
 include = ["../../bubblebox-shared/profile.toml"]
 
 packages = [
-  "bc", "fastfetch", "fd", "oh-my-posh", "psql", "railway", "rg", "terraform",
-  "uv", "vicinae", "witr", "ghostty", "wezterm", "zoxide",
+  "bc", "fastfetch", "fd", "psql", "railway", "rg", "terraform",
+  "uv", "vicinae", "witr", "ghostty", "wezterm",
 ]
 
 # -- Flatpak apps ([flatpak], bubblebox >= 0.4.0) ------------------------------
@@ -91,9 +91,6 @@ dst = ".zshenv"
 dst = ".aws/config"
 
 [[files]]
-dst = ".config/oh-my-posh.json"
-
-[[files]]
 dst = ".config/environment.d/10-bubblebox.conf"
 
 # Declared dconf defaults: a keyfile compiled into a file-db layered UNDER the
@@ -152,7 +149,8 @@ dst = ".config/ghostty/config"
 [[files]]
 dst = ".config/wezterm/wezterm.lua"
 
-# .config/nvim and .config/bubblebox/entrypoints/sops.toml are inherited from
+# .config/nvim, .config/oh-my-posh.json, and
+# .config/bubblebox/entrypoints/sops.toml are inherited from
 # ../../bubblebox-shared/profile.toml.
 
 [[files]]
