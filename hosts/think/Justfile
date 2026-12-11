@@ -359,9 +359,10 @@ t3code-status:
 #     first-run installer. Named `orca-desktop` (not `orca` or `orca-ide`)
 #     so it never shadows GNOME Orca or collides with Orca's own in-app
 #     CLI symlink at ~/.local/bin/orca-ide (Settings → General → Orca CLI).
-#   - the menu entry (.local/share/applications/orca-ide.desktop) points
-#     at the launcher, owns the window identity (StartupWMClass=orca), and
-#     registers the orca:// URL handler (pre-declared in mimeapps.list).
+#   - the menu entry (.local/share/applications/orca.desktop) points at
+#     the launcher, shadows GNOME's hidden screen-reader orca.desktop so
+#     Wayland app_id="orca" matches with the Orca icon instead of a gear,
+#     and registers the orca:// URL handler (pre-declared in mimeapps.list).
 #
 #   cjust orca          # download-if-missing + launch (same as the menu)
 #   cjust orca-install  # download-if-missing, no launch (feed-verified)

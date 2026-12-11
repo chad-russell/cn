@@ -1,0 +1,29 @@
+[Desktop Entry]
+Type=Application
+Name=Orca
+GenericName=IDE
+Comment=Next-gen IDE for parallel agentic development
+# Same model as t3code.desktop / physcad.desktop: the launcher (a bubblebox
+# [[files]] symlink at ~/.local/bin/orca-desktop) resolves the AppImage in
+# ~/.local/opt/orca/ — downloading + feed-verifying on first run — so this
+# Exec stays stable across the app's own electron-updater self-updates
+# (which land on the same version-free file name, orca-linux.AppImage).
+# Named `orca.desktop` (not `orca-ide.desktop`) on purpose: Orca's packaged
+# package.json has `"name": "orca"` and no `desktopName`, so Electron
+# unconditionally sets CHROME_DESKTOP=orca.desktop and Wayland xdg_toplevel
+# app_id="orca". GNOME ships a hidden /run/current-system/sw/share/applications/
+# orca.desktop (NoDisplay=true) for the screen reader, which otherwise wins
+# GNOME Shell's exact desktop-id lookup before StartupWMClass is consulted and
+# leaves Orca with the generic gear icon. Shadowing `orca.desktop` here fixes
+# Wayland icon/window grouping without affecting screen-reader autostart
+# (which uses orca-autostart.desktop). Icon stays `orca-ide` so it resolves
+# our 512px hicolor PNG instead of Papirus/hicolor's screen-reader `orca.svg`.
+# Launcher stays `orca-desktop` so Orca's in-app CLI installer can own
+# ~/.local/bin/orca-ide without colliding with a bubblebox symlink.
+Exec=/var/home/crussell/.local/bin/orca-desktop %U
+Icon=orca-ide
+Terminal=false
+StartupWMClass=orca
+Categories=Development;IDE;
+Keywords=IDE;agent;agents;AI;coding;terminal;git;worktree;
+MimeType=text/markdown;text/csv;text/tab-separated-values;x-scheme-handler/orca;

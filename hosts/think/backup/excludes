@@ -66,13 +66,14 @@ _build
 /home/crussell/.hermes/cache
 
 # ── Orca Desktop (hosts/think/bubblebox/, ~/.local/opt/orca) ────────────
-# ~/.config/Orca and ~/.orca stay INCLUDED (profiles, settings, saved SSH
+# ~/.config/orca and ~/.orca stay INCLUDED (profiles, settings, saved SSH
 # targets); only Electron's rebuildable Chromium caches are skipped.
-/home/crussell/.config/Orca/Cache
-/home/crussell/.config/Orca/Code Cache
-/home/crussell/.config/Orca/GPUCache
-/home/crussell/.config/Orca/DawnGraphiteCache
-/home/crussell/.config/Orca/DawnWebGPUCache
+/home/crussell/.config/orca/Cache
+/home/crussell/.config/orca/Code Cache
+/home/crussell/.config/orca/GPUCache
+/home/crussell/.config/orca/GPUPersistentCache
+/home/crussell/.config/orca/DawnGraphiteCache
+/home/crussell/.config/orca/DawnWebGPUCache
 
 /home/crussell/Downloads
 

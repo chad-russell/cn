@@ -265,7 +265,7 @@ dst = ".local/share/icons/hicolor/512x512/apps/t3code.png"
 dst = ".local/bin/orca-desktop"
 
 [[files]]
-dst = ".local/share/applications/orca-ide.desktop"
+dst = ".local/share/applications/orca.desktop"
 
 # Orca icon (512px hicolor), byte-identical to upstream's
 # usr/share/icons/hicolor/512x512/apps/orca-ide.png from the AppImage.
