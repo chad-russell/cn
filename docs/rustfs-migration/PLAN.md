@@ -1,11 +1,12 @@
 # MinIO → RustFS migration plan
 
-Status: **complete / superseded** (updated 2026-12-10). The shared NAS RustFS
+Status: **complete / superseded** (updated 2026-12-11). The shared NAS RustFS
 instance is **live** (`hosts/nas/rustfs.{nix,container}`, serving OpenObserve at
-`10.10.0.3:9000`), and the old per-project dev-sidecar stacks on `bee`
-(`buildspace`, `gpl`, `polymer`, legacy `sweatshop` skills sidecar) were retired
-in favor of `sweatshop` sandboxes. Retained below as a decision record and
-sidecar swap reference. Owner: Chad + Glen.
+`10.10.0.3:9000`), and the old per-project `qd` dev-sidecar stacks on `bee`
+(`buildspace`, `gpl`, `polymer`, legacy `sweatshop` skills sidecar) and
+`hosts/thinkpad/buildspace/` were retired in favor of `sweatshop` sandboxes.
+Retained below as a decision record (shared-vs-sidecar rule, NAS design notes)
+and historical sidecar swap reference. Owner: Chad + Glen.
 
 ## Why
 

@@ -13,7 +13,7 @@ runbooks (`hosts/*/README.md`) and reference docs under `docs/`.
 
 | Host | Hardware | Role |
 | --- | --- | --- |
-| `bee` | Beelink mini PC | Dev server + local Nebula lighthouse (dev quadlets, filebrowser, hindsight) |
+| `bee` | Beelink mini PC | Dev server + local Nebula lighthouse (sweatshop, dsh, Hermes, hindsight, filebrowser, toolkit services) |
 | `bees` | Production server | Shared + media + internal services behind Caddy ingress (Immich, Jellyfin, *arr, linkding, papra, ntfy, Kaneo, …) |
 | `gateway` | Hetzner Cloud VPS | Public TLS ingress (Caddy, HTTP-01), Nebula lighthouse/relay |
 | `nas` | NFS storage server | NFS + Samba exports, shared RustFS S3 (10.10.0.3:9000), btrfs maintenance |
@@ -28,16 +28,16 @@ Host addressing and deploy metadata live in [`lib/host-meta.nix`](lib/host-meta.
 
 ```text
 flake.nix              # hosts, deploy/install apps, checks
-hosts/                 # per-machine NixOS configs; bees, bee, nas, gateway have README runbooks
+hosts/                 # per-machine NixOS configs + server-bubblebox/ shared CLI profile; bees, bee, nas, gateway, think have README runbooks
 modules/               # shared NixOS modules (nebula, restic, vector, …)
 lib/                   # host-meta.nix, nfs-mount helper
-pkgs/                  # in-repo packages (dsh)
+pkgs/                  # in-repo packages (dsh, bubblebox)
 nebula/                # overlay network PKI, configs, scripts, reference
-scripts/               # deploy.sh, ci-log.sh, verify-immich.sh
+scripts/               # deploy.sh, ci-log.sh, check-repo.sh, check-updates.sh, verify-immich.sh
 docs/                  # reference docs (change-workflow, adding-a-service, home-directory-layout)
                        # and topic deep-dives (rustfs migration, immich loop, …)
 secrets/               # agenix-encrypted secrets (README has the inventory)
-.forgejo/workflows/    # CI: PR checks, merge → auto-deploy, flake updates
+.forgejo/workflows/    # CI: PR checks, merge → auto-deploy, flake updates, update checks
 ```
 
 ## Network

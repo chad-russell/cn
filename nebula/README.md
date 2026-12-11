@@ -201,7 +201,7 @@ systemctl restart nebula@lighthouse.service
 Hetzner is now Nix-managed via `hosts/gateway/configuration.nix`. Live details:
 
 - SSH: `root@178.156.171.212` (or `root@10.10.0.2` via Nebula)
-- OS: NixOS 26.05
+- OS: NixOS 26.11
 - Service: `nebula@homelab.service` (native NixOS module)
 - Config/certs live under `/etc/nebula/`
 

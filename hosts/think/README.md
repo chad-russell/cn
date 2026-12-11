@@ -23,7 +23,7 @@ NixOS system configuration and bubblebox user layer for `think` (Intel Core Ultr
 cd ~/Code/cn && git pull && sudo nixos-rebuild switch --flake .#think
 ```
 
-Building `.#think` on `bees` first does not warm the laptop (no remote builder or substituter yet). Roll back with `sudo nixos-rebuild switch --rollback` or by picking an older generation in systemd-boot.
+CI builds on `bees` warm closures for the laptop: `modules/common.nix` configures `bees`'s signed Harmonia binary cache (`https://nix-cache.internal.crussell.io`) on every non-`bees` host, so `nixos-rebuild` fetches pre-built store paths over Nebula (and falls through cleanly via `connect-timeout = 5` when away from Nebula). Roll back with `sudo nixos-rebuild switch --rollback` or by picking an older generation in systemd-boot.
 
 **User layer** — via `cjust` (defined in `bubblebox/files/.zshrc`, pointing at `hosts/think/Justfile`):
 
@@ -149,7 +149,7 @@ sudo umount /tmp/btrfs-top && sudo rmdir /tmp/btrfs-top
 - **GTK CSS hazard:** a user `~/.config/gtk-{3,4}.0/gtk.css` overrides all dconf theming and can make the GNOME dark-mode toggle appear broken; delete it when retiring any tool that writes it.
 - **Slack on Wayland (optional):** `flatpak override --user --env=ELECTRON_OZONE_PLATFORM_HINT=auto com.slack.Slack`.
 - **Legacy keyring note:** if an Electron app loses credentials from pre-NixOS `oo7` storage (`~/.local/share/keyrings/v1/login.keyring`), extract via `oo7-cli -k ~/.local/share/keyrings/v1/login.keyring -s <pw> lookup --secret-only application=<app> xdg:schema=chrome_libsecret_os_crypt_password_v2` and store into `gnome-keyring` via `secret-tool store`.
-- **Open items:** configure `bees` as a remote builder / binary substituter for `think`; deeper NixOS↔bubblebox integration.
+- **Open items:** optional `bees` remote builder for `think` (the Harmonia binary substituter at `https://nix-cache.internal.crussell.io` is already live); deeper NixOS↔bubblebox integration.
 
 ## Reinstall
 

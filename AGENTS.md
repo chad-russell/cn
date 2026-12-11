@@ -4,7 +4,7 @@ Root navigation and operating guide for agents working in this personal infrastr
 
 **Read this first.** The repository uses a unified Nix flake. Prefer the Nix configuration and live host state over older docs when facts disagree.
 
-Last validated via SSH: **2026-09-09**.
+Last reviewed: **2026-12-11**.
 
 This file is the hub: the rules, the machine registry, the repo map, the change workflow, and the traps that are easy to get wrong. Per-host runbooks and step-by-step procedures are spokes that you read on demand — see [Where to Look](#where-to-look). Keep this file short: when you add a service, change a procedure, or learn a trap, update the spoke that owns it.
 
@@ -27,6 +27,7 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 | Looking up any public/internal route, host, port, unit, or non-HTTP overlay service | [docs/service-map.md](docs/service-map.md) |
 | Anything under `hosts/bees/`: a bees service, internal Caddy routes, Beszel | [hosts/bees/README.md](hosts/bees/README.md) |
 | Anything under `hosts/bee/`: bee's quadlets and user units | [hosts/bee/README.md](hosts/bee/README.md) |
+| Shared headless server bubblebox CLI profile on `bee` and `bees` | [hosts/server-bubblebox/README.md](hosts/server-bubblebox/README.md) |
 | Storage, or public ingress and `*.crussell.io` routes | [hosts/nas/README.md](hosts/nas/README.md), [hosts/gateway/README.md](hosts/gateway/README.md) |
 | Nebula overlay, certs, lighthouses, adding a machine | [nebula/README.md](nebula/README.md) |
 | Adding or rotating a secret, or placing the age identity on a reinstalled host | [secrets/README.md](secrets/README.md) |
@@ -48,16 +49,17 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 ├── treefmt.toml              # nixfmt (RFC 166) formatter config
 ├── hosts/                    # Per-host config; every deploy target has a README runbook
 │   ├── bee/  bees/  nas/  gateway/   # NixOS deploy targets
+│   ├── server-bubblebox/             # Shared headless server bubblebox CLI profile (bee + bees)
 │   ├── think/                        # `think` laptop (NixOS + bubblebox/`cjust` user layer, restic excludes, Wycliffe VPN) — built by CI, applied on the laptop
 │   └── homeassistant/                # HAOS docs + helper scripts, Nebula add-on, incident post-mortems
 ├── modules/                  # Shared NixOS modules (see modules/README.md)
 ├── lib/host-meta.nix         # Single source of truth: host → IPs + deploy metadata
 ├── nebula/                   # Overlay network: PKI, config templates, scripts, README
-├── pkgs/                     # In-repo packages (dsh)
-├── scripts/                  # deploy.sh, ci-log.sh, verify-immich.sh
+├── pkgs/                     # In-repo packages (dsh, bubblebox)
+├── scripts/                  # deploy.sh, ci-log.sh, check-repo.sh, check-updates.sh, verify-immich.sh
 ├── docs/                     # change-workflow, adding-a-service, home-directory-layout; topic deep-dives
 ├── secrets/                  # Agenix-encrypted secrets, secrets.nix, README
-└── .forgejo/workflows/       # ci.yml (PR checks), deploy.yml (merge → auto-deploy)
+└── .forgejo/workflows/       # ci.yml (PR checks), deploy.yml (merge → auto-deploy), update-flake.yml, check-updates.yml
 ```
 
 ## Current Architecture
@@ -99,8 +101,8 @@ Public DNS: `*.crussell.io` → `178.156.171.212` (gateway). Internal DNS: `*.in
 
 | Host | LAN IP | Nebula IP | OS | Config | Purpose / services |
 | --- | --- | --- | --- | --- | --- |
-| `bees` | `192.168.20.41` | `10.10.0.6` | NixOS 26.11 | `hosts/bees/` | Production server: Caddy (**internal `*.internal.crussell.io` only**), ntfy, datenight, linkding, papra, Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, Immich, OpenObserve (central logs), Kaneo, Chex Mix Timer. |
-| `bee` | `192.168.20.105` | `10.10.0.12` + lighthouse `10.10.0.1` | NixOS 26.11 | `hosts/bee/` | Dev server: Nebula lighthouse (local LH `10.10.0.1` + Hetzner relay), Hermes Agent gateway, dsh web UI, sweatshop + sandbox previews, hindsight, filebrowser, artifacts, comfylab, tastyquant, restic backup. |
+| `bees` | `192.168.20.41` | `10.10.0.6` | NixOS 26.11 | `hosts/bees/` | Production server: Caddy (**internal `*.internal.crussell.io` only**), Harmonia Nix cache (`nix-cache.internal`), toolkit (`sagent`, `forgery`, `quadview`), ntfy, datenight, linkding, papra, Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, Immich, OpenObserve (central logs), Kaneo, Chex Mix Timer. |
+| `bee` | `192.168.20.105` | `10.10.0.12` + lighthouse `10.10.0.1` | NixOS 26.11 | `hosts/bee/` | Dev server: Nebula lighthouse (local LH `10.10.0.1` + Hetzner relay), Hermes Agent gateway, dsh web UI, sweatshop + sandbox previews, toolkit (`sagent`, `quadview`), hindsight, filebrowser, artifacts, comfylab, tastyquant, restic backup. |
 | `think` | varies | `10.10.0.10` | NixOS 26.11 | `hosts/think/` | Laptop: GNOME, bubblebox tools + Flatpaks, native Nebula (`nebula@homelab`), restic to S3. Not a deploy target — applied on the laptop with `nixos-rebuild`. |
 | `nas` | `192.168.20.31` | `10.10.0.3` | NixOS 26.11 | `hosts/nas/` | NFS storage: media, photos, backups. Btrfs RAID1, btrfs-maintenance. Shared RustFS S3 (`10.10.0.3:9000`, logs parquet). |
 | `homeassistant` | `192.168.20.51` | `10.10.0.51` | HAOS | `hosts/homeassistant/` (add-on + docs) | Home Assistant OS. Nebula via local add-on. |
@@ -138,7 +140,7 @@ Home Assistant SSH: see `hosts/homeassistant/README.md` and helper scripts under
 
 **Deploy origin is `bees`.** All NixOS builds and deploys originate from `bees` itself — the most powerful machine and always on. Builds happen on `bees`; the resulting closure is pushed to the target over Nebula and switched. When the target *is* `bees`, the deploy script does a direct local switch (no SSH-to-self). Deploy targets: `bee`, `bees`, `nas`, `gateway`.
 
-`think` (`hosts/think/`) runs NixOS and has a `nixosConfigurations` entry, so `nix flake check` builds it — but it is not a deploy target: no `deployUser`, so the deploy/install apps refuse it and `deploy.yml` never targets it. After merge, apply it at the laptop (passworded sudo): `cd ~/Code/cn && git pull && sudo nixos-rebuild switch --flake .#think`. Building it on bees first warms nothing for the laptop (no remote builder/substituter yet).
+`think` (`hosts/think/`) runs NixOS and has a `nixosConfigurations` entry, so `nix flake check` builds it — but it is not a deploy target: no `deployUser`, so the deploy/install apps refuse it and `deploy.yml` never targets it. After merge, apply it at the laptop (passworded sudo): `cd ~/Code/cn && git pull && sudo nixos-rebuild switch --flake .#think`. CI builds on `bees` warm closures for `think`: `modules/common.nix` configures `bees`'s signed Harmonia binary cache (`https://nix-cache.internal.crussell.io`) on every non-`bees` host, so `think` pulls pre-built store paths over Nebula instead of rebuilding locally.
 
 **It has no scripted install.** `nix run .#install` refuses it (no `installUser`), and the
 one-off script that installed it beside Bluefin in 2026-12-09 is gone with Bluefin.

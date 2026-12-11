@@ -2,14 +2,23 @@
 # Automated repository hygiene checks (run by .forgejo/workflows/ci.yml).
 #
 # Checks:
-#   1. Secrets parity: every secrets/*.age file is registered in
+#   1. No tracked Nix `result` / `result-*` symlinks or paths in git.
+#   2. Secrets parity: every secrets/*.age file is registered in
 #      secrets/secrets.nix AND documented in secrets/README.md (no missing
 #      or phantom entries in either file).
-#   2. Bubblebox profile integrity: profile.toml and profile.lock parse as
-#      valid TOML and every [[files]] / [[units]] entry resolves to an
-#      existing path under files/ or units/.
-#   3. ShellCheck (error severity) passes on scripts/*.sh,
-#      nebula/scripts/*.sh, and hosts/homeassistant/scripts/*.sh.
+#   3. Bubblebox profile integrity: profile.toml and profile.lock parse as
+#      valid TOML, every [[files]] / [[units]] entry resolves to an existing
+#      path under files/ or units/, and no orphan files/units exist on disk
+#      outside profile.toml declarations (respecting kind = "dir").
+#   4. Caddy route parity: every hostname declared in
+#      hosts/bees/caddy/Caddyfile, hosts/bees/caddy/routes/**/*.caddy, and
+#      hosts/gateway/caddy.nix appears in docs/service-map.md.
+#   5. Bubblebox version parity: when `bubblebox_version` is pinned in
+#      hosts/think/Justfile, it matches `version` in pkgs/bubblebox/default.nix.
+#   6. ShellCheck (error severity) passes on scripts/*.sh,
+#      nebula/scripts/*.sh, hosts/homeassistant/scripts/*.sh,
+#      hosts/think/wycliffe-vpn/connect.sh, and shell scripts under
+#      hosts/think/bubblebox/files/.local/bin/.
 #
 # Invoke locally:
 #   nix develop -c ./scripts/check-repo.sh
@@ -19,7 +28,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_ROOT"
 
-for cmd in python3 shellcheck; do
+for cmd in git python3 shellcheck; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "ERROR: required command '$cmd' not found on PATH." >&2
     echo "Run via: nix develop -c ./scripts/check-repo.sh" >&2
@@ -27,17 +36,31 @@ for cmd in python3 shellcheck; do
   fi
 done
 
-echo "==> Checking secrets parity & bubblebox profile integrity..."
+echo "==> Running structural repo hygiene checks..."
 python3 - "$REPO_ROOT" <<'PY'
 import pathlib
 import re
+import subprocess
 import sys
 import tomllib
 
 root = pathlib.Path(sys.argv[1])
 errors: list[str] = []
 
-# ── 1. Secrets parity ────────────────────────────────────────────────
+# ── 1. Tracked Nix result symlinks ───────────────────────────────────
+ls_res = subprocess.run(
+    ["git", "-C", str(root), "ls-files", "--", "result", "result-*", "*/result", "*/result-*"],
+    check=True,
+    capture_output=True,
+    text=True,
+)
+tracked_results = [line for line in ls_res.stdout.splitlines() if line.strip()]
+for path in tracked_results:
+    errors.append(f"{path}: tracked Nix result symlink/path must not be committed")
+if not tracked_results:
+    print("    git: no tracked result/result-* paths")
+
+# ── 2. Secrets parity ────────────────────────────────────────────────
 secrets_dir = root / "secrets"
 disk_secrets = {p.name for p in secrets_dir.glob("*.age")}
 
@@ -78,7 +101,7 @@ for phantom in sorted(readme_secrets - disk_secrets):
 
 print(f"    secrets: {len(disk_secrets)} .age files verified against secrets.nix and README.md")
 
-# ── 2. Bubblebox profile.toml + profile.lock ─────────────────────────
+# ── 3. Bubblebox profile.toml + profile.lock + orphan checks ─────────
 required_bubblebox_dirs = [
     root / "hosts" / "think" / "bubblebox",
     root / "hosts" / "server-bubblebox",
@@ -136,21 +159,40 @@ for bdir in bubblebox_dirs:
                     f"{rel_bdir}/profile.lock: [[package]] entry missing name or digest: {pkg_entry}"
                 )
 
+    declared_files: set[pathlib.PurePosixPath] = set()
+    declared_file_dirs: set[pathlib.PurePosixPath] = set()
     files_entries = profile.get("files", [])
     for entry in files_entries:
         rel = entry.get("src") or entry.get("dst")
         if not rel:
             errors.append(f"{rel_bdir}/profile.toml: [[files]] entry missing dst/src: {entry}")
             continue
+        norm_rel = pathlib.PurePosixPath(rel)
         target = bdir / "files" / rel
         kind = entry.get("kind", "file")
         if kind == "dir":
+            declared_file_dirs.add(norm_rel)
             if not target.is_dir():
                 errors.append(f"{rel_bdir}/profile.toml: [[files]] dir not found: files/{rel}")
         else:
+            declared_files.add(norm_rel)
             if not target.exists():
                 errors.append(f"{rel_bdir}/profile.toml: [[files]] path not found: files/{rel}")
 
+    files_root = bdir / "files"
+    if files_root.is_dir():
+        for path in sorted(files_root.rglob("*")):
+            if path.is_dir() and not path.is_symlink():
+                continue
+            rel_path = pathlib.PurePosixPath(path.relative_to(files_root).as_posix())
+            if rel_path not in declared_files and not any(
+                rel_path == d or d in rel_path.parents for d in declared_file_dirs
+            ):
+                errors.append(
+                    f"{rel_bdir}/files/{rel_path}: orphan file not declared in {rel_bdir}/profile.toml"
+                )
+
+    declared_units: set[str] = set()
     units_entries = profile.get("units", [])
     for entry in units_entries:
         name = entry.get("name")
@@ -158,14 +200,114 @@ for bdir in bubblebox_dirs:
             errors.append(f"{rel_bdir}/profile.toml: [[units]] entry missing name: {entry}")
             continue
         filename = name if name.endswith(unit_suffixes) else f"{name}.service"
+        declared_units.add(filename)
         target = bdir / "units" / filename
         if not target.is_file():
             errors.append(f"{rel_bdir}/profile.toml: [[units]] unit file not found: units/{filename}")
 
+    units_root = bdir / "units"
+    if units_root.is_dir():
+        for path in sorted(units_root.rglob("*")):
+            if path.is_dir() and not path.is_symlink():
+                continue
+            rel_unit = path.relative_to(units_root).as_posix()
+            if rel_unit not in declared_units:
+                errors.append(
+                    f"{rel_bdir}/units/{rel_unit}: orphan unit not declared in {rel_bdir}/profile.toml"
+                )
+
     print(
         f"    {rel_bdir}: profile.toml & profile.lock valid "
-        f"({len(profile.get('packages', []))} pkgs, {len(files_entries)} [[files]], {len(units_entries)} [[units]])"
+        f"({len(profile.get('packages', []))} pkgs, {len(files_entries)} [[files]], {len(units_entries)} [[units]], no orphans)"
     )
+
+# ── 4. Caddy route hostname coverage in docs/service-map.md ──────────
+service_map_path = root / "docs" / "service-map.md"
+service_map_text = service_map_path.read_text(encoding="utf-8")
+caddy_hosts: dict[str, set[str]] = {}
+
+
+def record_host(hostname: str, source: str) -> None:
+    caddy_hosts.setdefault(hostname, set()).add(source)
+
+
+caddyfile_path = root / "hosts" / "bees" / "caddy" / "Caddyfile"
+depth = 0
+for line in caddyfile_path.read_text(encoding="utf-8").splitlines():
+    code = line.split("#", 1)[0].strip()
+    if depth == 0 and code.endswith("{"):
+        header = code[:-1].strip()
+        if header and not header.startswith("("):
+            for tok in re.split(r"[,\s]+", header):
+                tok = re.sub(r"^https?://", "", tok.strip())
+                if tok:
+                    record_host(tok, "hosts/bees/caddy/Caddyfile")
+    depth += code.count("{") - code.count("}")
+
+routes_dir = root / "hosts" / "bees" / "caddy" / "routes"
+for route_file in sorted(routes_dir.rglob("*.caddy")):
+    rel_route = route_file.relative_to(root).as_posix()
+    for line in route_file.read_text(encoding="utf-8").splitlines():
+        code = line.split("#", 1)[0].strip()
+        if not code:
+            continue
+        m_host = re.match(r"^(?:@[A-Za-z0-9._-]+\s+)?host\s+(.+)$", code)
+        if m_host:
+            for host in m_host.group(1).split():
+                record_host(host, rel_route)
+            continue
+        m_regex = re.match(r"^(?:@[A-Za-z0-9._-]+\s+)?header_regexp\s+Host\s+(\S+)$", code)
+        if m_regex:
+            pat = m_regex.group(1)
+            pat = re.sub(r"^\^", "", pat)
+            pat = re.sub(r"^\(\?[a-zA-Z-]+\)", "", pat)
+            pat = re.sub(r"\(:?\[0-9\]\+\)\?\$$", "", pat)
+            pat = re.sub(r"\$$", "", pat)
+            pat = pat.replace("[^.]+", "*").replace(r"\.", ".")
+            if "." in pat and not any(ch in pat for ch in "[]()+?\\^$"):
+                record_host(pat, rel_route)
+
+gateway_caddy_path = root / "hosts" / "gateway" / "caddy.nix"
+for line in gateway_caddy_path.read_text(encoding="utf-8").splitlines():
+    code = line.split("#", 1)[0]
+    for match in re.finditer(r'virtualHosts\."([^"]+)"', code):
+        record_host(match.group(1), "hosts/gateway/caddy.nix")
+
+if not caddy_hosts:
+    errors.append("caddy: parsed 0 route hostnames — check parser regexes")
+else:
+    for host in sorted(caddy_hosts):
+        if f"`{host}`" not in service_map_text:
+            sources = ", ".join(sorted(caddy_hosts[host]))
+            errors.append(
+                f"docs/service-map.md: missing Caddy route hostname '{host}' (declared in {sources})"
+            )
+    print(f"    service-map: {len(caddy_hosts)} Caddy route hostnames verified against docs/service-map.md")
+
+# ── 5. Bubblebox version parity (conditional on Justfile pin) ────────
+justfile_path = root / "hosts" / "think" / "Justfile"
+bubblebox_nix_path = root / "pkgs" / "bubblebox" / "default.nix"
+if justfile_path.is_file():
+    just_text = justfile_path.read_text(encoding="utf-8")
+    m_just = re.search(r'^\s*bubblebox_version\s*:=\s*"([^"]+)"', just_text, re.MULTILINE)
+    if m_just:
+        just_ver = m_just.group(1)
+        if not bubblebox_nix_path.is_file():
+            errors.append("pkgs/bubblebox/default.nix: missing file for bubblebox_version parity check")
+        else:
+            nix_text = bubblebox_nix_path.read_text(encoding="utf-8")
+            m_nix = re.search(r'^\s*version\s*=\s*"([^"]+)"\s*;', nix_text, re.MULTILINE)
+            if not m_nix:
+                errors.append("pkgs/bubblebox/default.nix: could not parse version for bubblebox_version parity check")
+            elif m_nix.group(1) != just_ver:
+                errors.append(
+                    f"bubblebox version mismatch: hosts/think/Justfile has '{just_ver}' "
+                    f"but pkgs/bubblebox/default.nix has '{m_nix.group(1)}'"
+                )
+            else:
+                print(f"    bubblebox version: hosts/think/Justfile and pkgs/bubblebox/default.nix match ({just_ver})")
+    else:
+        print("    bubblebox version: hosts/think/Justfile has no bubblebox_version pin (skipped)")
 
 if errors:
     for err in errors:
@@ -179,7 +321,14 @@ scripts=(
   scripts/*.sh
   nebula/scripts/*.sh
   hosts/homeassistant/scripts/*.sh
+  hosts/think/wycliffe-vpn/connect.sh
 )
+for bin_script in hosts/think/bubblebox/files/.local/bin/*; do
+  [[ -f "$bin_script" ]] || continue
+  if head -c 256 "$bin_script" | tr -d '\0' | awk 'NR==1 && /^#!.*(\/|[[:space:]])(ba|da|k)?sh([[:space:]]|$)/ {found=1} END {exit !found}'; then
+    scripts+=("$bin_script")
+  fi
+done
 if [[ ${#scripts[@]} -eq 0 ]]; then
   echo "ERROR: no shell scripts matched for shellcheck" >&2
   exit 1
