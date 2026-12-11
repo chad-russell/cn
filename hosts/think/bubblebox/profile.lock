@@ -6,6 +6,7 @@ roots = [
     "aws",
     "bat",
     "bc",
+    "cloudflared",
     "dust",
     "eza",
     "fastfetch",
@@ -63,6 +64,14 @@ digest = "0cf574c8a840a5fb922bc408e8e817dddb81ff54b56fd7704475729b78608066"
 [package.origin]
 kind = "cache"
 url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "cloudflared"
+digest = "a965a0cc82a1484a90c8fb9a0e9f8b698829d528544bc1ac108b7515dfc28304"
+
+[package.origin]
+kind = "import"
+image = "docker.io/cloudflare/cloudflared@sha256:2fa795d0271a71c133a8f17c19a2a625e1976ad716329e0e61789f9fd8ee0091"
 
 [[package]]
 name = "dust"

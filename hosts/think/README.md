@@ -11,7 +11,7 @@ NixOS system configuration and bubblebox user layer for `think` (Intel Core Ultr
 | Nebula | native `nebula@homelab`, `10.10.0.10` |
 | Tailscale | native `services.tailscale`, on demand (disabled at boot) |
 | Backup | `restic-backups-think.timer` (daily S3) + `restic-backups-think-check.timer` (weekly) |
-| Coding agents | local CLIs via `modules/ai-harnesses.nix` (`codex`, `claude-code`, `opencode`, `antigravity-cli`, `cursor-cli`, `cloudflared`, `forgejo-cli`) + `/run/agenix/*` secrets (`~/.local/share/forgejo-cli/keys.json` included); T3 Code and Orca desktop via self-updating AppImages |
+| Coding agents | local CLIs via `modules/ai-harnesses.nix` (`codex`, `claude-code`, `opencode`, `antigravity-cli`, `cursor-cli`, `forgejo-cli`) + `/run/agenix/*` secrets (`~/.local/share/forgejo-cli/keys.json` included); T3 Code and Orca desktop via self-updating AppImages |
 | Hermes Desktop | upstream v1.0 Electron app, Nix-packaged from the `hermes-agent` flake input ([`hermes-desktop.nix`](hermes-desktop.nix)) — a client for the agent on `bee` ([Hermes Desktop](#hermes-desktop)) |
 | User layer | [`bubblebox/`](bubblebox/profile.toml) (tools, dotfiles, dconf defaults, user units, Flatpaks) + [`Justfile`](Justfile) (`cjust`) |
 | Reinstall | not scripted (see [Reinstall](#reinstall)) |

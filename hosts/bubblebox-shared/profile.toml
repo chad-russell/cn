@@ -1,0 +1,55 @@
+# Shared bubblebox base profile included by both hosts/server-bubblebox/
+# (bee, bees) and hosts/think/bubblebox/ (think).
+#
+# Requires bubblebox >= 0.5.0 (composable `include = [...]` + declarative
+# OCI imports from `sources/<name>/imports.toml`).
+#
+# Relative `files/` and `units/` below resolve next to THIS file, so shared
+# configs (.config/nvim, sops.toml, bubblebox-gc.{service,timer}) live in one
+# place with zero duplication.
+packages = [
+  "age",
+  "age-keygen",
+  "aws",
+  "bat",
+  "cloudflared",
+  "dust",
+  "eza",
+  "gh",
+  "htop",
+  "nvim",
+  "pnpm",
+  "rust-dev",
+  "slack",
+  "sops",
+  "tokei",
+  "yazi",
+]
+
+[[source]]
+name = "personal"
+kind = "git"
+url = "git+https://git.crussell.io/chad/bubblebox-pkgs.git"
+
+[[cache]]
+name = "bees"
+url = "https://bubblebox.internal.crussell.io"
+public_key = "10c3f915ab56866211b0f30be0fcf724962d75dbcbe00a2f2cc4541de07112f0"
+
+# -- Shared host-resident dotfiles & entrypoint overrides ---------------------
+[[files]]
+dst = ".config/nvim"
+kind = "dir"
+
+# Compose nvim into the sops sandbox so `sops edit` works out of the box.
+[[files]]
+dst = ".config/bubblebox/entrypoints/sops.toml"
+
+# -- Shared systemd user units ------------------------------------------------
+# Weekly store GC (mirrors nix.gc in modules/common.nix).
+[[units]]
+name = "bubblebox-gc.service"
+
+[[units]]
+name = "bubblebox-gc.timer"
+enable = true

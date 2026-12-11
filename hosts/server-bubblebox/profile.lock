@@ -1,26 +1,27 @@
-id = "851cc96f152ca19c69ab4072eebc95925473d883cf1364ac11eac58323636286"
-created_at = 1796999001
+id = "cafe75bd4db6118ddfb0caab3b212b10d89e94a1785e91e320de4f9d30bdf868"
+created_at = 1797002279
 roots = [
     "age",
     "age-keygen",
     "aws",
     "bat",
-    "btop",
-    "delta",
+    "cloudflared",
     "dust",
     "eza",
     "gh",
     "htop",
-    "just",
-    "lazygit",
     "nvim",
     "pnpm",
     "rust-dev",
     "slack",
     "sops",
     "tokei",
-    "tree",
     "yazi",
+    "btop",
+    "delta",
+    "just",
+    "lazygit",
+    "tree",
     "yq",
     "yt-dlp",
 ]
@@ -50,20 +51,12 @@ kind = "cache"
 url = "https://bubblebox.internal.crussell.io"
 
 [[package]]
-name = "btop"
-digest = "b2487e97f436b63be0b97f17eadf228ca25cf7d3f301fa93f847df10033d0b70"
+name = "cloudflared"
+digest = "a965a0cc82a1484a90c8fb9a0e9f8b698829d528544bc1ac108b7515dfc28304"
 
 [package.origin]
-kind = "cache"
-url = "https://bubblebox.internal.crussell.io"
-
-[[package]]
-name = "delta"
-digest = "5f1003d365feb3263b2159179d83c96ab245ec852f8111eadac3887ffb7890a1"
-
-[package.origin]
-kind = "cache"
-url = "https://bubblebox.internal.crussell.io"
+kind = "import"
+image = "docker.io/cloudflare/cloudflared@sha256:2fa795d0271a71c133a8f17c19a2a625e1976ad716329e0e61789f9fd8ee0091"
 
 [[package]]
 name = "dust"
@@ -92,22 +85,6 @@ url = "https://bubblebox.internal.crussell.io"
 [[package]]
 name = "htop"
 digest = "a0034e84c339bd37936f1d45c293105fa712dfe967ab1a2d27e92ba0a56f67e3"
-
-[package.origin]
-kind = "cache"
-url = "https://bubblebox.internal.crussell.io"
-
-[[package]]
-name = "just"
-digest = "d391fd478c0c74caf95567ba50a470889c7d763dfd059da41170fefbe66034d5"
-
-[package.origin]
-kind = "cache"
-url = "https://bubblebox.internal.crussell.io"
-
-[[package]]
-name = "lazygit"
-digest = "436aa1e7dcdf65ba797a73215ddc8bdef05ac4925b598b3006ae59d7db032132"
 
 [package.origin]
 kind = "cache"
@@ -178,16 +155,48 @@ kind = "cache"
 url = "https://bubblebox.internal.crussell.io"
 
 [[package]]
-name = "tree"
-digest = "e488a77ead9a31b6f2bd59d50e4074522082ba2a304748d9c03f184a4f00dc01"
+name = "yazi"
+digest = "0cac221d19a249a43a47f1773ade947cc5220a015b7edbcbe448bef7de98abbe"
 
 [package.origin]
 kind = "cache"
 url = "https://bubblebox.internal.crussell.io"
 
 [[package]]
-name = "yazi"
-digest = "0cac221d19a249a43a47f1773ade947cc5220a015b7edbcbe448bef7de98abbe"
+name = "btop"
+digest = "b2487e97f436b63be0b97f17eadf228ca25cf7d3f301fa93f847df10033d0b70"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "delta"
+digest = "5f1003d365feb3263b2159179d83c96ab245ec852f8111eadac3887ffb7890a1"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "just"
+digest = "d391fd478c0c74caf95567ba50a470889c7d763dfd059da41170fefbe66034d5"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "lazygit"
+digest = "436aa1e7dcdf65ba797a73215ddc8bdef05ac4925b598b3006ae59d7db032132"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "tree"
+digest = "e488a77ead9a31b6f2bd59d50e4074522082ba2a304748d9c03f184a4f00dc01"
 
 [package.origin]
 kind = "cache"
@@ -208,10 +217,6 @@ digest = "8e82082bcafd5ce3148624faef9c15cfafb6572fdd3f29c86569ea5d96fb6e59"
 [package.origin]
 kind = "cache"
 url = "https://bubblebox.internal.crussell.io"
-
-[[file]]
-dst = ".gitconfig"
-blob = "37e97a20472d79e317d61d3965a92d6d75c0c9f7e94d4e1119212223e2ff76fc"
 
 [[file]]
 dst = ".config/nvim/init.lua"
@@ -300,6 +305,10 @@ blob = "7d662ce4f3e05739344f796b23c3433fe185e08672e31f3dc57982c3a9cc1ffe"
 [[file]]
 dst = ".config/bubblebox/entrypoints/sops.toml"
 blob = "9ffabf45272cabb52ab2e305956c7834265aff6ed7b1c968f53607719ad0cb4f"
+
+[[file]]
+dst = ".gitconfig"
+blob = "37e97a20472d79e317d61d3965a92d6d75c0c9f7e94d4e1119212223e2ff76fc"
 
 [[unit]]
 name = "bubblebox-gc.service"

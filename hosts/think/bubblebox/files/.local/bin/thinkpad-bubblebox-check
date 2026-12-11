@@ -166,19 +166,38 @@ if [ ! -r "$profile" ]; then
   exit 1
 fi
 pairs="$(
-  # enabled unit names from profile.toml (unit blocks: name= then enable=)
-  sed -n '/^\[\[units\]\]/,/^$/p' "$profile" \
-    | awk '/^name[[:space:]]*=/{gsub(/[" \t]/,"",$3); n=$3}
-           /^enable[[:space:]]*=[[:space:]]*true/ && n!="" {print n; n=""}' \
-    | while IFS= read -r unit; do
-        case "$unit" in *.service|*.timer|*.path|*.socket) ;; *) unit="$unit.service" ;; esac
-        f="$(dirname "$profile")/units/$unit"
-        # every WantedBy target from the unit file
-        sed -n 's/^[[:space:]]*WantedBy[[:space:]]*=//p' "$f" 2>/dev/null | tr ' ' '\n' \
-          | while IFS= read -r tgt; do
-              [ -n "$tgt" ] && printf '%s\t%s\n' "$unit" "$tgt"
-            done
-      done
+  python3 - "$profile" <<'PY'
+import pathlib, re, sys, tomllib
+
+suffixes = (".service", ".timer", ".path", ".socket", ".target", ".mount", ".slice", ".scope")
+seen = set()
+units = {}
+
+def walk(p: pathlib.Path) -> None:
+    p = p.resolve()
+    if p in seen:
+        return
+    seen.add(p)
+    data = tomllib.load(p.open("rb"))
+    for inc in data.get("include", []):
+        walk(p.parent / inc)
+    for u in data.get("units", []):
+        name = u.get("name", "")
+        if not name:
+            continue
+        fname = name if name.endswith(suffixes) else f"{name}.service"
+        units[fname] = (bool(u.get("enable", False)), p.parent / "units" / fname)
+
+walk(pathlib.Path(sys.argv[1]))
+for fname, (enabled, unit_path) in units.items():
+    if not enabled or not unit_path.is_file():
+        continue
+    for line in unit_path.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^\s*WantedBy\s*=\s*(.+)$", line)
+        if m:
+            for tgt in m.group(1).split():
+                print(f"{fname}\t{tgt}")
+PY
 )"
 missing="$(printf '%s\n' "$pairs" | while IFS=$'\t' read -r unit tgt; do
   # NB: plain if — under set -e an && chain whose LAST executed test fails

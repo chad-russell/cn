@@ -37,7 +37,7 @@
   services.homelab-bubblebox.enable = true;
 
   # Shared agent CLIs (codex, claude-code, opencode 2.x, antigravity-cli,
-  # cursor-cli, cloudflared, forgejo-cli) + agent-secrets (/run/agenix/*,
+  # cursor-cli, forgejo-cli) + agent-secrets (/run/agenix/*,
   # /etc/zshenv, and ~/.local/share/forgejo-cli/keys.json)
   # come from modules/ai-harnesses.nix; T3 Code itself stays the self-updating
   # desktop AppImage managed by bubblebox (~/.local/bin/t3code). Hermes

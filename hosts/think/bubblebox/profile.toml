@@ -14,10 +14,14 @@
 # it up) and the engine mirrors profile.lock next to this file.
 # Forward-compatible with Phase 4 versioning ("nvim:stable"); for now each entry is a bare package name. (Top-level keys
 # must precede the [[source]]/[[cache]] table headers -- standard TOML.)
+# Inherits shared sources, cache, common CLI tools, .config/nvim, sops.toml,
+# and bubblebox-gc.{service,timer} from ../../bubblebox-shared/profile.toml
+# via `include = [...]` (bubblebox >= 0.5.0).
+include = ["../../bubblebox-shared/profile.toml"]
+
 packages = [
-  "age", "age-keygen", "aws", "bat", "bc", "dust", "eza", "fastfetch", "fd", "gh", "htop",
-  "nvim", "oh-my-posh", "pnpm", "psql", "railway", "rg", "rust-dev", "sops", "slack", "terraform",
-  "tokei", "uv", "vicinae", "witr", "ghostty", "wezterm", "yazi", "zoxide",
+  "bc", "fastfetch", "fd", "oh-my-posh", "psql", "railway", "rg", "terraform",
+  "uv", "vicinae", "witr", "ghostty", "wezterm", "zoxide",
 ]
 
 # -- Flatpak apps ([flatpak], bubblebox >= 0.4.0) ------------------------------
@@ -66,34 +70,8 @@ apps = [
   "org.gnome.font-viewer", "org.fedoraproject.MediaWriter",
 ]
 
-# Registries: when present, apply is PROFILE-AUTHORITATIVE -- it resolves using
-# ONLY these (no separate `source add`/`cache add` step needed). Empty -> fall
-# back to sources.toml/caches.toml.
-#
-# 2026-10-06 -- flipped to the published git source to dogfood the
-# external-consumer flow: `apply` shallow-clones it under the bubblebox data
-# dir on first use (channel.toml inside registers the bees cache as a
-# substituent automatically). After new packages merge upstream, refresh with
-# `bubblebox source update personal`; cache pulls need nothing (package
-# indexes resolve from the [[cache]] below). ~/Code/bubblebox-pkgs stays as
-# the contribution checkout (PRs; CI publishes).
-[[source]]
-name = "personal"
-kind = "git"
-url = "git+https://git.crussell.io/chad/bubblebox-pkgs.git"
-
-# Binary cache: packages built + signed by bubblebox-pkgs CI (publish.yml),
-# served by caddy on bees. With this declared, `apply --refresh` resolves
-# against it AND devshell pull-on-entry can fetch off-host. Local descriptors win whenever the cache
-# is unreachable or lacks a package (mixed local+cache setups keep working).
-[[cache]]
-name = "bees"
-url = "https://bubblebox.internal.crussell.io"
-# The profile's [[cache]] overrides the source's channel.toml, so the signing
-# key must be repeated here or verification is silently off. With it, index +
-# default-entrypoint signatures are MANDATORY (CI signs at publish; the key is
-# the one in bubblebox-pkgs channel.toml / `bubblebox cache public-key`).
-public_key = "10c3f915ab56866211b0f30be0fcf724962d75dbcbe00a2f2cc4541de07112f0"
+# Registries ([[source]] and [[cache]]) are inherited from
+# ../../bubblebox-shared/profile.toml.
 
 # -- Host-resident files (Phase B) --------------------------------------------
 # Source files live in `files/` next to this profile.toml, mirroring $HOME.
@@ -174,16 +152,8 @@ dst = ".config/ghostty/config"
 [[files]]
 dst = ".config/wezterm/wezterm.lua"
 
-[[files]]
-dst = ".config/nvim"
-kind = "dir"
-
-# sops EDIT-MODE override: composes nvim into the sops sandbox and sets EDITOR
-# so `sops edit` / polymer's `node scripts/secrets/edit.mjs` can open the
-# decrypted file (sops execs $EDITOR inside its own sandbox; the host nvim
-# wrapper is not runnable there). See the override file for the full story.
-[[files]]
-dst = ".config/bubblebox/entrypoints/sops.toml"
+# .config/nvim and .config/bubblebox/entrypoints/sops.toml are inherited from
+# ../../bubblebox-shared/profile.toml.
 
 # fj entrypoint override: writable_home so fj reads/writes credentials where
 # T3 Code expects them (deployed declaratively by `bubblebox apply`).
@@ -329,10 +299,4 @@ enable = true
 name = "dconf-bubblebox-compile.path"
 enable = true
 
-# Weekly store GC (mirrors nix.gc in modules/common.nix).
-[[units]]
-name = "bubblebox-gc.service"
-
-[[units]]
-name = "bubblebox-gc.timer"
-enable = true
+# bubblebox-gc.{service,timer} are inherited from ../../bubblebox-shared/profile.toml.

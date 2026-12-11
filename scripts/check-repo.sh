@@ -107,26 +107,52 @@ print(f"    secrets: {len(disk_secrets)} .age files verified against secrets.nix
 
 # ── 3. Bubblebox profile.toml + profile.lock + orphan checks ─────────
 required_bubblebox_dirs = [
-    root / "hosts" / "think" / "bubblebox",
-    root / "hosts" / "server-bubblebox",
+    (root / "hosts" / "bubblebox-shared", False),
+    (root / "hosts" / "think" / "bubblebox", True),
+    (root / "hosts" / "server-bubblebox", True),
 ]
 bubblebox_dirs = []
-for bdir in required_bubblebox_dirs:
+for bdir, needs_lock in required_bubblebox_dirs:
     if bdir.is_dir():
-        bubblebox_dirs.append(bdir)
+        bubblebox_dirs.append((bdir, needs_lock))
     else:
         errors.append(f"bubblebox: required profile directory missing: {bdir.relative_to(root)}")
 
 unit_suffixes = (".service", ".timer", ".path", ".socket", ".target", ".mount", ".slice", ".scope")
 
-for bdir in bubblebox_dirs:
+
+def resolve_included_packages(p: pathlib.Path, seen: set[pathlib.Path]) -> set[str]:
+    rp = p.resolve()
+    if rp in seen:
+        return set()
+    seen.add(rp)
+    if not rp.is_file():
+        errors.append(f"{p}: included profile not found")
+        return set()
+    try:
+        parsed = tomllib.loads(rp.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as exc:
+        errors.append(f"{rp.relative_to(root)}: invalid TOML: {exc}")
+        return set()
+    pkgs = set(parsed.get("packages", []))
+    for imp in parsed.get("imports", []):
+        name = imp.get("name")
+        if name:
+            pkgs.add(name)
+    for inc in parsed.get("include", []):
+        pkgs |= resolve_included_packages(rp.parent / inc, seen)
+    return pkgs
+
+
+for bdir, needs_lock in bubblebox_dirs:
     rel_bdir = bdir.relative_to(root)
     profile_path = bdir / "profile.toml"
     lock_path = bdir / "profile.lock"
 
     profile = None
     lock = None
-    for path in (profile_path, lock_path):
+    check_paths = (profile_path, lock_path) if needs_lock else (profile_path,)
+    for path in check_paths:
         if not path.is_file():
             errors.append(f"{path.relative_to(root)}: missing required file")
             continue
@@ -143,19 +169,20 @@ for bdir in bubblebox_dirs:
     if profile is None:
         continue
 
+    resolved_pkgs = resolve_included_packages(profile_path, set())
+
     if lock is not None:
-        profile_pkgs = set(profile.get("packages", []))
         lock_roots = set(lock.get("roots", []))
-        for missing in sorted(profile_pkgs - lock_roots):
+        for missing in sorted(resolved_pkgs - lock_roots):
             errors.append(
-                f"{rel_bdir}/profile.lock: missing root '{missing}' declared in profile.toml"
+                f"{rel_bdir}/profile.lock: missing root '{missing}' declared in profile.toml (including includes)"
             )
-        for extra in sorted(lock_roots - profile_pkgs):
+        for extra in sorted(lock_roots - resolved_pkgs):
             errors.append(
-                f"{rel_bdir}/profile.lock: extra root '{extra}' not declared in profile.toml"
+                f"{rel_bdir}/profile.lock: extra root '{extra}' not declared in profile.toml (including includes)"
             )
         lock_pkgs = lock.get("package", [])
-        if profile_pkgs and not lock_pkgs:
+        if resolved_pkgs and not lock_pkgs:
             errors.append(f"{rel_bdir}/profile.lock: no [[package]] entries locked")
         for pkg_entry in lock_pkgs:
             if not pkg_entry.get("name") or not pkg_entry.get("digest"):
@@ -221,8 +248,8 @@ for bdir in bubblebox_dirs:
                 )
 
     print(
-        f"    {rel_bdir}: profile.toml & profile.lock valid "
-        f"({len(profile.get('packages', []))} pkgs, {len(files_entries)} [[files]], {len(units_entries)} [[units]], no orphans)"
+        f"    {rel_bdir}: profile.toml{' & profile.lock' if needs_lock else ''} valid "
+        f"({len(resolved_pkgs)} pkgs, {len(files_entries)} [[files]], {len(units_entries)} [[units]], no orphans)"
     )
 
 # ── 4. Caddy route hostname coverage in docs/service-map.md ──────────

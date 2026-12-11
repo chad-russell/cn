@@ -670,7 +670,21 @@ status:
     echo
     echo "=== bubblebox wrappers (~/.local/bin/) ==="
     dst_bin="${HOME}/.local/bin"
-    for t in $(python3 -c 'import tomllib; print(" ".join(tomllib.load(open("{{ bubblebox_profile }}","rb"))["packages"]))'); do
+    for t in $(python3 -c '
+import pathlib, tomllib
+seen, pkgs = set(), []
+def walk(p):
+    p = p.resolve()
+    if p in seen: return
+    seen.add(p)
+    d = tomllib.load(open(p, "rb"))
+    for inc in d.get("include", []):
+        walk(p.parent / inc)
+    for pkg in d.get("packages", []):
+        if pkg not in pkgs: pkgs.append(pkg)
+walk(pathlib.Path("{{ bubblebox_profile }}"))
+print(" ".join(pkgs))
+'); do
       if [ -x "${dst_bin}/${t}" ]; then echo "  ok   ${t}"; else echo "  MISS ${t}"; fi
     done
     echo

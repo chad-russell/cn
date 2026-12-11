@@ -31,14 +31,19 @@ let
   hostname = config.networking.hostName;
   ntfyUrl = config.homelab.ntfyUrl or "https://ntfy.internal.crussell.io/homelab-alerts";
 
-  # Bundle hosts/server-bubblebox/ into the Nix store (excluding README.md so
-  # doc-only edits never drift host toplevels). This decouples bee and bees
-  # from whatever branch or state ~/Code/cn happens to be on locally.
-  serverProfileDir = builtins.path {
-    name = "server-bubblebox";
-    path = ../hosts/server-bubblebox;
-    filter = path: _type: baseNameOf path != "README.md";
+  # Bundle hosts/server-bubblebox/ alongside its included hosts/bubblebox-shared/
+  # base into the Nix store (excluding README.md so doc-only edits never drift
+  # host toplevels). Preserving the sibling layout lets `include = ["../bubblebox-shared/profile.toml"]`
+  # resolve directly inside /nix/store, decoupling bee and bees from whatever
+  # branch or state ~/Code/cn happens to be on locally.
+  serverProfilesRoot = lib.fileset.toSource {
+    root = ../hosts;
+    fileset = lib.fileset.unions [
+      (lib.fileset.difference ../hosts/server-bubblebox ../hosts/server-bubblebox/README.md)
+      ../hosts/bubblebox-shared
+    ];
   };
+  serverProfileDir = "${serverProfilesRoot}/server-bubblebox";
 
   # bubblebox >= 0.5.0 reads the committed profile.lock directly beside the
   # symlinked profile.toml, handles 0444 Nix-store source blobs atomically,
