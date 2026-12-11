@@ -5,8 +5,8 @@
 # OCI imports from `sources/<name>/imports.toml`).
 #
 # Relative `files/` and `units/` below resolve next to THIS file, so shared
-# configs (.config/nvim, sops.toml, bubblebox-gc.{service,timer}) live in one
-# place with zero duplication.
+# configs (.config/nvim, .config/oh-my-posh.json, sops.toml,
+# bubblebox-gc.{service,timer}) live in one place with zero duplication.
 packages = [
   "age",
   "age-keygen",
@@ -18,12 +18,14 @@ packages = [
   "gh",
   "htop",
   "nvim",
+  "oh-my-posh",
   "pnpm",
   "rust-dev",
   "slack",
   "sops",
   "tokei",
   "yazi",
+  "zoxide",
 ]
 
 [[source]]
@@ -40,6 +42,9 @@ public_key = "10c3f915ab56866211b0f30be0fcf724962d75dbcbe00a2f2cc4541de07112f0"
 [[files]]
 dst = ".config/nvim"
 kind = "dir"
+
+[[files]]
+dst = ".config/oh-my-posh.json"
 
 # Compose nvim into the sops sandbox so `sops edit` works out of the box.
 [[files]]

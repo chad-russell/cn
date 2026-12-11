@@ -1,5 +1,5 @@
-id = "4abca202096e9f1d1071ed4aa7029783373d9cb73e907a02d92012adc3f147e2"
-created_at = 1797029627
+id = "522b5ebd4811b271834742cc65a9c713ba99bbca132dc7ad2d1342691ee1fe53"
+created_at = 1797032275
 roots = [
     "age",
     "age-keygen",
@@ -11,15 +11,18 @@ roots = [
     "gh",
     "htop",
     "nvim",
+    "oh-my-posh",
     "pnpm",
     "rust-dev",
     "slack",
     "sops",
     "tokei",
     "yazi",
+    "zoxide",
     "agent-browser",
     "btop",
     "delta",
+    "fzf",
     "just",
     "lazygit",
     "tree",
@@ -53,7 +56,7 @@ url = "https://bubblebox.internal.crussell.io"
 
 [[package]]
 name = "cloudflared"
-digest = "4cd07fa83a2d616eae98f26114b8e1026000a7ead8292281578dde30c8794205"
+digest = "b798967d4043bec9e11ca281cdd831ef3a39750cf85e497401a9db684a59911a"
 
 [package.origin]
 kind = "import"
@@ -116,6 +119,14 @@ kind = "cache"
 url = "https://bubblebox.internal.crussell.io"
 
 [[package]]
+name = "oh-my-posh"
+digest = "a5182e827174438b25a07f5e6822a6fdbff33eb5faec0e72eba70296a58fa29d"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
 name = "pnpm"
 digest = "bfaf9bf81d3f94f992d2cf32f60b4f927dbb33b759346ba6ceaf844dde2a6109"
 
@@ -164,6 +175,14 @@ kind = "cache"
 url = "https://bubblebox.internal.crussell.io"
 
 [[package]]
+name = "zoxide"
+digest = "1a21798f748b5d6213503f36f803955bc72b458357b121794ab25898f3a4c5c0"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
 name = "agent-browser"
 digest = "d6373968b21c0fe565e5be64240b34095942ffe55768700f76dbdaa59d8f3058"
 
@@ -182,6 +201,14 @@ url = "https://bubblebox.internal.crussell.io"
 [[package]]
 name = "delta"
 digest = "5f1003d365feb3263b2159179d83c96ab245ec852f8111eadac3887ffb7890a1"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "fzf"
+digest = "f531b86d295bf48f4c9d8a517b1243aeb46656a7a516f0d5fd3359d2cc61fef9"
 
 [package.origin]
 kind = "cache"
@@ -312,12 +339,20 @@ dst = ".config/nvim/queries/markdown/highlights.scm"
 blob = "7d662ce4f3e05739344f796b23c3433fe185e08672e31f3dc57982c3a9cc1ffe"
 
 [[file]]
+dst = ".config/oh-my-posh.json"
+blob = "0c71369635e68245321ad0a35e0cfc55c70eb5aa7f5fe5f30b00ec272936d241"
+
+[[file]]
 dst = ".config/bubblebox/entrypoints/sops.toml"
 blob = "9ffabf45272cabb52ab2e305956c7834265aff6ed7b1c968f53607719ad0cb4f"
 
 [[file]]
 dst = ".gitconfig"
 blob = "37e97a20472d79e317d61d3965a92d6d75c0c9f7e94d4e1119212223e2ff76fc"
+
+[[file]]
+dst = ".zshrc"
+blob = "7218948440e15c745b5cd569e6c7a661cdb5570ac8cdd7e00988cc7b64470701"
 
 [[unit]]
 name = "bubblebox-gc.service"

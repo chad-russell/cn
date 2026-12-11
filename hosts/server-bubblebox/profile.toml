@@ -1,14 +1,14 @@
 # Shared headless server bubblebox profile for bee and bees.
 #
-# Inherits common sources, cache, CLI tools, .config/nvim, sops.toml, and
+# Inherits common sources, cache, CLI tools (including oh-my-posh and zoxide),
+# .config/nvim, .config/oh-my-posh.json, sops.toml, and
 # bubblebox-gc.{service,timer} from ../bubblebox-shared/profile.toml via
 # `include = [...]` (bubblebox >= 0.5.0). Applied automatically on bee and
 # bees at NixOS switch and boot via modules/bubblebox-host.nix.
 #
-# Prompt, bootstrap, and systemd-unit tools (git, vim, curl, fzf, oh-my-posh,
-# zoxide, rg, fd, jq, uv) stay host-native in Nix (modules/base-server.nix +
-# modules/server-shell.nix) so login shells and system units never depend on
-# FUSE mounts.
+# Bootstrap and systemd-unit tools (git, vim, curl, rg, fd, jq, uv) stay
+# host-native in Nix (modules/base-server.nix + modules/server-shell.nix) so
+# system units and recovery shells never depend on FUSE mounts.
 #
 # Refresh package digests against the bees cache and update profile.lock:
 #   bubblebox --profile ~/Code/cn/hosts/server-bubblebox/profile.toml apply --refresh
@@ -19,6 +19,7 @@ packages = [
   "agent-browser",
   "btop",
   "delta",
+  "fzf",
   "just",
   "lazygit",
   "tree",
@@ -29,3 +30,6 @@ packages = [
 # -- Server-specific dotfiles -------------------------------------------------
 [[files]]
 dst = ".gitconfig"
+
+[[files]]
+dst = ".zshrc"

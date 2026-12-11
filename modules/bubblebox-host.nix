@@ -141,6 +141,14 @@ let
       fi
     fi
 
+    # Drop the legacy 0-byte ~/.zshrc placeholder left by the old
+    # systemd-tmpfiles rule so bubblebox links ~/.zshrc cleanly without leaving
+    # a 0-byte ~/.zshrc.bak.* clutter file (non-empty user files are preserved
+    # and backed up by bubblebox apply as usual).
+    if [ ! -L "$HOME/.zshrc" ] && [ -f "$HOME/.zshrc" ] && [ ! -s "$HOME/.zshrc" ]; then
+      rm -f "$HOME/.zshrc"
+    fi
+
     # Realize the committed profile + lock from the Nix store (bubblebox >= 0.5.0
     # reads the committed mirror lock directly, diffs removals against the local
     # lock, pulls missing digests from the signed bees cache, syncs [[files]]
