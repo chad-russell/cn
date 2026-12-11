@@ -3,7 +3,8 @@
 # Pinned to v1.0.0 ("The Olympus Release") in flake.nix.
 # Delivery platform: Discord (#general + DMs) via `hermes-agent.service`.
 # Remote client API: `hermes-serve.service` on Nebula 10.10.0.12:9119.
-# Shared state dir: /var/lib/hermes/.hermes (2770 crussell:hermes).
+# Shared state dir: /var/lib/hermes/.hermes (2750 crussell:hermes — never
+# group-writable; see "HERMES_HOME must not be group-writable" below).
 
 {
   config,
@@ -17,11 +18,12 @@ let
 in
 {
   # crussell needs membership in the `hermes` group to read/write the
-  # gateway's state dir (/var/lib/hermes/.hermes, mode 2770 crussell:hermes)
-  # when the desktop app SSHes in and spawns `hermes serve`. Without this,
-  # `hermes serve` crashes on startup with PermissionError on .env. NixOS
-  # merges extraGroups lists across modules, so this appends to base-server's
-  # [wheel].
+  # gateway's state dir (/var/lib/hermes/.hermes, 2750 crussell:hermes)
+  # from the desktop app's SSH connection, which attaches to the gateway
+  # there (v1.0: `hermes gateway attach`; it used to spawn `hermes serve`,
+  # which crashed on startup with PermissionError on .env without this).
+  # NixOS merges extraGroups lists across modules, so this appends to
+  # base-server's [wheel].
   #
   # The `hermes` group is declared here (not by the hermes-agent module)
   # because we set services.hermes-agent.createUser = false to avoid the
@@ -48,6 +50,53 @@ in
     group = "hermes";
   };
 
+  # ── HERMES_HOME must not be group-writable ───────────────────────
+  # Hermes' control plane finds the running gateway through a socket in
+  # HERMES_HOME, and refuses to use it while another user could write to
+  # the directory (and so swap the socket): hermes_cli/
+  # gateway_runtime_discovery.py, home_mode_unsafe. Everything that drives
+  # the gateway from outside its own unit goes through it — `hermes chat`,
+  # the `hermes gateway attach` that Hermes Desktop's SSH connection runs,
+  # and, since v1.0, `hermes serve` itself: a standalone serve no longer
+  # runs chat turns, it relays every client /api/ws socket to the gateway
+  # over that control socket.
+  #
+  # The check forgives a group-write bit only when the group is the owner's
+  # private group. Ours is `hermes`, and crussell's primary group is `users`
+  # (the rootless-podman newuidmap fix), so the module's 2770 can never
+  # pass. Until 2026-12-11 nothing external could reach the gateway: SSH
+  # attach died with unsafe_control_permissions, and Remote machine got as
+  # far as HTTP before `hermes serve` closed every WebSocket with 4513,
+  # "gateway unavailable ... (no running gateway (unsafe_control_
+  # permissions))" — from the moment v1.0 was deployed, so the mobile
+  # clients too.
+  #
+  # Dropping group-write is safe here: crussell owns the directory, is the
+  # only member of `hermes`, and runs every Hermes unit (the group sharing
+  # is a leftover from a separate `hermes` user). The setgid bit stays, so
+  # new files keep group hermes.
+  #
+  # It takes two declarations, because the hermes-agent module enforces
+  # 2770 itself: a tmpfiles rule for HERMES_HOME, and a `chmod 2770` in its
+  # `hermes-agent-setup` activation on every switch.
+  #   - At boot, tmpfiles: NixOS writes `systemd.tmpfiles.rules` into
+  #     00-nixos.conf, one line per rule and in list order — an order
+  #     property on a list element does not move it (checked in the built
+  #     file). So the rule below ships in its own file, named to sort
+  #     before 00-nixos.conf: when two files name a path, systemd-tmpfiles
+  #     applies the lexicographically earliest file and ignores the other
+  #     ("Duplicate line for path", a notice, exit 0 — measured on systemd
+  #     262, both name orders).
+  #   - On a switch, activation: a switch does not re-run systemd-tmpfiles
+  #     (bees's setup unit last started at boot, across many deploys), so
+  #     without the script below every deploy would leave 2770 in place
+  #     until the next reboot.
+  # Clearing the bit by hand on 2026-12-11 flipped `hermes serve`'s relay
+  # from unavailable to ready on its own (it re-dials every ≤30 s); neither
+  # unit restarted.
+  environment.etc."tmpfiles.d/00-hermes-home.conf".text = ''
+    d /var/lib/hermes/.hermes 2750 crussell hermes - -
+  '';
   systemd.tmpfiles.rules = [
     # HERMES_HOME state-dir parent. The hermes-agent module's activation
     # creates /var/lib/hermes at switch time, but if the state is ever wiped
@@ -56,12 +105,8 @@ in
     # observed live at the 2026-11-06 fresh-start wipe. Declare it here so
     # tmpfiles guarantees it at boot/apply, same convention as the module:
     # 2770 + setgid, crussell:hermes (the three units share via the group).
-    # NOTE: `hermes chat` from an interactive shell still fails with
-    # unsafe_control_permissions — upstream's gateway discovery rejects the
-    # group bits on HERMES_HOME itself (gateway_runtime_discovery.home_mode_
-    # unsafe). Pre-existing upstream behavior, unrelated to this rule; the
-    # delivery surfaces (Discord gateway, hermes-serve API) don't use that
-    # path.
+    # Only HERMES_HOME itself, one level down, must drop the group-write
+    # bit.
     "d /var/lib/hermes 2770 crussell hermes -"
     # /bin/true compat symlink: hermes ≥0.21's restart-safe-scope probe runs
     # `systemd-run --user --scope -- /bin/true` (tools/process_registry.py);
@@ -70,6 +115,12 @@ in
     # scope ... unavailable"). Verified live 2026-09-04.
     "L+ /bin/true - - - - ${pkgs.coreutils}/bin/true"
   ];
+
+  system.activationScripts.hermes-home-not-group-writable =
+    lib.stringAfter [ "hermes-agent-setup" ]
+      ''
+        chmod 2750 /var/lib/hermes/.hermes
+      '';
 
   # ── Hermes Agent gateway ────────────────────────────────────────
   # Discord is the delivery platform (lane model — see the platform
@@ -97,12 +148,14 @@ in
     workingDirectory = "/home/crussell";
 
     # Expose the `hermes` CLI system-wide (and export HERMES_HOME pointing at
-    # the service's state dir) so it's on PATH for SSH login shells. This lets
-    # the desktop app's "Connect via SSH" mode spawn `hermes serve --isolated
-    # --host 127.0.0.1 --port 0` on bee over Nebula SSH and tunnel it back to
-    # the laptop, attaching the desktop UI to bee's agent state. Loopback bind
-    # → no auth provider needed; the SSH key is the gate. The spawned `serve`
-    # shares /var/lib/hermes/.hermes with the long-running gateway service.
+    # the service's state dir) so it's on PATH for SSH login shells. Hermes
+    # Desktop's SSH connection drives bee's agent from the laptop by
+    # attaching to this gateway over Nebula SSH: v1.0 runs `hermes gateway
+    # attach` here (it used to spawn `hermes serve --isolated --host
+    # 127.0.0.1 --port 0` and tunnel it back). Loopback bind → no auth
+    # provider needed; the SSH key is the gate. Either way the spawned work
+    # shares /var/lib/hermes/.hermes with the long-running gateway service,
+    # and the attach depends on "HERMES_HOME must not be group-writable".
     addToSystemPackages = true;
 
     settings = {
@@ -549,6 +602,16 @@ in
   # the provider mints and verifies itself — no IDP, no database. The Android
   # client authenticates via POST /auth/password-login. The SECRET must be
   # stable across restarts or all sessions are invalidated on every redeploy.
+  #
+  # Since v1.0 this process does not run chat turns: it relays each client
+  # WebSocket to the gateway (dashboard.sessions = "gateway", the default),
+  # so chats started here run in `hermes-agent.service` and outlive this
+  # unit. That relay reaches the gateway through HERMES_HOME's control
+  # socket, which is why it needs the non-group-writable mode declared
+  # above; while that was 2770, /api/status reported
+  # `session_relay.state = "unavailable"` and every client socket was
+  # closed with 4513. Check that field first when a remote client connects
+  # over HTTP but drops on the WebSocket.
   systemd.services.hermes-serve = {
     description = "Hermes Serve API (Nebula 10.10.0.12:9119)";
     wantedBy = [ "multi-user.target" ];
