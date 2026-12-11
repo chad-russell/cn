@@ -55,8 +55,9 @@ AUTH_SECRET=<openssl rand -hex 32>
   `kaneo_postgres_data` volume — a later changed value will not match
   the database. Generate fresh values only for a new install.
 - Non-secret env lives in `kaneo.container` (`KANEO_CLIENT_URL`,
-  `POSTGRES_HOST/DB/USER`, `TRUSTED_PROXIES`, `TZ`; `KANEO_API_URL` is
-  deliberately unset — the bundled image derives it from the client URL).
+  `DISABLE_REGISTRATION=true`, `POSTGRES_HOST/DB/USER`, `TRUSTED_PROXIES`,
+  `TZ`; `KANEO_API_URL` is deliberately unset — the bundled image derives it
+  from the client URL).
 
 The committed `kaneo-env.age` was generated and age-encrypted at
 creation time (2026-11-12) with fresh random values — no placeholder
@@ -79,11 +80,13 @@ the volume's first init.
    systemctl status kaneo kaneo-postgres
    ```
 4. Visit <https://kaneo.crussell.io> and create the first account —
-   that account is the instance admin. (First-boot registration is
-   open because `DISABLE_REGISTRATION` is deliberately unset.)
-5. **Close registration** — in the admin UI instance settings, or as a
-   follow-up env change (`Environment=DISABLE_REGISTRATION=true` in
-   `kaneo.container` + redeploy + `systemctl restart kaneo`).
+   that account is the instance admin. (For a fresh install with an empty
+   DB, temporarily remove `DISABLE_REGISTRATION=true` in
+   `hosts/bees/kaneo/kaneo.container`, create the admin account, then
+   re-enable it.)
+5. **Confirm registration is locked** — `DISABLE_REGISTRATION=true` is
+   set in `hosts/bees/kaneo/kaneo.container` so only invited accounts can
+   sign up.
 6. Next night, check the dump + freshness check:
    ```bash
    ls -lt /var/lib/kaneo/db-dumps/ | head

@@ -23,7 +23,7 @@ Btrfs RAID1 storage server exporting NFS/SMB shares for media, photos, backups, 
 | `nfs-server.service` | system | TCP `2049` (`192.168.20.0/24`) | NFSv4 exports: `/pool/media` (`fsid=1`), `/pool/photos` (`fsid=2`), `/pool/backups` (`fsid=3`), `/pool/surveillance` (`fsid=4`); all `rw,no_subtree_check,no_root_squash` |
 | `samba-smbd.service` + `samba-wsdd.service` + `avahi-daemon.service` | system | TCP `445` (LAN + Nebula) | Guest-accessible SMB shares (`media`, `photos`, `backups`, `surveillance`, `force user = crussell`) + mDNS/WSDD discovery |
 | `rustfs.service` + `rustfs-bucket-init.service` | quadlet + oneshot | `10.10.0.3:9000` (Nebula-only) | Shared S3 object store on `/pool/rustfs` (UID/GID `10001:10001`, single path over Btrfs RAID1; console disabled); bootstraps `openobserve` bucket for central logs |
-| `smartd.service` | system | local | Background SMART monitoring; paired with `nas-disks` and `nas-pool-space` (<90%) freshness checks |
+| `smartd.service` | system | local | Background SMART monitoring with ntfy push alerts (`homelab-alerts`), paired with daily `nas-disks` and `nas-pool-space` (<90%) freshness checks |
 | Btrfs maintenance timers | system | scheduled | Monthly scrub + quarterly balance on `/pool` (`btrfs-maintenance.nix`) |
 | `beszel-agent.service` | system | outbound WebSocket | Reports root + `/pool` + SMART health (`smartctl` via `CAP_SYS_ADMIN`, `CAP_SYS_RAWIO`) |
 | `vector.service` | system | outbound (`10.10.0.6:5080`) | Journald → OpenObserve log shipper |
