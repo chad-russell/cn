@@ -1,0 +1,39 @@
+# Weekly upstream version check for non-flake pinned dependencies in cn.
+#
+# Acts as a lightweight Dependabot-style alert for manually-pinned packages,
+# flake tags, and quadlet container images (dsh, bubblebox, hermes-agent,
+# immich, kaneo, jellyfin, zot, openobserve, rustfs).
+#
+# Runs scripts/check-updates.sh against main and pings ntfy cn-ci ONLY when
+# at least one newer stable release exists (silent when everything is up to
+# date). Failure alerts always ping ntfy cn-ci so broken runs never go silent.
+name: check-updates
+
+on:
+  schedule:
+    # Mondays 10:15 UTC (~06:15 America/New_York) — right after update-flake.yml.
+    - cron: "15 10 * * 1"
+  workflow_dispatch: {}
+
+jobs:
+  check-updates:
+    runs-on: nix-host
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        run: |
+          set -eu
+          git init -q .
+          git remote add origin "https://${GITHUB_ACTOR:-x-access-token}:${{ secrets.GITHUB_TOKEN }}@git.crussell.io/chad/cn.git"
+          git fetch --depth 1 origin "+refs/heads/main:"
+          git checkout --detach FETCH_HEAD
+
+      - name: Check upstream versions
+        run: ./scripts/check-updates.sh --notify-ntfy http://127.0.0.1:8090/cn-ci
+
+      - name: Notify failure (ntfy cn-ci)
+        if: failure()
+        run: |
+          curl -s -H "Title: check-updates FAILED" -H "Priority: urgent" -H "Tags: warning" \
+            -d "Weekly upstream version check failed — logs: https://git.crussell.io/chad/cn/actions" \
+            http://127.0.0.1:8090/cn-ci >/dev/null || true
