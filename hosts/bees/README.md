@@ -108,14 +108,14 @@ All paths are relative to `hosts/bees/`; `configuration.nix` imports each host m
 - `configuration.nix` — host config, E610 networking, cert freshness check, Caddy `OnFailure` drop-in
 - `disk-config.nix` — NVMe disk layout
 - `caddy.nix` + `caddy/` — internal Caddy quadlet, Dockerfile, Caddyfile, route snippets, auto-restart activation
-- `media-services.nix` + `{jellyfin,sonarr,radarr,prowlarr,qbittorrent}.container` — media stack quadlets
-- `services.nix` + `{linkding,papra}.container` — Linkding and Papra quadlets
-- `immich-native.nix`, `immich-quadlet.nix`, `immich-{server,machine-learning}.container` — Immich stack + nightly `pg_dump`
-- `kaneo.nix` + `kaneo*.{container,network}` — Kaneo PM stack + nightly `pg_dump`
-- `chex-mix-timer.nix` + `chex-mix-timer*.{container,network}` — Chex Mix Timer PWA stack + secret-sync
+- `media-services.nix` + `media/` — media stack quadlets (`jellyfin`, `sonarr`, `radarr`, `prowlarr`, `qbittorrent`)
+- `services.nix` + `services/` — Linkding and Papra quadlets
+- `immich-native.nix`, `immich-quadlet.nix` + `immich/` — Immich stack + nightly `pg_dump`
+- `kaneo.nix` + `kaneo/` — Kaneo PM stack + nightly `pg_dump`
+- `chex-mix-timer.nix` + `chex-mix-timer/` — Chex Mix Timer PWA stack + secret-sync
 - `ntfy.nix`, `datenight.nix` + `datenight/`, `nsfw-suite.nix`, `beszel.nix`, `harmonia.nix` — native host services
-- `openobserve.nix` + `openobserve.container` — central log search
-- `zot-registry.nix` + `zot.container` + `zot-config.json` — Nebula-only OCI registry
+- `openobserve.nix` + `openobserve/` — central log search
+- `zot-registry.nix` + `zot/` — Nebula-only OCI registry (`zot.container`, `zot-config.json`)
 - `comfyui.nix`, `llama-server.nix` — on-demand Strix Halo GPU workloads
 - `e610-watchdog.nix` — Intel E610 NIC link watchdog
 - `forgejo-runner.nix` — `nix-host` Forgejo Actions runner

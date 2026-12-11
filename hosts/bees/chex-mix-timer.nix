@@ -66,19 +66,19 @@
   };
 
   environment.etc."containers/systemd/chex-mix-timer.network" = {
-    source = ./chex-mix-timer.network;
+    source = ./chex-mix-timer/chex-mix-timer.network;
     mode = "0644";
   };
   environment.etc."containers/systemd/chex-mix-timer-redis.container" = {
-    source = ./chex-mix-timer-redis.container;
+    source = ./chex-mix-timer/chex-mix-timer-redis.container;
     mode = "0644";
   };
   environment.etc."containers/systemd/chex-mix-timer-backend.container" = {
-    source = ./chex-mix-timer-backend.container;
+    source = ./chex-mix-timer/chex-mix-timer-backend.container;
     mode = "0644";
   };
   environment.etc."containers/systemd/chex-mix-timer-frontend.container" = {
-    source = ./chex-mix-timer-frontend.container;
+    source = ./chex-mix-timer/chex-mix-timer-frontend.container;
     mode = "0644";
   };
 

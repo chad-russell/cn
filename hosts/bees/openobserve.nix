@@ -1,7 +1,7 @@
 # ── bees: OpenObserve central log search ────────────────────────────
 #
 # Quadlet source + secret + health freshness check. Data plane: see
-# openobserve.container header. Every host's Vector shipper feeds it
+# openobserve/openobserve.container header. Every host's Vector shipper feeds it
 # (modules/vector-log-shipper.nix); parquet lands in RustFS on nas.
 
 {
@@ -13,7 +13,7 @@
 
 {
   environment.etc."containers/systemd/openobserve.container" = {
-    source = ./openobserve.container;
+    source = ./openobserve/openobserve.container;
     mode = "0644";
   };
 

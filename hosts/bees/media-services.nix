@@ -21,9 +21,9 @@
   # Runs as uid 995 (carried over from the native NixOS module) so it reads
   # the existing /var/lib/jellyfin data unchanged. The container binds the
   # same paths the native service used and passes the same jellyfin flags,
-  # keeping the library DB and config valid. See hosts/bees/jellyfin.container.
+  # keeping the library DB and config valid. See hosts/bees/media/jellyfin.container.
   environment.etc."containers/systemd/jellyfin.container" = {
-    source = ./jellyfin.container;
+    source = ./media/jellyfin.container;
     mode = "0644";
   };
   users.groups.jellyfin = {
@@ -41,9 +41,9 @@
   # ── Sonarr (podman quadlet) ─────────────────────────────────────
   # Runs as uid 274 via the linuxserver image's PUID/PGID (PGID = media, 2000),
   # so it reads the existing /var/lib/sonarr/.config/NzbDrone data unchanged.
-  # See hosts/bees/sonarr.container.
+  # See hosts/bees/media/sonarr.container.
   environment.etc."containers/systemd/sonarr.container" = {
-    source = ./sonarr.container;
+    source = ./media/sonarr.container;
     mode = "0644";
   };
   users.users.sonarr = {
@@ -57,9 +57,9 @@
   # ── Radarr (podman quadlet) ─────────────────────────────────────
   # Runs as uid 275 via the linuxserver image's PUID/PGID (PGID = media, 2000),
   # so it reads the existing /var/lib/radarr/.config/Radarr data unchanged.
-  # See hosts/bees/radarr.container.
+  # See hosts/bees/media/radarr.container.
   environment.etc."containers/systemd/radarr.container" = {
-    source = ./radarr.container;
+    source = ./media/radarr.container;
     mode = "0644";
   };
   users.users.radarr = {
@@ -74,9 +74,9 @@
   # Runs as uid 993 via the linuxserver image's PUID/PGID (PGID = media, 2000),
   # so it reads the existing /var/lib/prowlarr data unchanged. No /mnt/media
   # mount — Prowlarr is an indexer manager, not a media service.
-  # See hosts/bees/prowlarr.container.
+  # See hosts/bees/media/prowlarr.container.
   environment.etc."containers/systemd/prowlarr.container" = {
-    source = ./prowlarr.container;
+    source = ./media/prowlarr.container;
     mode = "0644";
   };
   users.users.prowlarr = {
@@ -92,9 +92,9 @@
   # Downloads go to /mnt/media/Downloads. The native --profile data dir
   # (/var/lib/qBittorrent) was consolidated into linuxserver's flat layout;
   # webui is 8080, torrenting port 51413 (Session\Port in qBittorrent.conf).
-  # See hosts/bees/qbittorrent.container.
+  # See hosts/bees/media/qbittorrent.container.
   environment.etc."containers/systemd/qbittorrent.container" = {
-    source = ./qbittorrent.container;
+    source = ./media/qbittorrent.container;
     mode = "0644";
   };
   users.users.qbittorrent = {

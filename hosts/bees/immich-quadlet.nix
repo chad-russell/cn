@@ -24,11 +24,11 @@
 
 {
   environment.etc."containers/systemd/immich-server.container" = {
-    source = ./immich-server.container;
+    source = ./immich/immich-server.container;
     mode = "0644";
   };
   environment.etc."containers/systemd/immich-machine-learning.container" = {
-    source = ./immich-machine-learning.container;
+    source = ./immich/immich-machine-learning.container;
     mode = "0644";
   };
 

@@ -9,7 +9,7 @@ Image=ghcr.io/papra-hq/papra:latest
 # (hosts/bees/podman-auto-update.nix) track the floating tag.
 AutoUpdate=registry
 ContainerName=papra
-EnvironmentFile=/var/lib/papra/auth.env
+EnvironmentFile=/run/agenix/papra-env
 Environment=APP_BASE_URL=https://papra.internal.crussell.io
 Environment=TZ=America/New_York
 PublishPort=30083:1221

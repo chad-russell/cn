@@ -33,15 +33,15 @@
   };
 
   environment.etc."containers/systemd/kaneo.container" = {
-    source = ./kaneo.container;
+    source = ./kaneo/kaneo.container;
     mode = "0644";
   };
   environment.etc."containers/systemd/kaneo-postgres.container" = {
-    source = ./kaneo-postgres.container;
+    source = ./kaneo/kaneo-postgres.container;
     mode = "0644";
   };
   environment.etc."containers/systemd/kaneo.network" = {
-    source = ./kaneo.network;
+    source = ./kaneo/kaneo.network;
     mode = "0644";
   };
 

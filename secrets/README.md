@@ -19,8 +19,6 @@ Every file is encrypted to the single age key below. "Consumed by" is where the 
 | `discord-infra-webhook.age` | Discord webhook for the bees liveness watch | `hosts/gateway/bees-watch.nix` |
 | `forgejo-runner-auth-bee.age` | Runner auth token for `bee` (`services.forgejo-runner`, raw token for UUID `f1515d10-...`) | `hosts/bee/forgejo-runner.nix` |
 | `forgejo-runner-auth-bees.age` | Runner auth token for `bees` (`services.forgejo-runner`, raw token for UUID `b683cec3-...`) | `hosts/bees/forgejo-runner.nix` |
-| `forgejo-runner-token.age` | Legacy runner registration token for `bee` (retained for NixOS 26.05 rollback safety) | — (superseded by `forgejo-runner-auth-bee.age`) |
-| `forgejo-runner-token-bees.age` | Legacy runner registration token for `bees` (retained for NixOS 26.05 rollback safety) | — (superseded by `forgejo-runner-auth-bees.age`) |
 | `forgejo-token.age` | `FORGEJO_TOKEN` — the agent's API token | login shells (`modules/server-shell.nix`), `modules/agent-secrets.nix` (`bee`, `bees`, `think`), dsh-web (`modules/dsh.nix`) |
 | `gloo-api-key.age` | `GLOO_API_KEY` — Gloo AI platform access for work sessions and the Hermes gateway | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `hosts/bee/` |
 | `harmonia-signing-key.age` | Nix binary cache private signing key (`nix-cache.internal.crussell.io-1`) | `hosts/bees/harmonia.nix` |
@@ -29,6 +27,7 @@ Every file is encrypted to the single age key below. "Consumed by" is where the 
 | `kaneo-env.age` | Kaneo `POSTGRES_PASSWORD` + `AUTH_SECRET` | `hosts/bees/kaneo.nix` |
 | `openobserve-env.age` | OpenObserve root login (also the OTLP basic auth for every Vector shipper) and S3 keys that **duplicate `rustfs-env.age` — rotate both together** | `hosts/bees/`, `modules/vector-log-shipper.nix` (all four hosts) |
 | `openrouter-api-key.age` | OpenRouter API key | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `modules/dsh.nix` |
+| `papra-env.age` | Papra `AUTH_SECRET` | `hosts/bees/services.nix` |
 | `proton-pass-env.age` | Proton Pass agent token + encryption key for bee | `hosts/bee/` |
 | `restic-password-bee.age` | Restic repository password for `bee` | `hosts/bee/backup.nix` (`modules/restic-backup.nix`) |
 | `restic-password-bees.age` | Restic repository password for `bees` | `hosts/bees/backup.nix` (`modules/restic-backup.nix`) |

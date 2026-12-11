@@ -59,14 +59,6 @@ in
   # crussell) can source it directly without sudo.
   "proton-pass-env.age".publicKeys = [ crussell ];
 
-  # ── Forgejo Actions runner on bee (legacy registration token) ──
-  # Kept for 26.05 rollback safety; 26.11 uses forgejo-runner-auth-bee.age.
-  "forgejo-runner-token.age".publicKeys = [ crussell ];
-
-  # ── Forgejo Actions runner on bees (legacy registration token) ─
-  # Kept for 26.05 rollback safety; 26.11 uses forgejo-runner-auth-bees.age.
-  "forgejo-runner-token-bees.age".publicKeys = [ crussell ];
-
   # ── Forgejo Actions runner auth tokens (services.forgejo-runner) ─
   # Raw runner auth token (no TOKEN= prefix) extracted from the existing
   # .runner state file so NixOS 26.11's services.forgejo-runner reconnects
@@ -147,6 +139,13 @@ in
   # switch or boot if it is not running on this file (hosts/bees/
   # chex-mix-timer.nix).
   "chex-mix-timer-env.age".publicKeys = [ crussell ];
+
+  # ── Papra document manager on bees — papra.internal.crussell.io ──
+  # AUTH_SECRET migrated from the imperative /var/lib/papra/auth.env
+  # (preserving the live value so existing sessions remain valid).
+  # Consumed as rootful EnvironmentFile=/run/agenix/papra-env by
+  # hosts/bees/services/papra.container (declared in hosts/bees/services.nix).
+  "papra-env.age".publicKeys = [ crussell ];
 
   # ── Hermes WebUI on bee ─────────────────────────────────────────
   # HERMES_WEBUI_PASSWORD for the web login gate at

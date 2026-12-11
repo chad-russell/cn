@@ -4,7 +4,7 @@
 # the WireGuard tunnel): sweatshop/app and comfylab/app, pulled and run as
 # quadlets on bee (hosts/bee/), and tastyquant's image.
 #
-# zot retention (zot-config.json): per-repo policies, last N tags per
+# zot retention (zot/zot-config.json): per-repo policies, last N tags per
 # pattern. PATTERNS ARE UNANCHORED GO REGEX (retention/matcher.go), NOT
 # globs: the original ["44"]/["44-*"] kept EVERYTHING — "44" substring-
 # matches every "44-…" tag, first-match-wins bound them all to the
@@ -20,11 +20,11 @@
 
 {
   environment.etc."containers/systemd/zot.container" = {
-    source = ./zot.container;
+    source = ./zot/zot.container;
     mode = "0644";
   };
   environment.etc."zot/config.json" = {
-    source = ./zot-config.json;
+    source = ./zot/zot-config.json;
     mode = "0644";
   };
   # Quadlet units don't restart when a bind-mounted config file changes;
