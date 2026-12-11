@@ -59,6 +59,16 @@ in
   # crussell) can source it directly without sudo.
   "proton-pass-env.age".publicKeys = [ crussell ];
 
+  # ── Forgejo CLI credentials (fj, git.crussell.io) ──────────────
+  # JSON credential store (`hosts."git.crussell.io"` Application token for
+  # `glen` + `aliases."git.crussell.io:2222" = "git.crussell.io"`). Required
+  # by T3 Code's Forgejo source-control provider (`fj` + keys.json) to
+  # recognize `git.crussell.io` as Forgejo and browse/sync PRs. Deployed to
+  # /run/agenix/forgejo-cli-keys (owner=crussell 0400) and materialized as
+  # ~/.local/share/forgejo-cli/keys.json (0600) by modules/agent-secrets.nix
+  # on bee, bees, and think.
+  "forgejo-cli-keys.age".publicKeys = [ crussell ];
+
   # ── Forgejo Actions runner auth tokens (services.forgejo-runner) ─
   # Raw runner auth token (no TOKEN= prefix) extracted from the existing
   # .runner state file so NixOS 26.11's services.forgejo-runner reconnects
