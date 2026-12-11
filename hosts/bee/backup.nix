@@ -60,6 +60,23 @@
       # copies of what ComfyUI still holds on bees, but the gallery metadata
       # and the ssh key are not recoverable from anywhere else.
       "/home/crussell/comfylab-data"
+
+      # T3 Code (modules/ai-harnesses.nix): durable user state only —
+      # statev2.sqlite (+ -wal/-shm siblings), settings, keybindings,
+      # attachments, signing secrets, and provider state. Multi-GB caches,
+      # runtimes, tools, and git worktrees under ~/.t3/{caches,runtime,tools,
+      # projects,worktrees} are excluded by targeting userdata directly;
+      # rotating logs and transient runtime dirs inside userdata are excluded
+      # below.
+      "/home/crussell/.t3/userdata"
+
+      # sagent (modules/sagent.nix): config.toml, SQLite ACP transcript DB
+      # (transcripts.db + any -wal/-shm siblings), and shared harness auth
+      # state. Ephemeral multi-GB sandbox workspaces (sessions/) are excluded
+      # below; modules/sagent.nix creates both dirs via tmpfiles so restic
+      # never fails with ENOENT before the first interactive sagent run.
+      "/home/crussell/.config/sagent"
+      "/home/crussell/.local/state/sagent"
     ];
 
     exclude = [
@@ -92,6 +109,29 @@
       # growth; this stops the redundant offsite copies.
       "/var/lib/hermes/.hermes/checkpoints"
       "/var/lib/hermes/.hermes/state-snapshots"
+
+      # T3 Code userdata transient/rebuildable dirs: rotating ~120 MiB
+      # server.trace.ndjson logs, browser profile cache, ephemeral tmp/PID
+      # state, and antigravity's rebuildable cache/log/crash dirs.
+      "/home/crussell/.t3/userdata/logs"
+      "/home/crussell/.t3/userdata/server-browser"
+      "/home/crussell/.t3/userdata/antigravity-tmp"
+      "/home/crussell/.t3/userdata/opencode-servers"
+      "/home/crussell/.t3/userdata/provider-processes"
+      "/home/crussell/.t3/userdata/relay-clients"
+      "/home/crussell/.t3/userdata/usage-*-cache-*.json"
+      "/home/crussell/.t3/userdata/providers/**/cache"
+      "/home/crussell/.t3/userdata/providers/**/log"
+      "/home/crussell/.t3/userdata/providers/**/crashes"
+
+      # sagent ephemeral sandbox workspaces (multi-GB git worktrees/build
+      # artifacts under sessions/) and per-harness caches/logs; keeps
+      # transcripts.db (+ WAL) and harness auth/config under harnesses/.
+      "/home/crussell/.local/state/sagent/sessions"
+      "/home/crussell/.local/state/sagent/harnesses/*/cache"
+      "/home/crussell/.local/state/sagent/harnesses/*/log"
+      "/home/crussell/.local/state/sagent/harnesses/*/shell-snapshots"
+      "/home/crussell/.local/state/sagent/harnesses/*/shell_snapshots"
     ];
   };
 

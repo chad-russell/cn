@@ -12,6 +12,9 @@
   ...
 }:
 
+let
+  models = import ../../lib/models.nix;
+in
 {
   # crussell needs membership in the `hermes` group to read/write the
   # gateway's state dir (/var/lib/hermes/.hermes, mode 2770 crussell:hermes)
@@ -142,65 +145,22 @@
         # the self-hosted gloo proxy on bees is retired. Model IDs carry
         # the gloo- prefix on the platform API. Never use for personal
         # tasks; Z.AI (zai-coding) is the personal default.
+        # Shared catalog lives in lib/models.nix (also consumed by modules/dsh.nix).
         gloo = {
-          api = "https://platform.ai.gloo.com/ai/v2";
+          api = models.glooBase;
           key_env = "GLOO_API_KEY";
           discover_models = false;
           # Per-model vision flags. agent/image_routing.py (branch 2b) reads
           # providers.<name>.models.<model>.supports_vision: when a
           # multimodal gloo model is the main model, images attach to it
           # natively instead of detouring through the auxiliary vision
-          # pipeline. Vision capability verified against Gloo's platform
-          # 2026-08-19 (gloo-google-gemini-3.5-flash image test passed).
-          models = {
-            "gloo-anthropic-claude-opus-5" = {
-              supports_vision = true;
-            };
-            "gloo-anthropic-claude-opus-4.8" = {
-              supports_vision = true;
-            };
-            "gloo-anthropic-claude-sonnet-4.6" = {
-              supports_vision = true;
-            };
-            "gloo-anthropic-claude-haiku-4.5" = {
-              supports_vision = true;
-            };
-            "gloo-openai-gpt-5.5" = {
-              supports_vision = true;
-            };
-            "gloo-openai-gpt-5.4" = {
-              supports_vision = true;
-            };
-            "gloo-openai-gpt-5.2" = {
-              supports_vision = true;
-            };
-            "gloo-openai-gpt-5.1" = {
-              supports_vision = true;
-            };
-            "gloo-openai-gpt-5.3-codex" = { };
-            "gloo-google-gemini-3.5-flash" = {
-              supports_vision = true;
-            };
-            "gloo-google-gemini-3.1-pro" = {
-              supports_vision = true;
-            };
-            "gloo-google-gemini-2.5-pro" = {
-              supports_vision = true;
-            };
-            "gloo-deepseek-v4-pro" = { };
-            "gloo-deepseek-v4-flash" = { };
-            "gloo-xai-grok-4.5" = {
-              supports_vision = true;
-            };
-            "gloo-qwen-3.7-max" = { };
-            "gloo-qwen-3-coder" = { };
-            "gloo-kimi-k3" = { };
-            "gloo-z-ai-glm-5.2" = { };
-            "gloo-z-ai-glm-5.3" = { };
-            "gloo-z-ai-glm-5.3-flash" = { };
-            "gloo-minimax-m3" = { };
-            "gloo-mistral-large-3" = { };
-          };
+          # pipeline.
+          models = builtins.listToAttrs (
+            map (m: {
+              name = m.id;
+              value = lib.optionalAttrs m.vision { supports_vision = true; };
+            }) models.glooModels
+          );
         };
       };
       model = {
@@ -326,7 +286,7 @@
       mcp_servers = {
         github = {
           command = "${pkgs.writeShellScript "mcp-github" ''
-            export GITHUB_PERSONAL_ACCESS_TOKEN="$(gh auth token)"
+            export GITHUB_PERSONAL_ACCESS_TOKEN="$(${pkgs.gh}/bin/gh auth token)"
             exec ${pkgs.nodejs_22}/bin/npx -y @modelcontextprotocol/server-github
           ''}";
         };

@@ -50,6 +50,8 @@ in
     systemd.user.services.t3code-nix = lib.mkIf cfg.enable {
       description = "T3 Code server (Nix)";
       wantedBy = [ "default.target" ];
+      # User-manager ntfy-failure@ template from modules/freshness-checks.nix.
+      onFailure = [ "ntfy-failure@t3code-nix.service" ];
       unitConfig.ConditionUser = "crussell";
       environment.PATH = lib.mkForce "/run/wrappers/bin:/run/current-system/sw/bin";
       serviceConfig = {

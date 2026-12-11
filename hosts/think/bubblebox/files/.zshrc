@@ -1,6 +1,6 @@
-# /usr/share/dev-shell/.zshrc — interactive zsh config.
-# Ported from thinkpad/zsh.nix (viins, oh-my-posh, fzf Ctrl+R, zoxide,
-# history, aliases, helper functions). Secrets deferred (not wired here yet).
+# ~/.zshrc — interactive zsh config (managed by bubblebox on think).
+# viins keymap, oh-my-posh prompt, fzf Ctrl+R, zoxide, history, aliases,
+# and helper functions.
 
 # ---- History -----------------------------------------------------------
 HISTFILE="$HOME/.local/state/zsh/history"
@@ -26,9 +26,6 @@ export KEYTIMEOUT=1
 bindkey '^P' up-line-or-history
 bindkey '^N' down-line-or-history
 bindkey '^F' autosuggest-accept 2>/dev/null
-
-# ---- Autosuggestions + syntax highlighting (from plugins) -------------
-# These ship as zsh plugins; we load minimal inlined versions below.
 
 # ---- oh-my-posh --------------------------------------------------------
 if command -v oh-my-posh >/dev/null 2>&1; then

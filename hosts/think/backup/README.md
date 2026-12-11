@@ -38,13 +38,9 @@ Two reliable forms; the file's header has the details:
 1. **Bare basename** (no slash): matched against the last path component of
    every node, anywhere in the tree. The catchall for caches and build
    artifacts.
-2. **`/data/<path>`**: a home-relative path, root-anchored.
-
-`/data` is a historical prefix. The Bluefin-era container bound home at
-`/data`, and the first NixOS backup kept the file byte-identical by having
-`backup.nix` rewrite `/data/` into the real home path at build time. Keep
-writing anchored patterns with it; the comment in `backup.nix` explains why
-the rewrite exists.
+2. **`/home/crussell/<path>`**: a literal home-relative path, root-anchored
+   to the backup target (`/home/crussell`). Use this for location-specific
+   directories where a bare basename would be too broad.
 
 Nothing to re-run after an edit: commit, merge, and apply on the laptop
 ([hosts/think/README.md](../README.md), "Applying changes").

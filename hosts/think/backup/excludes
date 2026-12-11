@@ -5,10 +5,9 @@
 #      every node, anywhere in the tree. A matching directory skips its whole
 #      subtree. This is the robust catchall for build artifacts & caches.
 #      (The **/ form has quirks with dotted / deep paths and is avoided.)
-#   2. /data/<path> — literal home-relative path, root-anchored. Use this for
-#      location-specific dirs where a bare basename would be too broad.
-#      (/data is a historical prefix: the Bluefin-era container bound home
-#      there. hosts/think/backup.nix rewrites it to the real home path.)
+#   2. /home/crussell/<path> — literal home-relative path, root-anchored to
+#      the backup target (/home/crussell). Use this for location-specific
+#      dirs where a bare basename would be too broad.
 
 # ── Build artifacts & language caches (basename catchall) ──
 node_modules
@@ -33,13 +32,13 @@ _build
 .npm
 .cache
 
-# ── Home-specific large dirs (anchored to /data — basename too broad here) ──
-/data/.local/share/containers
-/data/.local/share/pnpm
-/data/.local/share/icons
-/data/.local/share/bubblebox/storage
-/data/.local/share/bubblebox/content
-/data/.local/share/Trash
+# ── Home-specific large dirs (anchored to /home/crussell — basename too broad here) ──
+/home/crussell/.local/share/containers
+/home/crussell/.local/share/pnpm
+/home/crussell/.local/share/icons
+/home/crussell/.local/share/bubblebox/storage
+/home/crussell/.local/share/bubblebox/content
+/home/crussell/.local/share/Trash
 
 # ── Flatpak app data: INCLUDED (was excluded wholesale until 2026-12-09) ──
 # ~/.var/app is every Flatpak app's state: browser profiles and logins,
@@ -50,10 +49,10 @@ _build
 #     matches (a config/data subdir named `cache` is still backed up).
 #   - Steam game installs. userdata (saves) and compatdata (Proton
 #     prefixes, which can hold in-prefix saves) stay IN the backup.
-/data/.var/app/*/cache
-/data/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common
+/home/crussell/.var/app/*/cache
+/home/crussell/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common
 
-/data/Downloads
+/home/crussell/Downloads
 
 # ── Logs, temps, VM / disk images (basename glob) ──
 *.tmp
