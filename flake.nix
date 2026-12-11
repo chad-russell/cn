@@ -16,10 +16,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # ── Hermes Agent (gateway on bee) ─────────────────────────────
+    # ── Hermes Agent (gateway on bee, Desktop on think) ────────────
     # Does NOT follow our nixpkgs: the module builds its own package
     # internally with its pinned Python/Node toolchain. Pinned to v1.0.0
-    # ("The Olympus Release").
+    # ("The Olympus Release"). One rev for the whole fleet: bee's gateway
+    # and think's desktop package (hosts/think/hermes-desktop.nix) come
+    # from this same input, so the client and the brain share a version.
     hermes-agent = {
       url = "github:NousResearch/hermes-agent/v1.0.0";
     };
@@ -198,7 +200,13 @@
       # lib/host-meta.nix, so the deploy/install apps refuse it and
       # deploy.yml never targets it. `nix flake check` builds it here;
       # it is applied on the laptop itself (hosts/think/README.md).
-      nixosConfigurations.think = mkHost { hostname = "think"; };
+      nixosConfigurations.think = mkHost {
+        hostname = "think";
+        # Hermes Desktop (hosts/think/hermes-desktop.nix) installs this
+        # input's `desktop` package. bee takes the same input as a module;
+        # think only needs the package, so it arrives as a plain argument.
+        extraSpecialArgs = { inherit hermes-agent; };
+      };
 
       # ── Deploy targets (JSON-evaluable; consumed by deploy.yml) ──
       deployTargets = lib.mapAttrs (_: h: {

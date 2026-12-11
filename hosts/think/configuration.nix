@@ -16,12 +16,12 @@
 #   NixOS (this dir)  kernel, boot, firmware, networking, Nebula,
 #                     Tailscale, backup, display manager + GNOME,
 #                     podman, the flatpak daemon, bubblebox's runtime deps,
-#                     coding-agent CLIs + agenix secrets
+#                     coding-agent CLIs + agenix secrets, Hermes Desktop
 #   bubblebox         tools + devshells, dotfiles, the dconf defaults
 #   (./bubblebox/)    layer, user units, the Flatpak app set
-# That is why mkHost gets `serverHome = false` for this host: it omits
-# home-manager on think so bubblebox remains the sole owner of the user
-# layer (dotfiles, dconf, user units, per-user Flatpaks).
+# No home-manager on think (or anywhere in this flake): bubblebox stays
+# the sole owner of the user layer (dotfiles, dconf, user units, per-user
+# Flatpaks).
 
 { lib, pkgs, ... }:
 
@@ -35,6 +35,7 @@
     ./backup.nix
     ./desktop.nix
     ./disk-config.nix
+    ./hermes-desktop.nix
   ];
 
   # Nix-packaged bubblebox engine + rootless runtime deps (bubblewrap, fuse3,
@@ -44,7 +45,9 @@
   # Shared agent CLIs (codex, claude-code, opencode 2.x, antigravity-cli,
   # cursor-cli, cloudflared) + agent-secrets (/run/agenix/* + /etc/zshenv)
   # come from modules/ai-harnesses.nix; T3 Code itself stays the self-updating
-  # desktop AppImage managed by bubblebox (~/.local/bin/t3code).
+  # desktop AppImage managed by bubblebox (~/.local/bin/t3code). Hermes
+  # Desktop is the other agent UI here — a Nix package (./hermes-desktop.nix)
+  # that drives the agent on bee.
   services.t3code-nix.enable = false;
 
   networking.hostName = "think";

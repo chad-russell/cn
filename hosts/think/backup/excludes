@@ -52,6 +52,19 @@ _build
 /home/crussell/.var/app/*/cache
 /home/crussell/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common
 
+# ── Hermes Desktop (hosts/think/hermes-desktop.nix) ─────────────────────
+# ~/.hermes and ~/.config/Hermes are INCLUDED: saved machine connections and
+# their sign-in tokens, sessions, logs and window state live there. Only the
+# re-creatable caches are skipped, on the same rule as the Flatpak apps
+# above — Electron's cache dirs, and the model + plugin catalogs Hermes
+# downloads under ~/.hermes/cache and refreshes on its own.
+/home/crussell/.config/Hermes/Cache
+/home/crussell/.config/Hermes/Code Cache
+/home/crussell/.config/Hermes/GPUCache
+/home/crussell/.config/Hermes/DawnGraphiteCache
+/home/crussell/.config/Hermes/DawnWebGPUCache
+/home/crussell/.hermes/cache
+
 /home/crussell/Downloads
 
 # ── Logs, temps, VM / disk images (basename glob) ──

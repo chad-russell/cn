@@ -12,6 +12,7 @@ NixOS system configuration and bubblebox user layer for `think` (Intel Core Ultr
 | Tailscale | native `services.tailscale`, on demand (disabled at boot) |
 | Backup | `restic-backups-think.timer` (daily S3) + `restic-backups-think-check.timer` (weekly) |
 | Coding agents | local CLIs via `modules/ai-harnesses.nix` (`codex`, `claude-code`, `opencode`, `antigravity-cli`, `cursor-cli`, `cloudflared`) + `/run/agenix/*` secrets; T3 Code desktop via self-updating AppImage |
+| Hermes Desktop | upstream v1.0 Electron app, Nix-packaged from the `hermes-agent` flake input ([`hermes-desktop.nix`](hermes-desktop.nix)) — a client for the agent on `bee` ([Hermes Desktop](#hermes-desktop)) |
 | User layer | [`bubblebox/`](bubblebox/profile.toml) (tools, dotfiles, dconf defaults, user units, Flatpaks) + [`Justfile`](Justfile) (`cjust`) |
 | Reinstall | not scripted (see [Reinstall](#reinstall)) |
 
@@ -39,7 +40,7 @@ cjust -l                 # list all recipes
 
 ## Ownership boundary
 
-One owner per layer, enforced by `serverHome = false` in `flake.nix` (omits `home-manager` on `think` so NixOS and bubblebox never compete over user config):
+One owner per layer. `home-manager` is not a flake input, so NixOS and bubblebox never compete over user config:
 
 | NixOS owns (`hosts/think/*.nix`) | bubblebox owns (`hosts/think/bubblebox/`) |
 |---|---|
@@ -49,6 +50,7 @@ One owner per layer, enforced by `serverHome = false` in `flake.nix` (omits `hom
 | GDM, GNOME, portals, audio, Flatpak daemon | per-user Flatpak app set (`[flatpak]`) |
 | podman, bubblebox runtime deps (`bwrap`, `fuse3`, `composefs`), `nix-ld`, `appimage-run` | pinned bubblebox engine in `~/.local/bin` (`cjust bubblebox-install`) |
 | coding-agent CLIs + `/run/agenix/*` & `/etc/zshenv` secrets (`modules/ai-harnesses.nix`, `modules/agent-secrets.nix`) | T3 Code & PhysCAD AppImage launchers (`~/.local/bin/{t3code,physcad}`) |
+| Hermes Desktop (`hermes-desktop.nix`) — a store path, so it updates with the system | |
 
 `services.t3code-nix.enable = false` in `configuration.nix` opts out of the headless server unit (`t3code-nix.service`) while still inheriting the shared coding-agent CLIs, Numtide cache, and agenix provider secrets (`ZHIPU_API_KEY`, `OPENROUTER_API_KEY`, `GLOO_API_KEY`, `FORGEJO_TOKEN`).
 
@@ -63,6 +65,23 @@ One owner per layer, enforced by `serverHome = false` in `flake.nix` (omits `hom
   - **PhysCAD** (`cjust physcad*`): payload at `~/.local/opt/physcad/PhysCAD-*-x86_64.AppImage`. Set `linuxIntegration.off = true` in `~/.config/PhysCAD/physcad-settings.json` to suppress its duplicate menu entry; MIME registration + 512px icons live in `bubblebox/files/`.
   - **T3 Code** (`cjust t3code*`): version-free payload at `~/.local/opt/t3code/T3-Code-x86_64.AppImage` (do not move — `~/.t3/bin/t3` embeds this path). The launcher loads `/run/agenix/*` tokens for desktop-menu launches (where `/etc/zshenv` has not run) and exports `T3CODE_DESKTOP_LAUNCHER_PATH` so the app's hidden `t3code://` URL handler points at the launcher. `x-scheme-handler/t3code` is pre-declared in `mimeapps.list`.
 - **Explicit state roots:** `~/Code` (work), `~/.var/app/` (Flatpak state), `~/.local/share/bubblebox/` (content store & per-tool persist dirs), `/run/user/$UID/bubblebox/` (ephemeral FUSE mounts).
+
+## Hermes Desktop
+
+[Hermes Desktop](https://github.com/NousResearch/hermes-agent/tree/main/apps/desktop) — the Electron app upstream redesigned for v1.0 — is a Nix package here: [`hermes-desktop.nix`](hermes-desktop.nix) installs the `hermes-agent` flake input's `desktop` output, the same rev bee's gateway runs. It appears in the GNOME menu as **Hermes** (`hermes-desktop` from a shell), runs natively on Wayland, and updates only through the flake: `hermes update` refuses on a Nix install, so bump the input in `flake.nix` (that moves bee's gateway too) and apply.
+
+**This laptop has no agent.** bee has the brain ([hosts/bee/hermes.nix](../bee/hermes.nix)); the app is a window onto it. With no saved connection the app starts its own empty local backend and opens the first-run guide — skip the guide, then connect under **Settings → Machines → Primary machine → Connection mode**:
+
+- **Remote machine** — `http://10.10.0.12:9119`, authentication **Sign in**. That is bee's `hermes-serve.service` (Nebula-only). The app probes it, sees username/password auth, and opens bee's login page; the credentials are the `HERMES_DASHBOARD_BASIC_AUTH_*` pair in bee's `hermes-bee-env-glen.age`. This mode has no remote terminal — a URL machine has no shell access, so terminals open on the laptop instead.
+- **SSH** — `crussell@10.10.0.12`. bee keeps what this kind needs (`hermes` on the login-shell PATH, `crussell` in the `hermes` group, a system `python3`): the app attaches to bee's own gateway, so chats keep running on bee when the laptop sleeps, and the terminal pane runs on bee. SSH key only, no sign-in. Upstream fails this kind instead of falling back when the gateway refuses the attach — if **Test** does, use Remote machine.
+
+Until then the local backend is what runs, and it stays unconfigured on purpose: the launcher unsets the four shared agent secrets that `/etc/zshenv` puts in every shell (`OPENROUTER_API_KEY` first among them — Hermes falls back to OpenRouter when it finds that key), so a terminal launch cannot turn the laptop into a second, billable agent. A local backend that can chat is a thing to add deliberately, not one to inherit by accident.
+
+State is `~/.hermes` (connection list and its sign-in tokens, `logs/desktop.log` — the first place to look when the app reports a boot failure) and `~/.config/Hermes` (Electron's own data). The tokens are plain text in 0600 files — upstream keeps keychain encryption off by default — and restic backs both directories up, minus their caches.
+
+**Applying it.** The package's closure is 3.3 GiB, none of it on this machine, and no public cache has all of it: it arrives whole from bees's cache ([Applying changes](#applying-changes)). bees garbage-collects weekly and a `think` closure has no GC root there, so an apply long after the last CI build falls back to building the ~1.9 GiB no public cache carries (ffmpeg, node, the Python stack) from source — a `nix flake check` on bees puts it back in the cache.
+
+`~/.local/share/hermes-desktop/` is the pre-1.0 build this repo stopped managing on 2026-10-16 (~345 MB); nothing reads it.
 
 ## On-demand VPNs
 
@@ -167,6 +186,7 @@ sudo umount /tmp/btrfs-top && sudo rmdir /tmp/btrfs-top
 hosts/think/
 ├── configuration.nix    # core OS: boot, hardware, network, Nebula, Tailscale, user, ssh, host packages
 ├── desktop.nix          # GDM + GNOME, PipeWire, Wayland utilities, fonts, Flatpak daemon
+├── hermes-desktop.nix   # Hermes Desktop app (upstream v1.0 Electron shell; client for bee's agent)
 ├── backup.nix           # native restic → S3 systemd units + ntfy failure alerts
 ├── disk-config.nix      # disk/subvolume description (UUID-pinned)
 ├── Justfile             # `cjust` task runner (setup, bubblebox, AppImages, zen-memlimit, ssh, status, llama)
