@@ -2,17 +2,18 @@
 #
 # Updates all non-pinned flake inputs (nixpkgs, nixpkgs-unstable, disko,
 # agenix, llm-agents) while leaving pinned/private inputs (hermes-agent,
-# nixpkgs-forgejo, preview, sagent, forgery, quadview) untouched:
+# preview, sagent, forgery, quadview, toolkit-ui) untouched:
 #
 #   1. `nix flake update nixpkgs nixpkgs-unstable disko agenix llm-agents`
 #      on current main
 #   2. `nix flake check` — the same real build gate as PR CI (builds
 #      every host toplevel, incremental on bees's store), so the bump
 #      arrives pre-validated
-#   3. push branch flakebot/weekly-<date> (Glen as author) and try to
-#      open the PR via the job token — on this Forgejo build that API
-#      call is best-effort; if it fails, the ntfy ping says the branch
-#      is ready and a human opens the PR
+#   3. push branch flakebot/weekly-<date> (Glen as author) and open the
+#      PR via /run/agenix/forgejo-token (glen's PAT with write:repository
+#      and write:issue scopes; falls back to the job token only if absent).
+#      If PR creation fails, the ntfy ping says the branch is ready so a
+#      human can open the PR manually
 #   4. ping ntfy cn-ci (http://127.0.0.1:8090/cn-ci) on PR/branch ready
 #      OR on failure so broken runs never go silent
 #
@@ -108,22 +109,43 @@ jobs:
         if: steps.bump.outputs.changed == 'true'
         run: nix flake check
 
-      - name: Push branch and try to open PR
+      - name: Push branch and open PR
         if: steps.bump.outputs.changed == 'true'
         env:
           BUMP_SUMMARY: ${{ steps.bump.outputs.summary }}
           BUMP_DIFF: ${{ steps.bump.outputs.diff }}
+          FALLBACK_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eu
           BRANCH="flakebot/weekly-$(date -u +%Y%m%d)"
           TITLE="flake.lock: weekly bump (${BUMP_SUMMARY})"
           BODY="$(printf 'Automated weekly flake input bump, validated by nix flake check on the runner. Merging rolls out to affected hosts via deploy.yml drift detection.\n\nUpdated inputs:\n%s\n' "$BUMP_DIFF")"
 
+          PR_TOKEN=""
+          USE_GLEN_TOKEN="false"
+          if [ -r /run/agenix/forgejo-token ]; then
+            set -a
+            . /run/agenix/forgejo-token
+            set +a
+            if [ -n "${FORGEJO_TOKEN:-}" ]; then
+              PR_TOKEN="$FORGEJO_TOKEN"
+              USE_GLEN_TOKEN="true"
+            fi
+          fi
+          if [ -z "$PR_TOKEN" ]; then
+            PR_TOKEN="$FALLBACK_TOKEN"
+          fi
+
           git config user.name "Glen"
           git config user.email "glen@noreply.git.crussell.io"
           git add flake.lock
           git commit -m "$TITLE" -m "$(printf 'Updated inputs:\n%s\n' "$BUMP_DIFF")"
-          git push origin "HEAD:refs/heads/${BRANCH}"
+          if [ "$USE_GLEN_TOKEN" = "true" ]; then
+            git -c credential.helper='!f() { echo "username=glen"; echo "password=$FORGEJO_TOKEN"; }; f' \
+              push "https://git.crussell.io/chad/cn.git" "HEAD:refs/heads/${BRANCH}"
+          else
+            git push origin "HEAD:refs/heads/${BRANCH}"
+          fi
 
           PAYLOAD="$(jq -n \
             --arg base "main" \
@@ -132,17 +154,28 @@ jobs:
             --arg body "$BODY" \
             '{base: $base, head: $head, title: $title, body: $body}')"
 
-          if curl -fsS -X POST "https://git.crussell.io/api/v1/repos/chad/cn/pulls" \
-               -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+          if PR_RESP="$(curl -fsS -X POST "https://git.crussell.io/api/v1/repos/chad/cn/pulls" \
+               -H "Authorization: token ${PR_TOKEN}" \
                -H "Content-Type: application/json" \
-               -d "$PAYLOAD"; then
-            curl -fsS -H "Title: flake bump PR ready" \
-              -d "Weekly flake bump validated and PR opened (${BRANCH}): ${BUMP_SUMMARY}" \
-              http://127.0.0.1:8090/cn-ci >/dev/null || true
+               -d "$PAYLOAD")"; then
+            PR_URL="$(printf '%s' "$PR_RESP" | jq -r '.html_url // empty')"
+            echo "Opened PR: ${PR_URL:-<unknown>}"
+            if [ -n "$PR_URL" ]; then
+              curl -fsS \
+                -H "Title: flake bump PR ready" \
+                -H "Click: ${PR_URL}" \
+                -d "Weekly flake bump validated and PR opened (${BRANCH}): ${BUMP_SUMMARY} — ${PR_URL}" \
+                http://127.0.0.1:8090/cn-ci >/dev/null || true
+            else
+              curl -fsS \
+                -H "Title: flake bump PR ready" \
+                -d "Weekly flake bump validated and PR opened (${BRANCH}): ${BUMP_SUMMARY}" \
+                http://127.0.0.1:8090/cn-ci >/dev/null || true
+            fi
           else
-            echo "job-token PR creation failed (expected on this Forgejo build)"
+            echo "PR creation failed; branch ${BRANCH} pushed for manual PR creation" >&2
             curl -fsS -H "Title: flake bump branch ready" \
-              -d "Weekly flake bump validated and pushed as ${BRANCH} (${BUMP_SUMMARY}) — open the PR manually (job token can't)." \
+              -d "Weekly flake bump validated and pushed as ${BRANCH} (${BUMP_SUMMARY}) — PR API call failed, open manually." \
               http://127.0.0.1:8090/cn-ci >/dev/null || true
           fi
 

@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Weekly upstream version check for non-flake pinned dependencies in cn.
+# Weekly upstream version check for non-flake pinned dependencies in cn,
+# plus read-only drift checks for private toolkit flake inputs and
+# bubblebox profile.lock digests.
 #
 # Compares pinned versions in this repository (Nix packages, pinned flake tags,
-# and manually-pinned quadlet container images) against the latest upstream
-# stable releases. Skips alphas/betas/RCs unless the current pin itself is a
-# prerelease (e.g. dsh).
+# manually-pinned quadlet container images, and the HA Nebula add-on Dockerfile)
+# against the latest upstream stable releases. Skips alphas/betas/RCs unless
+# the current pin itself is a prerelease (e.g. dsh).
 #
 # Usage:
 #   ./scripts/check-updates.sh [--notify-ntfy <url>]
@@ -20,8 +22,9 @@ usage() {
   cat <<'EOF'
 Usage: scripts/check-updates.sh [--notify-ntfy <url>]
 
-Checks all non-flake pinned versions in cn against latest upstream stable
-releases and prints a summary table.
+Checks non-flake pinned versions in cn against latest upstream stable releases,
+private toolkit flake inputs against git.crussell.io main, and bubblebox
+profile.lock digests against the internal bubblebox cache.
 
 Options:
   --notify-ntfy <url>  Post one concise ntfy notification listing outdated
@@ -61,7 +64,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-for cmd in curl jq sed sort head; do
+for cmd in curl jq sed sort head awk tr; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "ERROR: required command '$cmd' not found on PATH." >&2
     exit 1
@@ -76,6 +79,17 @@ strip_v() {
 is_prerelease() {
   local v="${1,,}"
   [[ "$v" =~ (^|[-._])(alpha|beta|rc|pre|dev|nightly|canary)([0-9._-]*)$ ]]
+}
+
+major_only() {
+  local v
+  v="$(strip_v "$1")"
+  v="${v%%-*}"
+  if [[ "$v" =~ ^([0-9]+) ]]; then
+    printf '%s\n' "${BASH_REMATCH[1]}"
+  else
+    printf '%s\n' "$v"
+  fi
 }
 
 major_minor() {
@@ -295,25 +309,84 @@ fetch_github_latest() {
   printf '%s\n' "$ver"
 }
 
+# Fetch latest matching Docker Hub tag.
+# Spec format: "<repo>|<tag_regex>" or "<repo>|<tag_regex>|<name_filter>".
+fetch_dockerhub_latest() {
+  local spec="$1"
+  local repo tag_regex name_filter="" url body ver
+
+  IFS='|' read -r repo tag_regex name_filter <<<"$spec"
+  [[ -n "$repo" && -n "$tag_regex" ]] || return 1
+
+  url="https://hub.docker.com/v2/repositories/${repo}/tags?page_size=100"
+  if [[ -n "$name_filter" ]]; then
+    url="${url}&name=${name_filter}"
+  fi
+
+  body="$(fetch_json "$url")" || return 1
+  ver="$(printf '%s' "$body" | jq -r --arg re "$tag_regex" '
+    .results[]?.name // empty
+    | select(test($re))
+  ' 2>/dev/null | pick_highest_version)" || return 1
+
+  [[ -n "$ver" ]] || return 1
+  printf '%s\n' "$ver"
+}
+
+# Locate a quadlet container file under hosts/bees/, supporting both flat
+# (hosts/bees/<file>) and one-level nested (hosts/bees/*/<file>) layouts.
+find_bees_container() {
+  local filename="$1"
+  if [[ -f "hosts/bees/${filename}" ]]; then
+    printf 'hosts/bees/%s\n' "$filename"
+    return 0
+  fi
+  local candidate
+  for candidate in hosts/bees/*/"${filename}"; do
+    if [[ -f "$candidate" ]]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 0
+}
+
 extract_nix_version() {
-  local file="$1"
+  local file="${1:-}"
+  [[ -n "$file" && -f "$file" ]] || return 0
   sed -nE 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' "$file" | head -n1
 }
 
 extract_flake_tag() {
-  local file="$1"
+  local file="${1:-}"
   local repo="$2"
+  [[ -n "$file" && -f "$file" ]] || return 0
   sed -nE "s|.*github:${repo}/([^\"[:space:];}]+).*|\1|p" "$file" | head -n1
 }
 
 extract_container_tag() {
-  local file="$1"
+  local file="${1:-}"
+  [[ -n "$file" && -f "$file" ]] || return 0
   sed -nE 's|^Image=[^:]+:([^[:space:]@]+).*|\1|p' "$file" | head -n1
 }
 
 extract_container_comment_version() {
-  local file="$1"
+  local file="${1:-}"
+  [[ -n "$file" && -f "$file" ]] || return 0
   sed -nE 's/^#[[:space:]]*Image:.*\([^0-9]*([0-9]+\.[0-9]+(\.[0-9]+)?(-((rc|beta|alpha)[0-9.]*))?).*/\1/p' "$file" | head -n1
+}
+
+extract_dockerfile_from_tag() {
+  local file="${1:-}"
+  [[ -n "$file" && -f "$file" ]] || return 0
+  sed -nE 's/^[[:space:]]*FROM[[:space:]]+[^[:space:]:]+:([^[:space:]@]+).*/\1/p' "$file" | head -n1
+}
+
+extract_dockerfile_env() {
+  local file="${1:-}"
+  local var="$2"
+  [[ -n "$file" && -f "$file" ]] || return 0
+  sed -nE "s/^[[:space:]]*ENV[[:space:]]+${var}=([^[:space:]]+).*/\1/p" "$file" | head -n1
 }
 
 declare -a ROW_COMPONENTS=()
@@ -321,6 +394,20 @@ declare -a ROW_PINNED=()
 declare -a ROW_LATEST=()
 declare -a ROW_STATUS=()
 declare -a OUTDATED_LINES=()
+
+declare -a TK_INPUTS=()
+declare -a TK_LOCKED=()
+declare -a TK_REMOTE=()
+declare -a TK_STATUS=()
+TOOLKIT_SKIPPED_REASON=""
+
+declare -a BB_PROFILES=()
+declare -a BB_PKGS=()
+declare -a BB_STALE=()
+declare -a BB_STATUS=()
+declare -a BB_STALE_DETAILS=()
+BUBBLEBOX_SKIPPED_REASON=""
+declare -A BUBBLEBOX_INDEX_CACHE=()
 
 TOTAL_COUNT=0
 UPDATES_COUNT=0
@@ -365,6 +452,9 @@ check_component() {
     github)
       latest_raw="$(fetch_github_latest "$source_ref" "$allow_pre" || true)"
       ;;
+    dockerhub)
+      latest_raw="$(fetch_dockerhub_latest "$source_ref" || true)"
+      ;;
     *)
       echo "ERROR: unknown source type: $source_type" >&2
       return 1
@@ -380,13 +470,20 @@ check_component() {
   local latest cmp_pinned cmp_latest cmp status
   latest="$(strip_v "$latest_raw")"
 
-  if [[ "$compare_mode" == "major_minor" ]]; then
-    cmp_pinned="$(major_minor "$pinned")"
-    cmp_latest="$(major_minor "$latest")"
-  else
-    cmp_pinned="$pinned"
-    cmp_latest="$latest"
-  fi
+  case "$compare_mode" in
+    major)
+      cmp_pinned="$(major_only "$pinned")"
+      cmp_latest="$(major_only "$latest")"
+      ;;
+    major_minor)
+      cmp_pinned="$(major_minor "$pinned")"
+      cmp_latest="$(major_minor "$latest")"
+      ;;
+    *)
+      cmp_pinned="$pinned"
+      cmp_latest="$latest"
+      ;;
+  esac
 
   cmp="$(semver_cmp "$cmp_pinned" "$cmp_latest")"
   if [[ "$cmp" == "-1" ]]; then
@@ -400,6 +497,236 @@ check_component() {
   add_row "$name" "$pinned" "$latest" "$status"
 }
 
+check_toolkit_drift() {
+  local -a inputs=(preview sagent forgery quadview toolkit-ui)
+
+  if [[ ! -f flake.lock ]]; then
+    TOOLKIT_SKIPPED_REASON="flake.lock not found"
+    return 0
+  fi
+  if ! command -v git >/dev/null 2>&1 || ! command -v ssh >/dev/null 2>&1; then
+    TOOLKIT_SKIPPED_REASON="git or ssh not available"
+    return 0
+  fi
+
+  local probe_out="" probe_rc=0
+  probe_out="$(ssh -o BatchMode=yes -o ConnectTimeout=5 -p 2222 -T git@git.crussell.io 2>&1)" || probe_rc=$?
+  if [[ "$probe_rc" -ne 0 && "$probe_out" != *"successfully authenticated"* ]]; then
+    TOOLKIT_SKIPPED_REASON="SSH to git.crussell.io:2222 unreachable"
+    return 0
+  fi
+
+  local input locked_rev remote_rev locked_short remote_short status
+  for input in "${inputs[@]}"; do
+    TOTAL_COUNT=$((TOTAL_COUNT + 1))
+    locked_rev="$(jq -r --arg k "$input" '.nodes[.nodes.root.inputs[$k]].locked.rev // empty' flake.lock 2>/dev/null || true)"
+    if [[ -z "$locked_rev" ]]; then
+      TK_INPUTS+=("$input")
+      TK_LOCKED+=("?")
+      TK_REMOTE+=("-")
+      TK_STATUS+=("parse error")
+      continue
+    fi
+    locked_short="${locked_rev:0:12}"
+
+    remote_rev="$(
+      GIT_TERMINAL_PROMPT=0 \
+      GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=5" \
+        git ls-remote "ssh://git@git.crussell.io:2222/chad/${input}.git" refs/heads/main 2>/dev/null \
+        | awk '{print $1}' | head -n1 || true
+    )"
+
+    if [[ -z "$remote_rev" ]]; then
+      UNREACHABLE_COUNT=$((UNREACHABLE_COUNT + 1))
+      TK_INPUTS+=("$input")
+      TK_LOCKED+=("$locked_short")
+      TK_REMOTE+=("-")
+      TK_STATUS+=("unreachable")
+      continue
+    fi
+    remote_short="${remote_rev:0:12}"
+
+    if [[ "$locked_rev" != "$remote_rev" ]]; then
+      status="update available"
+      UPDATES_COUNT=$((UPDATES_COUNT + 1))
+      OUTDATED_LINES+=("- toolkit/${input}: ${locked_short} -> ${remote_short}")
+    else
+      status="up to date"
+    fi
+
+    TK_INPUTS+=("$input")
+    TK_LOCKED+=("$locked_short")
+    TK_REMOTE+=("$remote_short")
+    TK_STATUS+=("$status")
+  done
+}
+
+# Parse [[package]] entries from a bubblebox profile.lock into:
+#   <name>\t<digest>\t<cache_url>
+extract_profile_lock_packages() {
+  local file="$1"
+  local default_url="$2"
+  awk -v default_url="$default_url" '
+    function flush() {
+      if (in_pkg && name != "" && digest != "") {
+        u = (url != "" ? url : default_url)
+        sub(/\/+$/, "", u)
+        print name "\t" digest "\t" u
+      }
+      name = ""
+      digest = ""
+      url = ""
+    }
+    /^[[:space:]]*\[\[package\]\][[:space:]]*$/ {
+      flush()
+      in_pkg = 1
+      next
+    }
+    /^[[:space:]]*\[package\.origin\][[:space:]]*$/ {
+      next
+    }
+    /^[[:space:]]*\[/ {
+      flush()
+      in_pkg = 0
+      next
+    }
+    in_pkg {
+      if (match($0, /^[[:space:]]*name[[:space:]]*=[[:space:]]*"([^"]+)"/, m)) {
+        name = m[1]
+      } else if (match($0, /^[[:space:]]*digest[[:space:]]*=[[:space:]]*"([^"]+)"/, m)) {
+        digest = m[1]
+      } else if (match($0, /^[[:space:]]*url[[:space:]]*=[[:space:]]*"([^"]+)"/, m)) {
+        url = m[1]
+      }
+    }
+    END {
+      flush()
+    }
+  ' "$file"
+}
+
+fetch_bubblebox_index_digest() {
+  local cache_url="$1"
+  local pkg_name="$2"
+  local key="${cache_url}|${pkg_name}"
+
+  if [[ -v "BUBBLEBOX_INDEX_CACHE[$key]" ]]; then
+    printf '%s\n' "${BUBBLEBOX_INDEX_CACHE[$key]}"
+    return 0
+  fi
+
+  local body digest
+  if body="$(curl -fsSL --connect-timeout 5 --max-time 10 -H "User-Agent: cn-check-updates" "${cache_url}/index/${pkg_name}" 2>/dev/null)"; then
+    digest="$(printf '%s' "$body" | tr -d '[:space:]')"
+    if [[ "$digest" =~ ^[0-9a-fA-F]{64}$ ]]; then
+      BUBBLEBOX_INDEX_CACHE["$key"]="$digest"
+      printf '%s\n' "$digest"
+      return 0
+    fi
+  fi
+
+  BUBBLEBOX_INDEX_CACHE["$key"]=""
+  return 1
+}
+
+check_bubblebox_locks() {
+  local default_cache="https://bubblebox.internal.crussell.io"
+  local -a lock_files=(
+    "hosts/server-bubblebox/profile.lock"
+    "hosts/think/bubblebox/profile.lock"
+  )
+
+  if ! curl -sS --connect-timeout 5 --max-time 10 -o /dev/null "${default_cache}/" 2>/dev/null; then
+    BUBBLEBOX_SKIPPED_REASON="${default_cache} unreachable"
+    return 0
+  fi
+
+  local lock_file label pkg_count stale_count err_count
+  local pkg_name locked_digest cache_url latest_digest stale_list status
+  local -a stale_names=()
+
+  for lock_file in "${lock_files[@]}"; do
+    [[ -f "$lock_file" ]] || continue
+    TOTAL_COUNT=$((TOTAL_COUNT + 1))
+
+    label="${lock_file#hosts/}"
+    label="${label%/profile.lock}"
+
+    pkg_count=0
+    stale_count=0
+    err_count=0
+    stale_names=()
+
+    while IFS=$'\t' read -r pkg_name locked_digest cache_url; do
+      [[ -n "$pkg_name" ]] || continue
+      pkg_count=$((pkg_count + 1))
+      latest_digest="$(fetch_bubblebox_index_digest "$cache_url" "$pkg_name" || true)"
+      if [[ -z "$latest_digest" ]]; then
+        err_count=$((err_count + 1))
+      elif [[ "${locked_digest,,}" != "${latest_digest,,}" ]]; then
+        stale_count=$((stale_count + 1))
+        stale_names+=("$pkg_name")
+        BB_STALE_DETAILS+=("  - ${label}/${pkg_name}: ${locked_digest:0:12} -> ${latest_digest:0:12}")
+      fi
+    done < <(extract_profile_lock_packages "$lock_file" "$default_cache")
+
+    if (( stale_count > 0 )); then
+      if (( ${#stale_names[@]} <= 5 )); then
+        stale_list="$(IFS=', '; printf '%s' "${stale_names[*]}")"
+      else
+        stale_list="$(IFS=', '; printf '%s' "${stale_names[*]:0:5}"), +$((${#stale_names[@]} - 5)) more"
+      fi
+      status="stale (${stale_list})"
+      UPDATES_COUNT=$((UPDATES_COUNT + 1))
+      OUTDATED_LINES+=("- bubblebox (${label}): ${stale_count} stale (${stale_list})")
+    elif (( err_count > 0 )); then
+      status="${err_count} index errors"
+      UNREACHABLE_COUNT=$((UNREACHABLE_COUNT + 1))
+    else
+      status="up to date"
+    fi
+
+    BB_PROFILES+=("$lock_file")
+    BB_PKGS+=("$pkg_count")
+    BB_STALE+=("$stale_count")
+    BB_STATUS+=("$status")
+  done
+}
+
+repeat_dash() {
+  local n="$1"
+  printf '%*s' "$n" '' | tr ' ' '-'
+}
+
+print_table4() {
+  local h1="$1" h2="$2" h3="$3" h4="$4"
+  local -n c1="$5" c2="$6" c3="$7" c4="$8"
+
+  local w1=${#h1} w2=${#h2} w3=${#h3} w4=${#h4} i
+  for (( i = 0; i < ${#c1[@]}; i++ )); do
+    (( ${#c1[i]} > w1 )) && w1=${#c1[i]}
+    (( ${#c2[i]} > w2 )) && w2=${#c2[i]}
+    (( ${#c3[i]} > w3 )) && w3=${#c3[i]}
+    (( ${#c4[i]} > w4 )) && w4=${#c4[i]}
+  done
+
+  printf '| %-*s | %-*s | %-*s | %-*s |\n' "$w1" "$h1" "$w2" "$h2" "$w3" "$h3" "$w4" "$h4"
+  printf '| %s | %s | %s | %s |\n' \
+    "$(repeat_dash "$w1")" \
+    "$(repeat_dash "$w2")" \
+    "$(repeat_dash "$w3")" \
+    "$(repeat_dash "$w4")"
+
+  for (( i = 0; i < ${#c1[@]}; i++ )); do
+    printf '| %-*s | %-*s | %-*s | %-*s |\n' \
+      "$w1" "${c1[i]}" \
+      "$w2" "${c2[i]}" \
+      "$w3" "${c3[i]}" \
+      "$w4" "${c4[i]}"
+  done
+}
+
+# ── 1. Upstream pinned versions ─────────────────────────────────────────
 check_component "dsh" \
   "$(extract_nix_version pkgs/dsh/default.nix)" \
   npm "@deepseek-ai/dsh"
@@ -413,66 +740,77 @@ check_component "hermes-agent" \
   github "NousResearch/hermes-agent"
 
 check_component "immich" \
-  "$(extract_container_tag hosts/bees/immich-server.container)" \
+  "$(extract_container_tag "$(find_bees_container immich-server.container)")" \
   github "immich-app/immich"
 
 check_component "kaneo" \
-  "$(extract_container_tag hosts/bees/kaneo.container)" \
+  "$(extract_container_tag "$(find_bees_container kaneo.container)")" \
   github "usekaneo/kaneo"
 
+check_component "kaneo-postgres" \
+  "$(extract_container_tag "$(find_bees_container kaneo-postgres.container)")" \
+  dockerhub "library/postgres|^[0-9]+-alpine$|-alpine" \
+  major
+
 check_component "jellyfin" \
-  "$(extract_container_tag hosts/bees/jellyfin.container)" \
+  "$(extract_container_tag "$(find_bees_container jellyfin.container)")" \
   github "jellyfin/jellyfin" \
   major_minor
 
 check_component "zot" \
-  "$(extract_container_tag hosts/bees/zot.container)" \
+  "$(extract_container_tag "$(find_bees_container zot.container)")" \
   github "project-zot/zot"
 
 check_component "openobserve" \
-  "$(extract_container_comment_version hosts/bees/openobserve.container)" \
+  "$(extract_container_comment_version "$(find_bees_container openobserve.container)")" \
   github "openobserve/openobserve"
+
+check_component "chex-mix-timer-redis" \
+  "$(extract_container_tag "$(find_bees_container chex-mix-timer-redis.container)")" \
+  github "redis/redis" \
+  major
 
 check_component "rustfs" \
   "$(extract_container_comment_version hosts/nas/rustfs.container)" \
   github "rustfs/rustfs"
 
-# Compute column widths for a clean aligned Markdown table.
-w_comp=9   # Component
-w_pin=6    # Pinned
-w_lat=6    # Latest
-w_stat=6   # Status
+check_component "ha-nebula-alpine" \
+  "$(extract_dockerfile_from_tag hosts/homeassistant/addons/nebula/Dockerfile)" \
+  dockerhub "library/alpine|^[0-9]+\\.[0-9]+$"
 
-for (( i = 0; i < ${#ROW_COMPONENTS[@]}; i++ )); do
-  (( ${#ROW_COMPONENTS[i]} > w_comp )) && w_comp=${#ROW_COMPONENTS[i]}
-  (( ${#ROW_PINNED[i]} > w_pin )) && w_pin=${#ROW_PINNED[i]}
-  (( ${#ROW_LATEST[i]} > w_lat )) && w_lat=${#ROW_LATEST[i]}
-  (( ${#ROW_STATUS[i]} > w_stat )) && w_stat=${#ROW_STATUS[i]}
-done
+check_component "ha-nebula" \
+  "$(extract_dockerfile_env hosts/homeassistant/addons/nebula/Dockerfile NEBULA_VERSION)" \
+  github "slackhq/nebula"
 
-repeat_dash() {
-  local n="$1"
-  printf '%*s' "$n" '' | tr ' ' '-'
-}
+# ── 2. Private toolkit flake drift (read-only) ──────────────────────────
+check_toolkit_drift
 
-printf '| %-*s | %-*s | %-*s | %-*s |\n' \
-  "$w_comp" "Component" \
-  "$w_pin" "Pinned" \
-  "$w_lat" "Latest" \
-  "$w_stat" "Status"
-printf '| %s | %s | %s | %s |\n' \
-  "$(repeat_dash "$w_comp")" \
-  "$(repeat_dash "$w_pin")" \
-  "$(repeat_dash "$w_lat")" \
-  "$(repeat_dash "$w_stat")"
+# ── 3. Bubblebox profile.lock freshness (read-only) ─────────────────────
+check_bubblebox_locks
 
-for (( i = 0; i < ${#ROW_COMPONENTS[@]}; i++ )); do
-  printf '| %-*s | %-*s | %-*s | %-*s |\n' \
-    "$w_comp" "${ROW_COMPONENTS[i]}" \
-    "$w_pin" "${ROW_PINNED[i]}" \
-    "$w_lat" "${ROW_LATEST[i]}" \
-    "$w_stat" "${ROW_STATUS[i]}"
-done
+# ── Render output ───────────────────────────────────────────────────────
+print_table4 "Component" "Pinned" "Latest" "Status" \
+  ROW_COMPONENTS ROW_PINNED ROW_LATEST ROW_STATUS
+
+printf '\n### Private toolkit flake drift\n\n'
+if [[ -n "$TOOLKIT_SKIPPED_REASON" ]]; then
+  printf 'Skipped: %s\n' "$TOOLKIT_SKIPPED_REASON"
+else
+  print_table4 "Input" "Locked" "Main" "Status" \
+    TK_INPUTS TK_LOCKED TK_REMOTE TK_STATUS
+fi
+
+printf '\n### Bubblebox profile.lock freshness\n\n'
+if [[ -n "$BUBBLEBOX_SKIPPED_REASON" ]]; then
+  printf 'Skipped: %s\n' "$BUBBLEBOX_SKIPPED_REASON"
+else
+  print_table4 "Profile" "Packages" "Stale" "Status" \
+    BB_PROFILES BB_PKGS BB_STALE BB_STATUS
+  if (( ${#BB_STALE_DETAILS[@]} > 0 )); then
+    printf '\nStale bubblebox packages:\n'
+    printf '%s\n' "${BB_STALE_DETAILS[@]}"
+  fi
+fi
 
 printf '\nSummary: %d checked, %d updates available, %d unreachable\n' \
   "$TOTAL_COUNT" "$UPDATES_COUNT" "$UNREACHABLE_COUNT"
@@ -493,7 +831,7 @@ if [[ -n "$NTFY_URL" && "$UPDATES_COUNT" -gt 0 ]]; then
     "$NTFY_URL" >/dev/null
 fi
 
-if (( UNREACHABLE_COUNT == TOTAL_COUNT )); then
-  echo "ERROR: all ${TOTAL_COUNT} upstream checks were unreachable." >&2
+if (( TOTAL_COUNT > 0 && UNREACHABLE_COUNT == TOTAL_COUNT )); then
+  echo "ERROR: all ${TOTAL_COUNT} checks were unreachable." >&2
   exit 1
 fi

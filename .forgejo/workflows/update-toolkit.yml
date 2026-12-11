@@ -1,0 +1,180 @@
+# Manual toolkit flake input bump — updates private toolkit repos together.
+#
+# Updates all private homelab toolkit inputs (preview, sagent, forgery,
+# quadview, toolkit-ui) while leaving nixpkgs and other inputs untouched:
+#
+#   1. `nix flake update preview sagent forgery quadview toolkit-ui`
+#      on current ref
+#   2. `nix flake check` — real build gate on bees's persistent store
+#      (only bee and bees depend on toolkit inputs, so rebuilds stay fast)
+#   3. push branch flakebot/toolkit-<date> (Glen as author) and open the
+#      PR via /run/agenix/forgejo-token (glen's PAT with write:repository
+#      and write:issue scopes; falls back to the job token only if absent).
+#      If PR creation fails, the ntfy ping says the branch is ready so a
+#      human can open the PR manually
+#   4. ping ntfy cn-ci (http://127.0.0.1:8090/cn-ci) on PR/branch ready
+#      OR on failure so broken runs never go silent
+#
+# Merging the PR rolls out to affected hosts (bee, bees) via deploy.yml's
+# drift detection.
+name: update-toolkit
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  bump:
+    runs-on: nix-host
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        run: |
+          set -eu
+          git init -q .
+          git remote add origin "https://${GITHUB_ACTOR:-x-access-token}:${{ secrets.GITHUB_TOKEN }}@git.crussell.io/chad/cn.git"
+          git fetch --depth 1 origin "+${GITHUB_REF}:"
+          git checkout --detach FETCH_HEAD
+
+      - name: Update toolkit flake inputs
+        id: bump
+        run: |
+          set -eu
+          INPUTS="preview sagent forgery quadview toolkit-ui"
+          OLD_JSON="$(jq '{
+            "preview": (.nodes[.nodes.root.inputs.preview].locked.rev // "" | .[0:12]),
+            "sagent": (.nodes[.nodes.root.inputs.sagent].locked.rev // "" | .[0:12]),
+            "forgery": (.nodes[.nodes.root.inputs.forgery].locked.rev // "" | .[0:12]),
+            "quadview": (.nodes[.nodes.root.inputs.quadview].locked.rev // "" | .[0:12]),
+            "toolkit-ui": (.nodes[.nodes.root.inputs["toolkit-ui"]].locked.rev // "" | .[0:12])
+          }' flake.lock)"
+
+          nix flake update preview sagent forgery quadview toolkit-ui
+
+          if git diff --quiet flake.lock; then
+            echo "All toolkit flake inputs already current — nothing to do"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          NEW_JSON="$(jq '{
+            "preview": (.nodes[.nodes.root.inputs.preview].locked.rev // "" | .[0:12]),
+            "sagent": (.nodes[.nodes.root.inputs.sagent].locked.rev // "" | .[0:12]),
+            "forgery": (.nodes[.nodes.root.inputs.forgery].locked.rev // "" | .[0:12]),
+            "quadview": (.nodes[.nodes.root.inputs.quadview].locked.rev // "" | .[0:12]),
+            "toolkit-ui": (.nodes[.nodes.root.inputs["toolkit-ui"]].locked.rev // "" | .[0:12])
+          }' flake.lock)"
+
+          NL="$(printf '\n_')"
+          NL="${NL%_}"
+          DIFF_LINES=""
+          CHANGED_NAMES=""
+          CHANGED_COUNT=0
+          SINGLE_SUMMARY=""
+          for name in $INPUTS; do
+            old="$(printf '%s' "$OLD_JSON" | jq -r --arg k "$name" '.[$k]')"
+            new="$(printf '%s' "$NEW_JSON" | jq -r --arg k "$name" '.[$k]')"
+            if [ "$old" != "$new" ]; then
+              DIFF_LINES="${DIFF_LINES:+${DIFF_LINES}${NL}}- ${name}: ${old} -> ${new}"
+              CHANGED_NAMES="${CHANGED_NAMES:+${CHANGED_NAMES}, }${name}"
+              CHANGED_COUNT=$((CHANGED_COUNT + 1))
+              SINGLE_SUMMARY="${name} ${old} -> ${new}"
+            fi
+          done
+          if [ -z "$DIFF_LINES" ]; then
+            DIFF_LINES="- transitive inputs updated (see flake.lock diff)"
+            SUMMARY="transitive inputs"
+          elif [ "$CHANGED_COUNT" -eq 1 ]; then
+            SUMMARY="$SINGLE_SUMMARY"
+          else
+            SUMMARY="$CHANGED_NAMES"
+          fi
+
+          printf '%s\n' "$DIFF_LINES"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "summary=${SUMMARY}" >> "$GITHUB_OUTPUT"
+          {
+            echo "diff<<EOF_FLAKE_DIFF"
+            printf '%s\n' "$DIFF_LINES"
+            echo "EOF_FLAKE_DIFF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Validate (flake check builds every host)
+        if: steps.bump.outputs.changed == 'true'
+        run: nix flake check
+
+      - name: Push branch and open PR
+        if: steps.bump.outputs.changed == 'true'
+        env:
+          BUMP_SUMMARY: ${{ steps.bump.outputs.summary }}
+          BUMP_DIFF: ${{ steps.bump.outputs.diff }}
+          FALLBACK_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          BRANCH="flakebot/toolkit-$(date -u +%Y%m%d)"
+          TITLE="flake.lock: toolkit bump (${BUMP_SUMMARY})"
+          BODY="$(printf 'Manual toolkit flake input bump, validated by nix flake check on the runner. Merging rolls out to affected hosts (bee, bees) via deploy.yml drift detection.\n\nUpdated inputs:\n%s\n' "$BUMP_DIFF")"
+
+          PR_TOKEN=""
+          USE_GLEN_TOKEN="false"
+          if [ -r /run/agenix/forgejo-token ]; then
+            set -a
+            . /run/agenix/forgejo-token
+            set +a
+            if [ -n "${FORGEJO_TOKEN:-}" ]; then
+              PR_TOKEN="$FORGEJO_TOKEN"
+              USE_GLEN_TOKEN="true"
+            fi
+          fi
+          if [ -z "$PR_TOKEN" ]; then
+            PR_TOKEN="$FALLBACK_TOKEN"
+          fi
+
+          git config user.name "Glen"
+          git config user.email "glen@noreply.git.crussell.io"
+          git add flake.lock
+          git commit -m "$TITLE" -m "$(printf 'Updated inputs:\n%s\n' "$BUMP_DIFF")"
+          if [ "$USE_GLEN_TOKEN" = "true" ]; then
+            git -c credential.helper='!f() { echo "username=glen"; echo "password=$FORGEJO_TOKEN"; }; f' \
+              push "https://git.crussell.io/chad/cn.git" "HEAD:refs/heads/${BRANCH}"
+          else
+            git push origin "HEAD:refs/heads/${BRANCH}"
+          fi
+
+          PAYLOAD="$(jq -n \
+            --arg base "main" \
+            --arg head "$BRANCH" \
+            --arg title "$TITLE" \
+            --arg body "$BODY" \
+            '{base: $base, head: $head, title: $title, body: $body}')"
+
+          if PR_RESP="$(curl -fsS -X POST "https://git.crussell.io/api/v1/repos/chad/cn/pulls" \
+               -H "Authorization: token ${PR_TOKEN}" \
+               -H "Content-Type: application/json" \
+               -d "$PAYLOAD")"; then
+            PR_URL="$(printf '%s' "$PR_RESP" | jq -r '.html_url // empty')"
+            echo "Opened PR: ${PR_URL:-<unknown>}"
+            if [ -n "$PR_URL" ]; then
+              curl -fsS \
+                -H "Title: toolkit bump PR ready" \
+                -H "Click: ${PR_URL}" \
+                -d "Toolkit flake bump validated and PR opened (${BRANCH}): ${BUMP_SUMMARY} — ${PR_URL}" \
+                http://127.0.0.1:8090/cn-ci >/dev/null || true
+            else
+              curl -fsS \
+                -H "Title: toolkit bump PR ready" \
+                -d "Toolkit flake bump validated and PR opened (${BRANCH}): ${BUMP_SUMMARY}" \
+                http://127.0.0.1:8090/cn-ci >/dev/null || true
+            fi
+          else
+            echo "PR creation failed; branch ${BRANCH} pushed for manual PR creation" >&2
+            curl -fsS -H "Title: toolkit bump branch ready" \
+              -d "Toolkit flake bump validated and pushed as ${BRANCH} (${BUMP_SUMMARY}) — PR API call failed, open manually." \
+              http://127.0.0.1:8090/cn-ci >/dev/null || true
+          fi
+
+      - name: Notify failure (ntfy cn-ci)
+        if: failure()
+        run: |
+          curl -s -H "Title: update-toolkit FAILED" -H "Priority: urgent" -H "Tags: warning" \
+            -d "Toolkit flake update job failed — logs: https://git.crussell.io/chad/cn/actions" \
+            http://127.0.0.1:8090/cn-ci >/dev/null || true
