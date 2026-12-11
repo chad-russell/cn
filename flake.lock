@@ -382,11 +382,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796966802,
-        "narHash": "sha256-YSLFZsonhTp2eQBawUzXy8kcLnxDe9S23XOWNz8Dphw=",
+        "lastModified": 1796969992,
+        "narHash": "sha256-X0Lm/z/+QTMsgn4SVnTtMyX64PGNt3iGmpKU63fMUOs=",
         "ref": "main",
-        "rev": "8a62bf4507564a8cb8fbf3caed5132e718def7f1",
-        "revCount": 15,
+        "rev": "7ee76f2d79c50807e31a330b03174d251ad6579c",
+        "revCount": 16,
         "type": "git",
         "url": "ssh://git@git.crussell.io:2222/chad/sagent.git"
       },
