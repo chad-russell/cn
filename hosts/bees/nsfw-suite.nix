@@ -19,8 +19,7 @@
 
 {
   systemd.services.nsfw-suite = {
-    description =
-      "nsfw-suite — private image suite (nsfw.internal.crussell.io)";
+    description = "nsfw-suite — private image suite (nsfw.internal.crussell.io)";
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
     wantedBy = [ "multi-user.target" ];
@@ -31,8 +30,7 @@
     serviceConfig = {
       User = "crussell";
       Group = "users";
-      ExecStart =
-        "${pkgs.python3}/bin/python3 /home/crussell/nsfw-suite/app/serve.py";
+      ExecStart = "${pkgs.python3}/bin/python3 /home/crussell/nsfw-suite/app/serve.py";
       WorkingDirectory = "/home/crussell/nsfw-suite";
       # env file (mode 600) holds OPENROUTER_API_KEY for image prompts
       EnvironmentFile = "/home/crussell/.config/nsfw-suite/env";

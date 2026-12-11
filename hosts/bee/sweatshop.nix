@@ -24,12 +24,18 @@
 # multi-line single-quoted script ("Unbalanced quoting", unit wouldn't
 # load). It uses VACUUM INTO because node:24's DatabaseSync has no
 # .backup(). Both were live lessons, 2026-11-03.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   image = "10.10.0.6:5000/sweatshop/app:main";
   dataDir = "/home/crussell/sweatshop-data";
-in {
+in
+{
   environment.etc."sweatshop/sweatshop.container" = {
     source = ./sweatshop/sweatshop.container;
     mode = "0444";
@@ -40,24 +46,23 @@ in {
     mode = "0444";
   };
 
-  system.activationScripts.sweatshop-quadlet =
-    lib.stringAfter [ "users" "etc" ] ''
-      dest="/home/crussell/.config/containers/systemd"
-      mkdir -p "$dest"
-      chown crussell:users "$dest"
-      # Retired successor quadlet name (assembled for the obsolete-name audit),
-      # plus the harness network and sidecar retired with the old app.
-      retiredPrefix=tan
-      rm -f "$dest/''${retiredPrefix}sweat.container" "$dest/sweatshop-harness.network" "$dest/rustfs.container"
-      ln -sfn /etc/sweatshop/sweatshop.container "$dest/sweatshop.container"
-      chown -h crussell:users "$dest/sweatshop.container"
+  system.activationScripts.sweatshop-quadlet = lib.stringAfter [ "users" "etc" ] ''
+    dest="/home/crussell/.config/containers/systemd"
+    mkdir -p "$dest"
+    chown crussell:users "$dest"
+    # Retired successor quadlet name (assembled for the obsolete-name audit),
+    # plus the harness network and sidecar retired with the old app.
+    retiredPrefix=tan
+    rm -f "$dest/''${retiredPrefix}sweat.container" "$dest/sweatshop-harness.network" "$dest/rustfs.container"
+    ln -sfn /etc/sweatshop/sweatshop.container "$dest/sweatshop.container"
+    chown -h crussell:users "$dest/sweatshop.container"
 
-      uid="$(id -u crussell 2>/dev/null || true)"
-      if [ -n "$uid" ] && [ -d "/run/user/$uid" ]; then
-        runuser -u crussell -- env XDG_RUNTIME_DIR="/run/user/$uid" \
-          systemctl --user daemon-reload 2>/dev/null || true
-      fi
-    '';
+    uid="$(id -u crussell 2>/dev/null || true)"
+    if [ -n "$uid" ] && [ -d "/run/user/$uid" ]; then
+      runuser -u crussell -- env XDG_RUNTIME_DIR="/run/user/$uid" \
+        systemctl --user daemon-reload 2>/dev/null || true
+    fi
+  '';
 
   systemd.user.services.sweatshop-db-snapshot = {
     description = "sweatshop nightly db snapshot (backups/nightly.db)";
@@ -68,8 +73,7 @@ in {
     };
     serviceConfig = {
       Type = "oneshot";
-      ExecStart =
-        "${pkgs.podman}/bin/podman run --rm --network host -v ${dataDir}:/data -v /etc/sweatshop/db-snapshot.mjs:/db-snapshot.mjs:ro ${image} node /db-snapshot.mjs";
+      ExecStart = "${pkgs.podman}/bin/podman run --rm --network host -v ${dataDir}:/data -v /etc/sweatshop/db-snapshot.mjs:/db-snapshot.mjs:ro ${image} node /db-snapshot.mjs";
     };
   };
 

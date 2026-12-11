@@ -1,4 +1,11 @@
-{ config, lib, pkgs, unstable, llm-agents, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  unstable,
+  llm-agents,
+  ...
+}:
 
 let
   cfg = config.services.t3code-nix;
@@ -14,14 +21,14 @@ let
     mkdir -p $out/bin
     ln -s ${agents.opencode2}/bin/opencode2 $out/bin/opencode
   '';
-in {
+in
+{
   imports = [ ./agent-secrets.nix ];
 
   options.services.t3code-nix.enable = lib.mkOption {
     type = lib.types.bool;
     default = true;
-    description =
-      "Install the headless T3 Code server CLI and run t3code-nix.service (servers only; disable on desktop hosts using the T3 Code AppImage).";
+    description = "Install the headless T3 Code server CLI and run t3code-nix.service (servers only; disable on desktop hosts using the T3 Code AppImage).";
   };
 
   config = {
@@ -34,7 +41,8 @@ in {
       agents.antigravity-cli
       unstable.cursor-cli
       pkgs.cloudflared
-    ] ++ lib.optional cfg.enable t3code;
+    ]
+    ++ lib.optional cfg.enable t3code;
 
     # Keep the user manager running at boot without an SSH session (servers).
     users.users.crussell.linger = lib.mkIf cfg.enable true;
@@ -43,8 +51,7 @@ in {
       description = "T3 Code server (Nix)";
       wantedBy = [ "default.target" ];
       unitConfig.ConditionUser = "crussell";
-      environment.PATH =
-        lib.mkForce "/run/wrappers/bin:/run/current-system/sw/bin";
+      environment.PATH = lib.mkForce "/run/wrappers/bin:/run/current-system/sw/bin";
       serviceConfig = {
         WorkingDirectory = "%h";
         # Provider + Forgejo tokens for harnesses spawned by T3 Code (OpenCode's
@@ -65,7 +72,8 @@ in {
             exit 1
           fi
         '';
-        ExecStart = "${t3code}/bin/t3 --mode desktop --no-browser "
+        ExecStart =
+          "${t3code}/bin/t3 --mode desktop --no-browser "
           + "--host 127.0.0.1 --port ${t3Port} --base-dir %h/.t3";
         Restart = "on-failure";
         RestartSec = "5s";
@@ -75,8 +83,7 @@ in {
     # Use Numtide's signed builds for the pinned harness packages.
     nix.settings = {
       extra-substituters = [ "https://cache.numtide.com" ];
-      extra-trusted-public-keys =
-        [ "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=" ];
+      extra-trusted-public-keys = [ "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=" ];
     };
   };
 }

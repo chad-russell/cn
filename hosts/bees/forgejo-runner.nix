@@ -12,7 +12,12 @@
 # Uses NixOS 26.11's native services.forgejo-runner with declarative UUID +
 # LoadCredential token_url (raw runner token extracted from the pre-26.11
 # .runner state file, so no runner re-registration is needed).
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   services.forgejo-runner.instances.bees = {
@@ -25,8 +30,7 @@
         uuid = "b683cec3-1bfc-4ed1-a43c-827617e0527a";
       };
     };
-    secrets.server.connections.default.token_url =
-      config.age.secrets.forgejo-runner-auth-bees.path;
+    secrets.server.connections.default.token_url = config.age.secrets.forgejo-runner-auth-bees.path;
     # Module defaults (bash … wget) + nix. hostPackages become the unit
     # PATH for :host jobs — the job shell sees exactly these (+ actions
     # tooling), NOT bees's systemPackages, so keep the list explicit.
@@ -64,14 +68,16 @@
     ];
   };
 
-  age.secrets.forgejo-runner-auth-bees.file =
-    ../../secrets/forgejo-runner-auth-bees.age;
+  age.secrets.forgejo-runner-auth-bees.file = ../../secrets/forgejo-runner-auth-bees.age;
 
   # composefs + bubblewrap are runtime deps of the bubblebox CI jobs this
   # runner now serves (DESIGN-gitops.md §4): the engine's store/descriptor
   # primitives and the sandbox runtime for smoke runs. Installed system-wide
   # (not just hostPackages) so interactive debugging on bees has them too.
-  environment.systemPackages = with pkgs; [ composefs bubblewrap ];
+  environment.systemPackages = with pkgs; [
+    composefs
+    bubblewrap
+  ];
 
   # CI deploys (deploy.yml) run the daemon and its :host job shells as
   # crussell — the module default DynamicUser can build but has no SSH

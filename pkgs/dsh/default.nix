@@ -12,7 +12,14 @@
 #   npx npm@10 install --package-lock-only --ignore-scripts
 # in the tarball dir, commit both together.
 
-{ lib, bashInteractive, buildNpmPackage, fetchurl, makeWrapper, nodejs }:
+{
+  lib,
+  bashInteractive,
+  buildNpmPackage,
+  fetchurl,
+  makeWrapper,
+  nodejs,
+}:
 
 buildNpmPackage rec {
   pname = "dsh";
@@ -85,8 +92,7 @@ buildNpmPackage rec {
   '';
 
   meta = with lib; {
-    description =
-      "DeepSeek Harness: open-source agent harness (everything is a plugin)";
+    description = "DeepSeek Harness: open-source agent harness (everything is a plugin)";
     homepage = "https://github.com/deepseek-ai/deepseek-harness";
     license = licenses.mit;
     mainProgram = "dsh";

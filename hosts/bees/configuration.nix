@@ -5,7 +5,12 @@
 # 2 TB NVMe (Crucial P310), dual Intel E610 10GbE
 # Active NIC: enp196s0f1 (second port; enp196s0f0 is unplugged)
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   imports = [
@@ -100,7 +105,10 @@
   # Arm both E610 ports for WoL (target half of hosts/bee/wol-watch.nix).
   cn.wol-enable = {
     enable = true;
-    interfaces = [ "enp196s0f0" "enp196s0f1" ];
+    interfaces = [
+      "enp196s0f0"
+      "enp196s0f1"
+    ];
   };
 
   # ── Boot ─────────────────────────────────────────────────────────
@@ -124,8 +132,7 @@
   boot.kernelPackages = pkgs.linuxPackages_latest;
 
   # ── Hardware ─────────────────────────────────────────────────────
-  hardware.cpu.amd.updateMicrocode =
-    lib.mkDefault config.hardware.enableRedistributableFirmware;
+  hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
   hardware.enableRedistributableFirmware = lib.mkForce true;
   hardware.enableAllFirmware = true;
 
@@ -147,8 +154,11 @@
     matchConfig.MACAddress = "78:55:36:02:ce:bf";
     networkConfig.DHCP = "no";
     address = [ "192.168.20.41/24" ];
-    routes = [{ Gateway = "192.168.20.1"; }];
-    dns = [ "8.8.8.8" "1.1.1.1" ];
+    routes = [ { Gateway = "192.168.20.1"; } ];
+    dns = [
+      "8.8.8.8"
+      "1.1.1.1"
+    ];
   };
 
   # ── Nebula ──────────────────────────────────────────────────────

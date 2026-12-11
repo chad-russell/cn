@@ -15,10 +15,17 @@
 # rather than once. Idle/unplugged ports are armed too, so the watcher
 # keeps working if a cable ever moves to the other port.
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
-let cfg = config.cn.wol-enable;
-in {
+let
+  cfg = config.cn.wol-enable;
+in
+{
   options.cn.wol-enable = {
     enable = lib.mkEnableOption "arming NICs for Wake-on-LAN at boot";
     interfaces = lib.mkOption {
@@ -38,18 +45,23 @@ in {
         Type = "oneshot";
         RemainAfterExit = true;
       };
-      path = [ pkgs.ethtool pkgs.iproute2 ];
-      script = lib.concatStrings (map (ifc: ''
-        if ip link show "${ifc}" >/dev/null 2>&1; then
-          if ethtool -s "${ifc}" wol g; then
-            echo "wol-enable: ${ifc} armed (wol g)"
+      path = [
+        pkgs.ethtool
+        pkgs.iproute2
+      ];
+      script = lib.concatStrings (
+        map (ifc: ''
+          if ip link show "${ifc}" >/dev/null 2>&1; then
+            if ethtool -s "${ifc}" wol g; then
+              echo "wol-enable: ${ifc} armed (wol g)"
+            else
+              echo "wol-enable: WARNING ${ifc} refused wol g (no WoL support?)" >&2
+            fi
           else
-            echo "wol-enable: WARNING ${ifc} refused wol g (no WoL support?)" >&2
+            echo "wol-enable: ${ifc} absent, skipping"
           fi
-        else
-          echo "wol-enable: ${ifc} absent, skipping"
-        fi
-      '') cfg.interfaces);
+        '') cfg.interfaces
+      );
     };
   };
 }

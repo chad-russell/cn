@@ -3,16 +3,26 @@
 # Shared config for all server hosts (bee, bees, nas, gateway).
 # Thinkpad is NOT a server and has its own config.
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
-  imports =
-    [ ./common.nix ./server-shell.nix ./nebula-hosts.nix ./bubblebox-host.nix ];
+  imports = [
+    ./common.nix
+    ./server-shell.nix
+    ./nebula-hosts.nix
+    ./bubblebox-host.nix
+  ];
 
   # Default-enable bubblebox host support on interactive/dev servers (bee, bees);
   # minimal storage/ingress appliances (nas, gateway) stay off unless opted in.
-  services.homelab-bubblebox.enable = lib.mkDefault (config.networking.hostName
-    == "bee" || config.networking.hostName == "bees");
+  services.homelab-bubblebox.enable = lib.mkDefault (
+    config.networking.hostName == "bee" || config.networking.hostName == "bees"
+  );
 
   # ── Users ────────────────────────────────────────────────────────
   users.users.crussell = {
@@ -41,7 +51,10 @@
   # ── Networking (systemd-networkd) ────────────────────────────────
   systemd.network.enable = true;
   networking.useDHCP = false;
-  networking.nameservers = [ "8.8.8.8" "1.1.1.1" ];
+  networking.nameservers = [
+    "8.8.8.8"
+    "1.1.1.1"
+  ];
   networking.enableIPv6 = false;
 
   # ── Base packages ────────────────────────────────────────────────

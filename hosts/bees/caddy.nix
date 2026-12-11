@@ -6,7 +6,12 @@
 # only (public *.crussell.io ingress lives on gateway). Routes point
 # to localhost services or to other hosts on the LAN/Nebula.
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   age.secrets.aws-env.file = ../../secrets/aws-env.age;
@@ -40,7 +45,11 @@
     wants = [ "network-online.target" ];
     before = [ "caddy.service" ];
     wantedBy = [ "multi-user.target" ];
-    path = with pkgs; [ podman coreutils gnused ];
+    path = with pkgs; [
+      podman
+      coreutils
+      gnused
+    ];
     onFailure = [ "ntfy-failure@caddy-image-build.service" ];
     serviceConfig = {
       Type = "oneshot";
@@ -90,30 +99,29 @@
   # into /etc by setup-etc — mode is set — so their paths never change;
   # hash their content. The routes dir is a store symlink, so its resolved
   # path already covers all route files.)
-  system.activationScripts.caddy-restart-on-config-change =
-    lib.stringAfter [ "etc" ] ''
-      MARKER=/var/lib/caddy-config-generation
-      CURRENT="$(readlink -f /etc/caddy/routes) $(sha256sum /etc/caddy/Caddyfile | cut -d' ' -f1) $(sha256sum /etc/caddy/Dockerfile | cut -d' ' -f1) $(sha256sum /etc/containers/systemd/caddy.container | cut -d' ' -f1)"
-      if [ -n "$CURRENT" ] && [ "$CURRENT" != "$(cat "$MARKER" 2>/dev/null)" ]; then
-        # A changed Dockerfile means the image must be rebuilt BEFORE
-        # caddy restarts onto it. --wait is load-bearing: a plain
-        # `systemctl start` on a oneshot only QUEUES the job and returns
-        # immediately — on the first run (2026-09-24) the restart raced
-        # the build, caddy flapped once, and the (newly reachable)
-        # OnFailure alerted for an outage we caused mid-deploy. --wait
-        # blocks until the build unit finishes.
-        if [ "$(sha256sum /etc/caddy/Dockerfile | cut -d' ' -f1)" != "$(cat /var/lib/caddy-image-dockerfile-hash 2>/dev/null)" ]; then
-          ${pkgs.systemd}/bin/systemctl start --wait caddy-image-build.service
-        fi
-        # daemon-reload FIRST: route/Caddyfile edits only need a restart, but
-        # QUADLET unit changes (e.g. a new Volume= in caddy.container) are
-        # invisible to a restart until systemd re-reads the unit — without
-        # this the container keeps its old mounts until a manual
-        # daemon-reload + restart (seen when adding the bubblebox-cache
-        # volume: the mount silently didn't land).
-        ${pkgs.systemd}/bin/systemctl daemon-reload || true
-        ${pkgs.systemd}/bin/systemctl try-restart caddy.service || true
-        printf '%s' "$CURRENT" > "$MARKER"
+  system.activationScripts.caddy-restart-on-config-change = lib.stringAfter [ "etc" ] ''
+    MARKER=/var/lib/caddy-config-generation
+    CURRENT="$(readlink -f /etc/caddy/routes) $(sha256sum /etc/caddy/Caddyfile | cut -d' ' -f1) $(sha256sum /etc/caddy/Dockerfile | cut -d' ' -f1) $(sha256sum /etc/containers/systemd/caddy.container | cut -d' ' -f1)"
+    if [ -n "$CURRENT" ] && [ "$CURRENT" != "$(cat "$MARKER" 2>/dev/null)" ]; then
+      # A changed Dockerfile means the image must be rebuilt BEFORE
+      # caddy restarts onto it. --wait is load-bearing: a plain
+      # `systemctl start` on a oneshot only QUEUES the job and returns
+      # immediately — on the first run (2026-09-24) the restart raced
+      # the build, caddy flapped once, and the (newly reachable)
+      # OnFailure alerted for an outage we caused mid-deploy. --wait
+      # blocks until the build unit finishes.
+      if [ "$(sha256sum /etc/caddy/Dockerfile | cut -d' ' -f1)" != "$(cat /var/lib/caddy-image-dockerfile-hash 2>/dev/null)" ]; then
+        ${pkgs.systemd}/bin/systemctl start --wait caddy-image-build.service
       fi
-    '';
+      # daemon-reload FIRST: route/Caddyfile edits only need a restart, but
+      # QUADLET unit changes (e.g. a new Volume= in caddy.container) are
+      # invisible to a restart until systemd re-reads the unit — without
+      # this the container keeps its old mounts until a manual
+      # daemon-reload + restart (seen when adding the bubblebox-cache
+      # volume: the mount silently didn't land).
+      ${pkgs.systemd}/bin/systemctl daemon-reload || true
+      ${pkgs.systemd}/bin/systemctl try-restart caddy.service || true
+      printf '%s' "$CURRENT" > "$MARKER"
+    fi
+  '';
 }

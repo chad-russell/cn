@@ -14,7 +14,12 @@
 # package (beszel-hub / beszel-agent / fetchsmartctl) and are updated
 # automatically with `nix flake update`.
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   # Monitor bees itself with a local agent (runs as its own `beszel-agent`
@@ -47,8 +52,7 @@
     onFailure = [ "ntfy-failure@beszel.service" ];
 
     serviceConfig = {
-      ExecStart =
-        "${pkgs.beszel}/bin/beszel-hub serve --http 127.0.0.1:8091 --dir /var/lib/beszel";
+      ExecStart = "${pkgs.beszel}/bin/beszel-hub serve --http 127.0.0.1:8091 --dir /var/lib/beszel";
       User = "beszel";
       Group = "beszel";
       StateDirectory = "beszel";

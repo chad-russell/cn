@@ -10,10 +10,17 @@
 # covers it in restic; gateway stays secret-free — it only ever creates the
 # dump, S3/restic credentials never touch the VPS.
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
-let dumpDir = "/var/lib/forgejo/dump-temp";
-in {
+let
+  dumpDir = "/var/lib/forgejo/dump-temp";
+in
+{
   # The built-in daily dump timer is replaced by the custom unit below —
   # running both would double the nightly dump (zip + repos re-zip) on the
   # small VPS and grow stateDir/dump unbounded.
@@ -35,7 +42,11 @@ in {
       FORGEJO_CUSTOM = "/var/lib/forgejo/custom";
       HOME = "/var/lib/forgejo";
     };
-    path = [ pkgs.coreutils pkgs.findutils pkgs.gnused ];
+    path = [
+      pkgs.coreutils
+      pkgs.findutils
+      pkgs.gnused
+    ];
     script = ''
       set -euo pipefail
       mkdir -p ${dumpDir}

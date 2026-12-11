@@ -19,16 +19,27 @@
 #
 # Cadence: every 2 min (via OnUnitActiveSec), first run 5 min after
 # boot (grace for link-up + nebula handshake).
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   systemd.services.e610-link-watchdog = {
-    description =
-      "E610 NIC link watchdog: bounce link / reboot on network death";
+    description = "E610 NIC link watchdog: bounce link / reboot on network death";
     # Best-effort: never block shutdown/reboot
     wantedBy = [ ];
-    serviceConfig = { Type = "oneshot"; };
-    path = with pkgs; [ iputils iproute2 coreutils systemd ];
+    serviceConfig = {
+      Type = "oneshot";
+    };
+    path = with pkgs; [
+      iputils
+      iproute2
+      coreutils
+      systemd
+    ];
     script = ''
       IFACE="enp196s0f1"
       STATE=/var/lib/e610-watchdog

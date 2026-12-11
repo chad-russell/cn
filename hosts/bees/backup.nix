@@ -3,11 +3,18 @@
 # Backs up application state and the Immich photo library.
 # Immich photos live on the NAS at /mnt/photos (NFS mount).
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
-  imports =
-    [ ../../modules/restic-backup.nix ../../modules/btrfs-snapshots.nix ];
+  imports = [
+    ../../modules/restic-backup.nix
+    ../../modules/btrfs-snapshots.nix
+  ];
 
   # ── Restic backups (NAS + S3) ──────────────────────────────────
   services.homelab-backup = {
@@ -99,6 +106,11 @@
   # ── Btrfs snapshots ────────────────────────────────────────────
   services.btrfs-snapshots = {
     enable = true;
-    subvolumes = [ "@" "@home" "@var" "@srv" ];
+    subvolumes = [
+      "@"
+      "@home"
+      "@var"
+      "@srv"
+    ];
   };
 }

@@ -24,7 +24,12 @@
 # ~/comfy-models layout maps onto the persistent mount).
 #
 # Sibling module: hosts/bees/llama-server.nix (same wrapper pattern).
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   # Purpose-built Strix Halo (gfx1151) ComfyUI toolbox, ROCm (TheRock).
@@ -99,7 +104,8 @@ let
         ;;
     esac
   '';
-in {
+in
+{
   # ── comfylab power button (bee → bees) ─────────────────────────────
   # comfylab's Start/Stop ComfyUI button ssh's here as crussell with a
   # dedicated key (~/comfylab-data/ssh on bee, restic-covered). The key is
@@ -110,8 +116,7 @@ in {
   # wheelNeedsPassword=false — hence the forced command being the real
   # boundary).
   users.users.crussell.openssh.authorizedKeys.keys = lib.mkAfter [
-    ''
-      restrict,command="${comfylabPower}" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB09SRtu5qpg1xtIeEHgq8jzBtYF5TiyPhZpQAP/g9pc comfylab comfy power (bee → bees)''
+    ''restrict,command="${comfylabPower}" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB09SRtu5qpg1xtIeEHgq8jzBtYF5TiyPhZpQAP/g9pc comfylab comfy power (bee → bees)''
   ];
 
   # Persistent dirs on local NVMe. Non-recursive chown keeps the tree
@@ -139,7 +144,11 @@ in {
       # 137 (and signal deaths) as success so a normal stop doesn't land in
       # `systemctl --failed`.
       ExecStop = "-${pkgs.podman}/bin/podman stop --time 30 comfyui";
-      SuccessExitStatus = [ "SIGTERM" "SIGKILL" 137 ];
+      SuccessExitStatus = [
+        "SIGTERM"
+        "SIGKILL"
+        137
+      ];
       TimeoutStartSec = 1800; # first start pulls a ~5.4 GB image
       TimeoutStopSec = 90;
     };

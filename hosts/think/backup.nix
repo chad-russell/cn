@@ -4,7 +4,12 @@
 # (excludes + manual ops notes in ./backup/). S3-only by design: the
 # laptop roams, NFS-to-NAS is fragile off the home network
 # (./backup/README.md).
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   home = config.users.users.crussell.home;
@@ -20,7 +25,8 @@ let
   excludes = pkgs.runCommand "restic-excludes-think" { } ''
     ${lib.getExe pkgs.gnused} 's|^/data/|${home}/|' ${./backup/excludes} > $out
   '';
-in {
+in
+{
   imports = [ ../../modules/restic-backup.nix ];
 
   services.homelab-backup = {

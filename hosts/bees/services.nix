@@ -1,7 +1,12 @@
 # ── Shared Web Services (Podman Quadlets on bees) ──────────────────
 # Linkding, Papra
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   environment.etc."containers/systemd/linkding.container" = {

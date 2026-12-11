@@ -3,11 +3,18 @@
 # Jellyfin runs as a podman quadlet (portable); the *arr stack runs as
 # native NixOS systemd services. Shared `media` group (GID 2000) for NFS access.
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   # ── Shared media group ──────────────────────────────────────────
-  users.groups.media = { gid = 2000; };
+  users.groups.media = {
+    gid = 2000;
+  };
   users.users.crussell.extraGroups = [ "media" ];
 
   # ── Jellyfin (podman quadlet) ───────────────────────────────────
@@ -19,7 +26,9 @@
     source = ./jellyfin.container;
     mode = "0644";
   };
-  users.groups.jellyfin = { gid = 994; };
+  users.groups.jellyfin = {
+    gid = 994;
+  };
   users.users.jellyfin = {
     uid = 995;
     isSystemUser = true;

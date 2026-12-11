@@ -26,7 +26,13 @@
 #   - Monthly btrfs scrub + quarterly balance
 #   - Nebula VPN client (10.10.0.3)
 
-{ config, lib, pkgs, unstable, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  unstable,
+  ...
+}:
 
 {
   imports = [
@@ -49,7 +55,10 @@
   # Arm both I226-V ports for WoL (target half of hosts/bee/wol-watch.nix).
   cn.wol-enable = {
     enable = true;
-    interfaces = [ "enp2s0" "enp3s0" ];
+    interfaces = [
+      "enp2s0"
+      "enp3s0"
+    ];
   };
 
   networking.hostName = "nas";
@@ -72,8 +81,7 @@
   boot.kernelModules = [ "kvm-intel" ];
 
   # ── Hardware ─────────────────────────────────────────────────────
-  hardware.cpu.intel.updateMicrocode =
-    lib.mkDefault config.hardware.enableRedistributableFirmware;
+  hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 
   # ── Networking ───────────────────────────────────────────────────
   # Primary NIC: enp3s0 (Intel I226-V, 2.5GbE) — static, same IP as TrueNAS
@@ -81,8 +89,11 @@
     matchConfig.Name = "enp3s0";
     networkConfig.DHCP = "no";
     address = [ "192.168.20.31/24" ];
-    routes = [{ Gateway = "192.168.20.1"; }];
-    dns = [ "8.8.8.8" "1.1.1.1" ];
+    routes = [ { Gateway = "192.168.20.1"; } ];
+    dns = [
+      "8.8.8.8"
+      "1.1.1.1"
+    ];
   };
 
   # Secondary NIC: enp2s0 (Intel I226-V, 2.5GbE) — DHCP fallback
@@ -115,8 +126,14 @@
     path = [ pkgs.smartmontools ];
     serviceConfig = {
       SupplementaryGroups = [ "disk" ];
-      AmbientCapabilities = [ "CAP_SYS_ADMIN" "CAP_SYS_RAWIO" ];
-      CapabilityBoundingSet = [ "CAP_SYS_ADMIN" "CAP_SYS_RAWIO" ];
+      AmbientCapabilities = [
+        "CAP_SYS_ADMIN"
+        "CAP_SYS_RAWIO"
+      ];
+      CapabilityBoundingSet = [
+        "CAP_SYS_ADMIN"
+        "CAP_SYS_RAWIO"
+      ];
     };
   };
 

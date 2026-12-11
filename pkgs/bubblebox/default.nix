@@ -8,15 +8,20 @@
 # Bump: update `version` and `src.hash`, then refresh `bubblebox_version`
 # in hosts/think/Justfile.
 
-{ lib, stdenv, stdenvNoCC, fetchurl, autoPatchelfHook }:
+{
+  lib,
+  stdenv,
+  stdenvNoCC,
+  fetchurl,
+  autoPatchelfHook,
+}:
 
 stdenvNoCC.mkDerivation rec {
   pname = "bubblebox";
   version = "0.4.3";
 
   src = fetchurl {
-    url =
-      "https://git.crussell.io/chad/bubblebox/releases/download/v${version}/bubblebox-v${version}-linux-x86_64.tar.gz";
+    url = "https://git.crussell.io/chad/bubblebox/releases/download/v${version}/bubblebox-v${version}-linux-x86_64.tar.gz";
     hash = "sha256-EpSK2FATzDoWHhlKow8JAhEdzhuUddffnRzE1HfpbGo=";
   };
 
@@ -40,8 +45,7 @@ stdenvNoCC.mkDerivation rec {
   '';
 
   meta = with lib; {
-    description =
-      "Rootless composefs + bubblewrap sandbox engine for declarative CLI and desktop tools";
+    description = "Rootless composefs + bubblewrap sandbox engine for declarative CLI and desktop tools";
     homepage = "https://git.crussell.io/chad/bubblebox";
     license = licenses.mit;
     mainProgram = "bubblebox";

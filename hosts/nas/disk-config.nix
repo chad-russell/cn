@@ -58,23 +58,38 @@
                 subvolumes = {
                   "@" = {
                     mountpoint = "/";
-                    mountOptions = [ "compress=zstd" "noatime" ];
+                    mountOptions = [
+                      "compress=zstd"
+                      "noatime"
+                    ];
                   };
                   "@home" = {
                     mountpoint = "/home";
-                    mountOptions = [ "compress=zstd" "noatime" ];
+                    mountOptions = [
+                      "compress=zstd"
+                      "noatime"
+                    ];
                   };
                   "@nix" = {
                     mountpoint = "/nix";
-                    mountOptions = [ "compress=zstd" "noatime" ];
+                    mountOptions = [
+                      "compress=zstd"
+                      "noatime"
+                    ];
                   };
                   "@var-log" = {
                     mountpoint = "/var/log";
-                    mountOptions = [ "compress=zstd" "noatime" ];
+                    mountOptions = [
+                      "compress=zstd"
+                      "noatime"
+                    ];
                   };
                   "@srv" = {
                     mountpoint = "/srv";
-                    mountOptions = [ "compress=zstd" "noatime" ];
+                    mountOptions = [
+                      "compress=zstd"
+                      "noatime"
+                    ];
                   };
                 };
               };
@@ -109,26 +124,42 @@
           subvolumes = {
             "@media" = {
               mountpoint = "/pool/media";
-              mountOptions = [ "compress=zstd" "noatime" ];
+              mountOptions = [
+                "compress=zstd"
+                "noatime"
+              ];
             };
             "@photos" = {
               mountpoint = "/pool/photos";
-              mountOptions = [ "compress=zstd" "noatime" ];
+              mountOptions = [
+                "compress=zstd"
+                "noatime"
+              ];
             };
             "@surveillance" = {
               mountpoint = "/pool/surveillance";
               # Less compression — video is already compressed.
               # nodatacow: better write performance for continuous recording.
-              mountOptions = [ "compress=lzo" "noatime" "nodatacow" ];
+              mountOptions = [
+                "compress=lzo"
+                "noatime"
+                "nodatacow"
+              ];
             };
             "@backups" = {
               mountpoint = "/pool/backups";
-              mountOptions = [ "compress=zstd" "noatime" ];
+              mountOptions = [
+                "compress=zstd"
+                "noatime"
+              ];
             };
             "@scratch" = {
               mountpoint = "/pool/scratch";
               # No compression, no COW — disposable data
-              mountOptions = [ "noatime" "nodatacow" ];
+              mountOptions = [
+                "noatime"
+                "nodatacow"
+              ];
             };
           };
         };

@@ -13,7 +13,12 @@
 # State: /var/lib/forgejo (DB, repos). Backups: nightly bounded dump
 # (forgejo-dump-bounded.nix) pulled off-box to bees → restic (NAS + S3).
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   services.forgejo = {

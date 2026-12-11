@@ -20,7 +20,14 @@
 # between overlay hosts without conflicting with that module's `mkForce` rule.
 # We still open TCP 7474 on `nebula.homelab` in `networking.firewall` in case
 # the host firewall is ever re-enabled.
-{ config, lib, pkgs, preview, sagent, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  preview,
+  sagent,
+  ...
+}:
 
 let
   cfg = config.services.sagent;
@@ -29,12 +36,12 @@ let
   sagentPkg = sagent.packages.${system}.default;
   previewPkg = preview.packages.${system}.default;
   portStr = toString cfg.port;
-in {
+in
+{
   imports = [ ./agent-secrets.nix ];
 
   options.services.sagent = {
-    enable = lib.mkEnableOption
-      "sagent and preview CLIs plus the sagent serve user service";
+    enable = lib.mkEnableOption "sagent and preview CLIs plus the sagent serve user service";
 
     port = lib.mkOption {
       type = lib.types.port;
@@ -45,20 +52,21 @@ in {
     bindAddress = lib.mkOption {
       type = lib.types.str;
       default = hostMeta.${config.networking.hostName}.nebula;
-      description =
-        "IP address for sagent serve to bind (defaults to this host's Nebula IP from lib/host-meta.nix).";
+      description = "IP address for sagent serve to bind (defaults to this host's Nebula IP from lib/host-meta.nix).";
     };
   };
 
   config = lib.mkIf cfg.enable {
-    environment.systemPackages = [ sagentPkg previewPkg ];
+    environment.systemPackages = [
+      sagentPkg
+      previewPkg
+    ];
 
     # Keep crussell's user manager running at boot without an interactive login.
     users.users.crussell.linger = true;
 
     systemd.user.services.sagent = {
-      description =
-        "sagent HTTP/SSE API server and web UI (${cfg.bindAddress}:${portStr})";
+      description = "sagent HTTP/SSE API server and web UI (${cfg.bindAddress}:${portStr})";
       after = [ "network-online.target" ];
       wantedBy = [ "default.target" ];
       unitConfig.ConditionUser = "crussell";
@@ -66,8 +74,13 @@ in {
       # newuidmap/newgidmap; guarantee sagent, preview, podman, and git on PATH
       # alongside the system profile (conmon, crun, pasta, kill, ssh).
       environment.PATH = lib.mkForce "/run/wrappers/bin:${
-          lib.makeBinPath [ sagentPkg previewPkg pkgs.podman pkgs.git ]
-        }:/run/current-system/sw/bin";
+        lib.makeBinPath [
+          sagentPkg
+          previewPkg
+          pkgs.podman
+          pkgs.git
+        ]
+      }:/run/current-system/sw/bin";
       serviceConfig = {
         WorkingDirectory = "%h";
         # Boot-started user units do not source /etc/zshenv; load the shared
@@ -79,15 +92,13 @@ in {
           config.age.secrets.openrouter-api-key.path
           config.age.secrets.forgejo-token.path
         ];
-        ExecStart =
-          "${sagentPkg}/bin/sagent serve --bind ${cfg.bindAddress}:${portStr}";
+        ExecStart = "${sagentPkg}/bin/sagent serve --bind ${cfg.bindAddress}:${portStr}";
         Restart = "on-failure";
         RestartSec = "5s";
         KillMode = "process";
       };
     };
 
-    networking.firewall.interfaces."nebula.homelab".allowedTCPPorts =
-      [ cfg.port ];
+    networking.firewall.interfaces."nebula.homelab".allowedTCPPorts = [ cfg.port ];
   };
 }

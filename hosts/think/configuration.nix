@@ -77,8 +77,13 @@
   # Bluefin image (its Containerfile, step 3.5).
   boot.kernelParams = [ "usbcore.autosuspend=-1" ];
 
-  boot.initrd.availableKernelModules =
-    [ "xhci_pci" "nvme" "thunderbolt" "usbhid" "sd_mod" ];
+  boot.initrd.availableKernelModules = [
+    "xhci_pci"
+    "nvme"
+    "thunderbolt"
+    "usbhid"
+    "sd_mod"
+  ];
   boot.initrd.kernelModules = [ ];
 
   # ── Hardware ─────────────────────────────────────────────────────
@@ -138,7 +143,10 @@
     # otherwise put the account in `users`).
     uid = 1000;
     group = "crussell";
-    extraGroups = [ "wheel" "networkmanager" ];
+    extraGroups = [
+      "wheel"
+      "networkmanager"
+    ];
     shell = pkgs.zsh;
     # The fleet key (same one in modules/base-server.nix); it is also the
     # key bee/bees use to reach this host over the overlay.
@@ -182,8 +190,7 @@
   # Install the shared Ctrl+R widget so .zshrc sources the same file as
   # modules/server-shell.nix instead of duplicating it.
   programs.zsh.enable = true;
-  environment.etc."zsh/fzf-history-widget.zsh".source =
-    ../../modules/fzf-history-widget.zsh;
+  environment.etc."zsh/fzf-history-widget.zsh".source = ../../modules/fzf-history-widget.zsh;
 
   # ── Host-resident tools ──────────────────────────────────────────
   # Only what must exist before/under any bubblebox sandbox. Everything
@@ -231,8 +238,11 @@
     enable = true;
     # + fuse (libfuse.so.2): the type-2 runtime's own mount path, which
     # the `t3` shim uses (`--appimage-mount`); image step 1.5 shipped it.
-    libraries = let a = pkgs.appimageTools.defaultFhsEnvArgs;
-    in a.multiPkgs pkgs ++ a.targetPkgs pkgs ++ [ pkgs.fuse ];
+    libraries =
+      let
+        a = pkgs.appimageTools.defaultFhsEnvArgs;
+      in
+      a.multiPkgs pkgs ++ a.targetPkgs pkgs ++ [ pkgs.fuse ];
   };
   # type-2 AppImages (PhysCAD, T3 Code). Their bubblebox launchers exec
   # `appimage-run` on NixOS (extract once, run in a bwrap FHS env), which

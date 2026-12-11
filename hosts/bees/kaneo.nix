@@ -19,7 +19,12 @@
 #
 # Verify: https://kaneo.crussell.io → Kaneo sign-in page.
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   age.secrets.kaneo-env = {
@@ -44,7 +49,11 @@
   # container; gzip'd into /var/lib/kaneo/db-dumps, newest 14 kept).
   systemd.services.kaneo-db-dump = {
     description = "Kaneo Postgres logical dump";
-    path = [ pkgs.podman pkgs.gzip pkgs.coreutils ];
+    path = [
+      pkgs.podman
+      pkgs.gzip
+      pkgs.coreutils
+    ];
     after = [ "kaneo-postgres.service" ];
     onFailure = [ "ntfy-failure@kaneo-db-dump.service" ];
 

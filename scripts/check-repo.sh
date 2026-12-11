@@ -12,7 +12,7 @@
 #      nebula/scripts/*.sh, and hosts/homeassistant/scripts/*.sh.
 #
 # Invoke locally:
-#   nix shell nixpkgs#python3 nixpkgs#shellcheck -c ./scripts/check-repo.sh
+#   nix develop -c ./scripts/check-repo.sh
 
 set -euo pipefail
 
@@ -22,7 +22,7 @@ cd "$REPO_ROOT"
 for cmd in python3 shellcheck; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "ERROR: required command '$cmd' not found on PATH." >&2
-    echo "Run via: nix shell nixpkgs#python3 nixpkgs#shellcheck -c ./scripts/check-repo.sh" >&2
+    echo "Run via: nix develop -c ./scripts/check-repo.sh" >&2
     exit 1
   fi
 done

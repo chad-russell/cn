@@ -12,23 +12,27 @@
 # gateway. gateway's host key is pinned declaratively (no TOFU), matching
 # what /root/.ssh/known_hosts on bees already trusts.
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   dumpDir = "/var/lib/forgejo-dumps";
   src = "root@10.10.0.2:/var/lib/forgejo/dump-temp/";
-in {
+in
+{
   # gateway's host key (ssh-keyscan 10.10.0.2, matches bees root's
   # known_hosts) — pinned so the root pull unit never needs TOFU prompts.
   programs.ssh.knownHosts.gateway-nebula = {
     hostNames = [ "10.10.0.2" ];
-    publicKey =
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAk49Sp8/Tb9lZLmDlGNAvkb5CbTmy3gVYzwzCa+Nwee";
+    publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAk49Sp8/Tb9lZLmDlGNAvkb5CbTmy3gVYzwzCa+Nwee";
   };
 
   systemd.services.forgejo-dump-pull = {
-    description =
-      "Pull Forgejo dumps from gateway into restic-covered ${dumpDir}";
+    description = "Pull Forgejo dumps from gateway into restic-covered ${dumpDir}";
     # 03:30 gateway dump + ~1 min runtime → pull at 04:45 latest start.
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
@@ -36,7 +40,11 @@ in {
       Type = "oneshot";
       User = "root";
     };
-    path = [ pkgs.openssh pkgs.rsync pkgs.coreutils ];
+    path = [
+      pkgs.openssh
+      pkgs.rsync
+      pkgs.coreutils
+    ];
     script = ''
       set -euo pipefail
       mkdir -p ${dumpDir}

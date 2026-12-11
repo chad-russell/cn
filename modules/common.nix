@@ -15,7 +15,10 @@
   # ── Nix settings ─────────────────────────────────────────────────
   nix.settings = lib.mkMerge [
     {
-      trusted-users = [ "root" "crussell" ];
+      trusted-users = [
+        "root"
+        "crussell"
+      ];
       auto-optimise-store = true;
     }
     # Pull pre-built closures from bees's signed Harmonia cache on every other

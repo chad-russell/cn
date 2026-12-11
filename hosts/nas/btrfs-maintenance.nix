@@ -9,7 +9,12 @@
 # page, not a journal line — these two are the pool's only integrity
 # checks.
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   # Monthly btrfs scrub on the data pool
@@ -45,8 +50,7 @@
     serviceConfig = {
       Type = "oneshot";
       # Only re-locate chunks that are less than 10% utilized
-      ExecStart =
-        "${pkgs.btrfs-progs}/bin/btrfs balance start -dusage=10 -musage=10 /pool/media";
+      ExecStart = "${pkgs.btrfs-progs}/bin/btrfs balance start -dusage=10 -musage=10 /pool/media";
       IOSchedulingClass = "idle";
       Nice = 19;
     };

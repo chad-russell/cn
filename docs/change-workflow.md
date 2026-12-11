@@ -92,7 +92,7 @@ nix eval .#nixosConfigurations.bees.config.networking.hostName --raw
 nix build .#nixosConfigurations.bees.config.system.build.toplevel
 
 # Format check (no changes if clean)
-nix shell nixpkgs#treefmt nixpkgs#nixfmt-classic -c treefmt --ci
+nix develop -c treefmt --ci
 ```
 
 The flake only sees files git tracks: `git add` new files before evaluating.

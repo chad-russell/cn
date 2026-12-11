@@ -35,7 +35,12 @@
 #   # enable defaults to true; per-host tweaks:
 #   services.homelab-log-shipper.excludeUnits = [ "something-noisy.service" ];
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.services.homelab-log-shipper;
@@ -87,7 +92,8 @@ let
       .container = cn
     }
   '';
-in {
+in
+{
   options.services.homelab-log-shipper = {
     enable = lib.mkEnableOption "Vector journald → OpenObserve shipper";
 
@@ -123,7 +129,8 @@ in {
         settings = {
           sources.journald = {
             type = "journald";
-          } // lib.optionalAttrs (cfg.excludeUnits != [ ]) {
+          }
+          // lib.optionalAttrs (cfg.excludeUnits != [ ]) {
             exclude_units = cfg.excludeUnits;
           };
 
@@ -170,8 +177,7 @@ in {
       # agenix file directly so ${ZO_ROOT_USER_*} resolve at runtime.
       # systemd reads EnvironmentFile as root, so this also works for the
       # module's non-root vector user.
-      systemd.services.vector.serviceConfig.EnvironmentFile =
-        config.age.secrets.openobserve-env.path;
+      systemd.services.vector.serviceConfig.EnvironmentFile = config.age.secrets.openobserve-env.path;
     })
   ];
 }

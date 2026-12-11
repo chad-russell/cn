@@ -4,7 +4,12 @@
 # openobserve.container header. Every host's Vector shipper feeds it
 # (modules/vector-log-shipper.nix); parquet lands in RustFS on nas.
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   environment.etc."containers/systemd/openobserve.container" = {

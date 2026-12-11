@@ -55,7 +55,13 @@
 #   copy. Plan: fold the hand-maintained subset into this flake once
 #   iteration settles.
 
-{ config, lib, pkgs, dsh, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  dsh,
+  ...
+}:
 
 let
   cfg = config.services.dsh;
@@ -100,55 +106,82 @@ let
       id = "gloo-anthropic-claude-opus-5.5";
       contextWindow = 1000000;
       maxTokens = 128000;
-      input = [ "text" "image" ];
+      input = [
+        "text"
+        "image"
+      ];
     }
     {
       id = "gloo-anthropic-claude-sonnet-5.5";
       contextWindow = 1000000;
       maxTokens = 128000;
-      input = [ "text" "image" ];
+      input = [
+        "text"
+        "image"
+      ];
     }
     {
       id = "gloo-anthropic-claude-haiku-4.5";
       contextWindow = 200000;
       maxTokens = 64000;
-      input = [ "text" "image" ];
+      input = [
+        "text"
+        "image"
+      ];
     }
     {
       id = "gloo-openai-gpt-6-astra";
       contextWindow = 1050000;
       maxTokens = 128000;
-      input = [ "text" "image" ];
+      input = [
+        "text"
+        "image"
+      ];
     }
     {
       id = "gloo-openai-gpt-6-luna";
       contextWindow = 1050000;
       maxTokens = 128000;
-      input = [ "text" "image" ];
+      input = [
+        "text"
+        "image"
+      ];
     }
     {
       id = "gloo-openai-gpt-6-sol";
       contextWindow = 1050000;
       maxTokens = 128000;
-      input = [ "text" "image" ];
+      input = [
+        "text"
+        "image"
+      ];
     }
     {
       id = "gloo-google-gemini-3.5-flash";
       contextWindow = 1048576;
       maxTokens = 65536;
-      input = [ "text" "image" ];
+      input = [
+        "text"
+        "image"
+      ];
     }
     {
       id = "gloo-google-gemini-3.1-pro";
       contextWindow = 1048576;
       maxTokens = 65536;
-      input = [ "text" "image" ];
+      input = [
+        "text"
+        "image"
+      ];
     }
     {
       id = "gloo-google-gemini-2.5-pro";
       contextWindow = 1048576;
       maxTokens = 65536;
-      input = [ "text" "image" ];
+      input = [
+        "text"
+        "image"
+      ];
     }
     {
       id = "gloo-deepseek-v4-pro";
@@ -164,13 +197,19 @@ let
       id = "gloo-xai-grok-4.5";
       contextWindow = 500000;
       maxTokens = 4096;
-      input = [ "text" "image" ];
+      input = [
+        "text"
+        "image"
+      ];
     }
     {
       id = "gloo-qwen-3.8-max";
       contextWindow = 1000000;
       maxTokens = 65536;
-      input = [ "text" "image" ];
+      input = [
+        "text"
+        "image"
+      ];
     }
     {
       id = "gloo-qwen-3.8-flash";
@@ -181,7 +220,10 @@ let
       id = "gloo-kimi-k3";
       contextWindow = 1048576;
       maxTokens = 131072;
-      input = [ "text" "image" ];
+      input = [
+        "text"
+        "image"
+      ];
     }
     {
       id = "gloo-z-ai-glm-5.2";
@@ -192,13 +234,19 @@ let
       id = "gloo-minimax-m3";
       contextWindow = 524288;
       maxTokens = 512000;
-      input = [ "text" "image" ];
+      input = [
+        "text"
+        "image"
+      ];
     }
     {
       id = "gloo-mistral-large-3";
       contextWindow = 262144;
       maxTokens = 4096;
-      input = [ "text" "image" ];
+      input = [
+        "text"
+        "image"
+      ];
     }
   ];
 
@@ -215,18 +263,26 @@ let
           # environment.BEES_LLAMACPP_API_KEY below); llama-server ignores
           # Authorization headers, so the wire is unchanged.
           apiKeyEnv = "BEES_LLAMACPP_API_KEY";
-          defaultInput = [ "text" "image" ];
+          defaultInput = [
+            "text"
+            "image"
+          ];
           compat = {
             supportsDeveloperRole = false;
             maxTokensField = "max_tokens";
           };
-          models = [{
-            id = llamaModel;
-            contextWindow = 131072; # match bees llama-server -c (128K)
-            # Canonical form per providers.md: per-model input, not just
-            # the route-level defaultInput fallback.
-            input = [ "text" "image" ];
-          }];
+          models = [
+            {
+              id = llamaModel;
+              contextWindow = 131072; # match bees llama-server -c (128K)
+              # Canonical form per providers.md: per-model input, not just
+              # the route-level defaultInput fallback.
+              input = [
+                "text"
+                "image"
+              ];
+            }
+          ];
         };
         # Hand-declared Z.AI coding-plan route (pi-ai ships a zai catalog
         # keyed to ZAI_API_KEY/GLM_API_KEY env names, not ZHIPU_API_KEY,
@@ -270,7 +326,10 @@ let
               maxTokens = 131072;
               # image input per pi-ai zai catalog (inputLimits present);
               # live-verified with a tiny image 2026-10-01
-              input = [ "text" "image" ];
+              input = [
+                "text"
+                "image"
+              ];
               reasoningEfforts.low = "low";
               reasoningEfforts.high = "high";
               reasoningEfforts.max = "max";
@@ -299,7 +358,9 @@ let
         # models), so only the credential reference is needed — the
         # endpoint, wire protocol, and model catalog all come from
         # pi-ai's installed catalog.
-        openrouter = { apiKeyEnv = "OPENROUTER_API_KEY"; };
+        openrouter = {
+          apiKeyEnv = "OPENROUTER_API_KEY";
+        };
       };
     };
     agent-default-model = {
@@ -308,7 +369,8 @@ let
     };
   };
 
-in {
+in
+{
   options.services.dsh = {
     enable = lib.mkEnableOption "DeepSeek Harness web UI";
     # dsh arrives as a specialArg from flake.nix (dshPkg); the package
@@ -322,7 +384,10 @@ in {
 
   config = lib.mkIf cfg.enable {
     # dsh's local sandbox probes PATH for bwrap at tool-run time.
-    environment.systemPackages = [ cfg.package pkgs.bubblewrap ];
+    environment.systemPackages = [
+      cfg.package
+      pkgs.bubblewrap
+    ];
 
     # Provider credentials (same .age files the login-shell zshenv
     # pattern exports; equal definitions across modules merge cleanly).
@@ -366,8 +431,14 @@ in {
       description = "DeepSeek Harness web UI (dsh web)";
       # before the 16-container stack is fully serving — ordering alone is not
       # enough, the channel plugin retries with backoff until the API answers.
-      wants = [ "dsh-seed.service" "network-online.target" ];
-      after = [ "network-online.target" "dsh-seed.service" ];
+      wants = [
+        "dsh-seed.service"
+        "network-online.target"
+      ];
+      after = [
+        "network-online.target"
+        "dsh-seed.service"
+      ];
       wantedBy = [ "multi-user.target" ];
 
       serviceConfig = {
@@ -375,9 +446,7 @@ in {
         User = "crussell";
         Group = "users";
         WorkingDirectory = "/home/crussell";
-        ExecStart = "${cfg.package}/bin/dsh --profile glen -- --port ${
-            toString port
-          } --no-open --trusted-host ${hostname} --trusted-host ${nebulaIp}";
+        ExecStart = "${cfg.package}/bin/dsh --profile glen -- --port ${toString port} --no-open --trusted-host ${hostname} --trusted-host ${nebulaIp}";
         # ZHIPU_API_KEY (zai-coding route) + GLOO_API_KEY (gloo route) +
         # OPENROUTER_API_KEY (openrouter route) + FORGEJO_TOKEN (tea),
         # resolved per request via the settings.yaml apiKeyEnv references.
@@ -402,15 +471,13 @@ in {
       # remove, repair of profiles/glen) — bee has no system pnpm, so
       # uninstalling from the Plugins UI failed "spawn pnpm ENOENT".
       # Scoped to this unit rather than systemPackages.
-      environment.PATH =
-        lib.mkForce "${pkgs.pnpm}/bin:/run/current-system/sw/bin";
+      environment.PATH = lib.mkForce "${pkgs.pnpm}/bin:/run/current-system/sw/bin";
       # Pin pnpm's store to the one profiles/glen/node_modules is already
       # linked from (.modules.yaml storeDir). Without it pnpm 11 picks
       # /var/lib/dsh/.pnpm-store (the profile lives on a different mount
       # than $HOME) and refuses every remove/install with
       # ERR_PNPM_UNEXPECTED_STORE.
-      environment.pnpm_config_store_dir =
-        "/var/lib/dsh/.local/share/pnpm/store";
+      environment.pnpm_config_store_dir = "/var/lib/dsh/.local/share/pnpm/store";
       # Credential for the keyless bees llama.cpp route (see apiKeyEnv in
       # the seed): non-empty placeholder so pi-ai's credential resolution
       # succeeds; llama-server never checks it.
@@ -456,10 +523,7 @@ in {
       serviceConfig = {
         TriggerLimitIntervalSec = "1s";
         TriggerLimitBurst = "10000";
-        ExecStart =
-          "${config.systemd.package}/lib/systemd/systemd-socket-proxyd 127.0.0.1:${
-            toString port
-          }";
+        ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd 127.0.0.1:${toString port}";
       };
     };
   };

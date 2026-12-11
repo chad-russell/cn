@@ -97,8 +97,7 @@
   # to drift and no restart when nothing changed. (The frontend follows via
   # its Requires= on the backend.)
   systemd.services.chex-mix-timer-secret-sync = {
-    description =
-      "Restart chex-mix-timer-backend unless it runs on the current VAPID secret";
+    description = "Restart chex-mix-timer-backend unless it runs on the current VAPID secret";
     after = [ "chex-mix-timer-backend.service" ];
     wantedBy = [ "multi-user.target" ];
     serviceConfig.Type = "oneshot";

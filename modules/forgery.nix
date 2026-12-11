@@ -18,7 +18,13 @@
 # between overlay hosts without conflicting with that module's `mkForce` rule.
 # We still open TCP 7475 on `nebula.homelab` in `networking.firewall` in case
 # the host firewall is ever re-enabled.
-{ config, lib, pkgs, forgery, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  forgery,
+  ...
+}:
 
 let
   cfg = config.services.forgery;
@@ -26,18 +32,17 @@ let
   system = pkgs.stdenv.hostPlatform.system;
   forgeryPkg = forgery.packages.${system}.default;
   portStr = toString cfg.port;
-in {
+in
+{
   imports = [ ./agent-secrets.nix ];
 
   options.services.forgery = {
-    enable =
-      lib.mkEnableOption "forgery CLI and optional forgery serve user service";
+    enable = lib.mkEnableOption "forgery CLI and optional forgery serve user service";
 
     server.enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description =
-        "Whether to run the forgery serve lingering systemd user service and open its firewall port.";
+      description = "Whether to run the forgery serve lingering systemd user service and open its firewall port.";
     };
 
     port = lib.mkOption {
@@ -49,43 +54,44 @@ in {
     bindAddress = lib.mkOption {
       type = lib.types.str;
       default = hostMeta.${config.networking.hostName}.nebula;
-      description =
-        "IP address for forgery serve to bind (defaults to this host's Nebula IP from lib/host-meta.nix).";
+      description = "IP address for forgery serve to bind (defaults to this host's Nebula IP from lib/host-meta.nix).";
     };
   };
 
-  config = lib.mkIf cfg.enable (lib.mkMerge [
-    { environment.systemPackages = [ forgeryPkg ]; }
+  config = lib.mkIf cfg.enable (
+    lib.mkMerge [
+      { environment.systemPackages = [ forgeryPkg ]; }
 
-    (lib.mkIf cfg.server.enable {
-      # Keep crussell's user manager running at boot without an interactive login.
-      users.users.crussell.linger = true;
+      (lib.mkIf cfg.server.enable {
+        # Keep crussell's user manager running at boot without an interactive login.
+        users.users.crussell.linger = true;
 
-      systemd.user.services.forgery = {
-        description =
-          "forgery unified GitHub/Forgejo PR inbox and web UI (${cfg.bindAddress}:${portStr})";
-        after = [ "network-online.target" ];
-        wantedBy = [ "default.target" ];
-        unitConfig.ConditionUser = "crussell";
-        # Guarantee gh (`token_cmd = ["gh", "auth", "token"]`) and forgery on
-        # PATH alongside the system profile.
-        environment.PATH = lib.mkForce "/run/wrappers/bin:${
-            lib.makeBinPath [ forgeryPkg pkgs.gh ]
+        systemd.user.services.forgery = {
+          description = "forgery unified GitHub/Forgejo PR inbox and web UI (${cfg.bindAddress}:${portStr})";
+          after = [ "network-online.target" ];
+          wantedBy = [ "default.target" ];
+          unitConfig.ConditionUser = "crussell";
+          # Guarantee gh (`token_cmd = ["gh", "auth", "token"]`) and forgery on
+          # PATH alongside the system profile.
+          environment.PATH = lib.mkForce "/run/wrappers/bin:${
+            lib.makeBinPath [
+              forgeryPkg
+              pkgs.gh
+            ]
           }:/run/current-system/sw/bin";
-        serviceConfig = {
-          WorkingDirectory = "%h";
-          # Boot-started user units do not source /etc/zshenv; load
-          # forgejo-token so FORGEJO_TOKEN is available to `forgery serve`.
-          EnvironmentFile = [ config.age.secrets.forgejo-token.path ];
-          ExecStart =
-            "${forgeryPkg}/bin/forgery serve --bind ${cfg.bindAddress}:${portStr}";
-          Restart = "on-failure";
-          RestartSec = "5s";
+          serviceConfig = {
+            WorkingDirectory = "%h";
+            # Boot-started user units do not source /etc/zshenv; load
+            # forgejo-token so FORGEJO_TOKEN is available to `forgery serve`.
+            EnvironmentFile = [ config.age.secrets.forgejo-token.path ];
+            ExecStart = "${forgeryPkg}/bin/forgery serve --bind ${cfg.bindAddress}:${portStr}";
+            Restart = "on-failure";
+            RestartSec = "5s";
+          };
         };
-      };
 
-      networking.firewall.interfaces."nebula.homelab".allowedTCPPorts =
-        [ cfg.port ];
-    })
-  ]);
+        networking.firewall.interfaces."nebula.homelab".allowedTCPPorts = [ cfg.port ];
+      })
+    ]
+  );
 }

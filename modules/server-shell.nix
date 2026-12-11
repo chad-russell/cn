@@ -4,10 +4,17 @@
 # Derived from the thinkpad zsh setup but without GUI/desktop specifics.
 # Imported by base-server.nix so all k* machines get it automatically.
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
-let ohMyPoshConfig = ../hosts/think/bubblebox/files/.config/oh-my-posh.json;
-in {
+let
+  ohMyPoshConfig = ../hosts/think/bubblebox/files/.config/oh-my-posh.json;
+in
+{
   # ── Shell ────────────────────────────────────────────────────────
   programs.zsh.enable = true;
 
