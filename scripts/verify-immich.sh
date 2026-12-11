@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# verify-immich.sh — post-cutover verification for the immich-loop migration.
+# verify-immich.sh — health check for the Immich quadlet stack on bees.
 #
-# Gates the H1 cutover and the 7-day soak on bees (immich-loop board, task B2).
+# Run after an Immich upgrade or any change to the stack (docs/immich/).
 # Exit 0 only if every applicable check passes.
 #
 # Usage (on bees, from the cn repo root):
 #   sudo -E ./scripts/verify-immich.sh                       # read-only checks
 #   sudo -E ./scripts/verify-immich.sh --mode upload         # + upload/album/delete smoke test
-#   sudo -E ./scripts/verify-immich.sh --record              # read-only + write soak baseline
+#   sudo -E ./scripts/verify-immich.sh --record              # read-only + write asset-count baseline
 #   sudo -E ./scripts/verify-immich.sh --json                # machine-readable (cron/watchdog)
 #
 # Auth (pick ONE):
@@ -17,23 +17,22 @@
 #
 # Env overrides:
 #   IMMICH_URL    default http://127.0.0.1:2283/api
-#   IMMICH_EXPECT_VERSION  default 3.2.4 (rollback verification: set 2.7.5)
+#   IMMICH_EXPECT_VERSION  default: the tag pinned in
+#                          hosts/bees/immich/immich-server.container
 #   IMMICH_VERIFY_BASELINE  baseline counts (json '{"albums":N,"assets":N}') — skips state file
 #
-# Endpoints verified against the immich v3.2.4 OpenAPI spec
-# (open-api/immich-openapi-specs.json @ tag v3.2.4): /server/ping /server/version
-# /auth/login /auth/validateToken /users/me /albums /assets (POST/DELETE)
+# Endpoints used: /server/ping /server/version /auth/login
+# /auth/validateToken /users/me /albums /assets (POST/DELETE)
 # /albums/{id}/assets /search/smart.
-#
-# NOTE (B1 dry-run): quadlet unit names may differ from the placeholder below.
-# Runbook §5 step 1 discovers them; adjust UNIT_PATTERNS if needed.
-#   TODO-B1(dry-run): confirm final unit names for the prod quadlets.
 
 set -uo pipefail
 
 IMMICH_URL="${IMMICH_URL:-http://127.0.0.1:2283/api}"
 API="${IMMICH_URL%/}"
-EXPECT_VERSION="${IMMICH_EXPECT_VERSION:-3.2.4}"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SERVER_CONTAINER_FILE="$SCRIPT_DIR/../hosts/bees/immich/immich-server.container"
+PINNED_TAG="$(sed -n 's/^Image=.*:v\{0,1\}\([0-9][0-9.]*\)$/\1/p' "$SERVER_CONTAINER_FILE" 2>/dev/null | head -n1)"
+EXPECT_VERSION="${IMMICH_EXPECT_VERSION:-$PINNED_TAG}"
 IMMICH_EMAIL="${IMMICH_EMAIL:-}"
 IMMICH_PASSWORD="${IMMICH_PASSWORD:-}"
 IMMICH_API_KEY="${IMMICH_API_KEY:-}"
@@ -113,7 +112,10 @@ first_active_unit() { # prints the first matching active unit name, else empty
 
 TOKEN_HEADER=""
 
-CUTOVER_MODE=1; [ "$EXPECT_VERSION" = "3.2.4" ] || CUTOVER_MODE=0   # 0 = module/rollback mode
+if [ -z "$EXPECT_VERSION" ]; then
+  echo "cannot read the pinned version from $SERVER_CONTAINER_FILE; set IMMICH_EXPECT_VERSION" >&2
+  exit 2
+fi
 
 ## 1. Service units ──────────────────────────────────────────────────────────
 header "systemd units"
@@ -125,17 +127,17 @@ ML_UNIT="$(first_active_unit "${UNIT_PATTERNS_ML[@]}" || true)"
 if [ -n "$ML_UNIT" ]; then ok units "ml: $ML_UNIT active"
 else bad units "no active unit among: ${UNIT_PATTERNS_ML[*]}"
 fi
-# Cutover mode: the legacy native module unit must NOT shadow the quadlet.
+# A NixOS-written unit must NOT shadow the quadlet.
 # Discriminator (verified live on bees): quadlet-generated units show
 #   SourcePath=/etc/containers/systemd/*.container  FragmentPath=/run/systemd/generator/…
 # the native module's unit (or a leftover NixOS stub) has FragmentPath under
 # /etc/systemd/system and NO SourcePath. NB: `systemctl cat` is unusable as a
 # guard here (exit 141 SIGPIPE quirk) — use FragmentPath instead.
 FRAG="$(systemctl show -P FragmentPath immich-server.service 2>/dev/null)"
-if [ -n "$FRAG" ] && [ "$CUTOVER_MODE" -eq 1 ]; then
+if [ -n "$FRAG" ]; then
   SRC="$(systemctl show -P SourcePath immich-server.service 2>/dev/null)"
   if [ -z "$SRC" ]; then
-    bad units "immich-server.service exists WITHOUT a .container SourcePath — services.immich still enabled, or the old NixOS stub unit was not removed (see RUNBOOK §4)"
+    bad units "immich-server.service exists WITHOUT a .container SourcePath — a systemd.services.immich-server.* override or services.immich is writing a stub unit"
   fi
 fi
 
@@ -147,20 +149,16 @@ elif command -v docker >/dev/null 2>&1; then PODMAN_BIN=docker
 else skip containers "no podman/docker CLI — skipping container inspection"
 fi
 if [ -n "$PODMAN_BIN" ]; then
-  if [ "$CUTOVER_MODE" -eq 0 ]; then
-    skip containers "module/rollback mode — container pin not checked"
-  else
   SC=""; for c in "${SERVER_CONTAINERS[@]}"; do
     if sudo -n "$PODMAN_BIN" inspect "$c" >/dev/null 2>&1; then SC="$c"; break; fi
   done
   if [ -n "$SC" ]; then
     IMG="$(sudo -n "$PODMAN_BIN" inspect -f '{{.Config.Image}}' "$c" 2>/dev/null || echo '?')"
     RUN="$(sudo -n "$PODMAN_BIN" inspect -f '{{.State.Status}}' "$c" 2>/dev/null || echo '?')"
-    case "$IMG" in *:v3.2.4) ok image "$SC running $IMG ($RUN)" ;;
-      *) bad image "$SC image is '$IMG' — expected ghcr.io/immich-app/*:v3.2.4 (pin D1)" ;;
+    case "$IMG" in *:v"$EXPECT_VERSION") ok image "$SC running $IMG ($RUN)" ;;
+      *) bad image "$SC image is '$IMG' — expected ghcr.io/immich-app/*:v$EXPECT_VERSION" ;;
     esac
   else bad containers "no server container among: ${SERVER_CONTAINERS[*]}"
-  fi
   fi
 fi
 
@@ -254,14 +252,14 @@ if sudo -n -u postgres psql -Atc 'select 1' >/dev/null 2>&1; then
   if [ -z "$(trim "$MISSING")" ]; then
     ok db "pg extensions present: $PG_EXTS"
   else
-    bad db "missing extensions:$MISSING (have:$PG_EXTS) — restore per RUNBOOK §3"
+    bad db "missing extensions:$MISSING (have:$PG_EXTS) — CREATE EXTENSION them as postgres"
   fi
 else
   skip db "sudo -n -u postgres psql unavailable"
 fi
 
 ## 6. Baseline / drift ────────────────────────────────────────────────────────
-header "soak baseline"
+header "asset baseline"
 BASELINE=""
 if [ -n "$BASELINE_OVERRIDE" ]; then BASELINE="$BASELINE_OVERRIDE"
 elif [ -f "$STATE_FILE" ]; then BASELINE="$(cat "$STATE_FILE" 2>/dev/null || true)"
@@ -283,7 +281,7 @@ elif [ -n "$BASELINE" ]; then
     ok drift "assets $B_ASSETS -> $ASSETS (baseline ±5% ok; albums $B_ALBUMS -> $ALBUMS)"
   else bad drift "assets $B_ASSETS -> $ASSETS — drifted >5% below baseline (albums $B_ALBUMS -> $ALBUMS)"
   fi
-else skip baseline "no baseline recorded yet (run --record once after cutover)"
+else skip baseline "no baseline recorded yet (run --record once to set one)"
 fi
 
 ## 7. ML pipeline ─────────────────────────────────────────────────────────────

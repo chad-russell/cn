@@ -2,18 +2,16 @@
 #
 # Installs the two Immich podman quadlets (`immich-server` and
 # `immich-machine-learning`) as system units on bees, paired with native
-# PostgreSQL + Redis in hosts/bees/immich-native.nix (see
-# docs/immich-loop/PLAN.md D6/D9).
+# PostgreSQL + Redis in hosts/bees/immich-native.nix (architecture:
+# docs/immich/README.md).
 #
-# Auth design (PLAN D8 discovery, 2026-09-06): the live `immich` PG
-# role has NO password (peer auth over the unix socket) and
-# redis-immich listens on its unix socket only (no TCP). So the
-# containers auth exactly like the native services did — uid 991 peer
-# + socket gid 992 — and NO secret material exists. There is no env
-# file and therefore no agenix entry. If TCP auth is ever needed, add
-# secrets/immich-env.age + age.secrets + EnvironmentFile then.
+# Auth: the `immich` PG role has NO password (peer auth over the unix
+# socket) and redis-immich listens on its unix socket only (no TCP). The
+# containers auth as uid 991 peer + socket gid 992, so NO secret material
+# exists: no env file, no agenix entry. If TCP auth is ever needed, add
+# an agenix env file + EnvironmentFile then.
 #
-# Ids: immich = 991:993 (FACTS.md), redis-immich = 992.
+# Ids: immich = 991:993, redis-immich = 992.
 
 {
   config,

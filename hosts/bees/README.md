@@ -37,7 +37,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `radarr.service` | quadlet | `:7878` | Movie automation (`radarr.internal.crussell.io`) |
 | `prowlarr.service` | quadlet | `:9696` | Indexer manager (`prowlarr.internal.crussell.io`) |
 | `qbittorrent.service` | quadlet | `:8080` (UI), `:51413` (P2P) | Torrent client (`qbittorrent.internal.crussell.io`) |
-| `immich-server.service` | quadlet | `Network=host` (`:2283`) | Photo server (public via gateway `photos.crussell.io`; UID/GID `991:993`, `GroupAdd=992,985`; see [docs/immich-loop/](../../docs/immich-loop/README.md)) |
+| `immich-server.service` | quadlet | `Network=host` (`:2283`) | Photo server (public via gateway `photos.crussell.io`; UID/GID `991:993`, `GroupAdd=992,985`; see [docs/immich/](../../docs/immich/README.md)) |
 | `immich-machine-learning.service` | quadlet | `127.0.0.1:3003` | Immich ML worker (loopback-only, no auth) |
 | `postgresql.service` + `redis-immich.service` | system | Unix sockets | Native Postgres 17 + Redis for Immich; nightly `immich-db-dump.timer` → `/mnt/photos/backups` |
 | `llama-server@<model>.service` | system (on-demand) | `:8888` (`10.10.0.6:8888`) | Strix Halo Vulkan RADV `llama.cpp` OpenAI API (`/var/lib/llama/models/<model>.gguf`; **do not run concurrently with ComfyUI**) |

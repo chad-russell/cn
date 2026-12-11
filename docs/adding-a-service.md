@@ -1,6 +1,6 @@
 # Adding or Updating a Service
 
-How to add a service to a host, or change an existing one. (Moved out of AGENTS.md on 2026-12-09.) Each host's modules and containers are inventoried in its README — start from [Where to Look](../AGENTS.md#where-to-look).
+How to add a service to a host, or change an existing one. Each host's modules and containers are inventoried in its README — start from [Where to Look](../AGENTS.md#where-to-look).
 
 ## Preferred: native NixOS module
 

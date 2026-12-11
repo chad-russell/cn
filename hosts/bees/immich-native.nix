@@ -1,24 +1,16 @@
-# ── Immich: native host services (quadlet era) ──────────────────────
+# ── Immich: native host services ─────────────────────────────────────
 #
-# Everything immich that stays NATIVE on bees now that the NixOS immich
-# module is gone (immich-loop PLAN D2): Postgres, redis-immich, the
-# nightly DB dump, and the dump freshness check. The immich server + ML
-# containers are quadlets wired by the cutover commit in
-# hosts/bees/immich-quadlet.nix (not imported before cutover — see
-# docs/immich-loop/RUNBOOK-cutover.md §3).
-#
-# The dump + freshness sections are hosts/bees/immich-backup.nix carried
-# over VERBATIM by the post-soak cleanup (task D2); they never depended
-# on the module. The postgres/redis blocks re-declare what services.immich
-# used to own, runbook-exact (RUNBOOK §3c): ensure* only create, never
-# drop, so they are a no-op against the existing DB; extensions already
-# installed persist (verify post-cutover per runbook §1.5).
+# The parts of Immich that run natively on bees: Postgres, redis-immich,
+# the nightly DB dump, and the dump freshness check. The server + ML
+# containers are quadlets in hosts/bees/immich-quadlet.nix. The postgres
+# ensure* options only create, never drop, so they are a no-op against
+# the existing DB.
 #
 # Ids: immich = 991:993 and photos gid = 985 — pinned below;
 # redis-immich = 992 stays module-held (see the pin block comment).
 #
-# → Once this is live, disable Immich's built-in backup in the admin UI
-#   (Administration → Backup) so there's a single source of dumps.
+# Immich's built-in backup (Administration → Backup) stays disabled in
+# the admin UI so the nightly dump here is the single source of dumps.
 
 {
   config,
@@ -55,7 +47,7 @@ in
   users.groups.immich.gid = 993;
   users.groups.photos.gid = 985;
 
-  # ── Survivors the immich module used to own (RUNBOOK §3c) ──────────
+  # ── Postgres + Redis for the Immich quadlets ───────────────────────
   services.postgresql = {
     enable = true;
     package = pkgs.postgresql_17; # 26.05 default; pin explicitly
@@ -76,7 +68,7 @@ in
       search_path = ''"$user", public, vectors'';
     };
     authentication = ''
-      # same policy the module shipped (FACTS: socket=peer, loopback=md5)
+      # same policy the module shipped (socket=peer, loopback=md5)
       local all all peer
       host  all all 127.0.0.1/32 md5
       host  all all ::1/128      md5

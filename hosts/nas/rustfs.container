@@ -1,9 +1,7 @@
 # RustFS — shared S3-compatible object store on nas (2026-09-25).
 #
-# This is the shared NAS instance that docs/rustfs-migration/PLAN.md
-# deferred behind a trigger rule (survives stack teardown / >1 consumer /
-# operational weight): central logging is that trigger. First consumer:
-# OpenObserve on bees (bucket `openobserve`, parquet only).
+# Consumer: OpenObserve on bees (bucket `openobserve`, parquet only).
+# When to use this vs a per-project sidecar: hosts/nas/README.md.
 #
 # Image: pinned by digest (RustFS 1.0.7, linux/amd64 manifest, fetched 2026-12-10).
 #

@@ -1,6 +1,6 @@
 # Change Workflow
 
-How changes reach the hosts: branches, PRs, CI checks, auto-deploy, rollback, manual deploys, and installs. The short version is in the root [AGENTS.md](../AGENTS.md#making-changes); this page is the detail. (Moved out of AGENTS.md on 2026-12-09.)
+How changes reach the hosts: branches, PRs, CI checks, auto-deploy, rollback, manual deploys, and installs. The short version is in the root [AGENTS.md](../AGENTS.md#making-changes); this page is the detail.
 
 ## Agent Identity on Forgejo
 
@@ -26,7 +26,6 @@ Job shells execute as `crussell` on bees (host-exec runner, per-host override in
 
 ### What else CI does
 
-- **No bootc image job any more.** The `thinkpad-image` job (build once, promote on merge, for the laptop's Bluefin image) was removed on 2026-12-10, the day after `think` moved to NixOS. `think` is built by the flake check like every other host.
 - **Deploys queue instead of cancelling.** Two deploys never run at once: a second one waits, because a deploy cancelled mid-switch is worse than a queued one.
 - **Retry after a failed deploy** uses the `workflow_dispatch` trigger ("Run workflow" in the Actions UI): a run on current main re-evaluates drift and deploys only what changed. This Forgejo build has no re-run API.
 

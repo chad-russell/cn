@@ -240,9 +240,7 @@
   ];
 
   # Keep crussell's user manager alive for rootless quadlets, user timers, and
-  # Hermes' `systemd-run --user --scope` dispatch. (The legacy
-  # bubblebox-pkgs-nightly user timer was retired once chad/bubblebox-pkgs
-  # moved nightly verification to .forgejo/workflows/nightly.yml on bees.)
+  # Hermes' `systemd-run --user --scope` dispatch.
   users.users.crussell.linger = true;
 
   # ── Beszel monitoring agent ────────────────────────────────────

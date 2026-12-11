@@ -1,5 +1,5 @@
 [Unit]
-Description=Immich Server (quadlet migration — see docs/immich-loop/)
+Description=Immich Server (see docs/immich/)
 After=network-online.target postgresql.service redis-immich.service mnt-photos.automount
 Wants=network-online.target
 Requires=postgresql.service redis-immich.service
@@ -16,14 +16,14 @@ StartLimitIntervalSec=60
 [Container]
 Image=ghcr.io/immich-app/immich-server:v3.4.2
 ContainerName=immich-server
-# Host network: Postgres + Redis stay native on bees (PLAN D2) and the
+# Host network: Postgres + Redis stay native on bees and the
 # container reaches them over localhost unix sockets. The server binds
 # :2283 directly — host network and PublishPort are mutually exclusive,
 # so no publish stanza (bees firewall already allows 2283).
 Network=host
 # Run as the live `immich` account (uid 991 / gid 993) so NFS file
 # ownership and Postgres peer auth keep working exactly as the native
-# service had them (FACTS.md; quadlet User= is uid:gid, no /etc/passwd
+# service had them (quadlet User= is uid:gid, no /etc/passwd
 # entry needed inside the image).
 User=991:993
 # Supplementary gid 992 (redis-immich): read/write access to the
@@ -33,18 +33,16 @@ GroupAdd=992
 # owned immich(991):photos(985) on nas (dirs 2770 setgid, files 0640);
 # the gid is pinned in hosts/nas/configuration.nix AND
 # hosts/bees/immich-native.nix. Declared here on purpose — this file is
-# the container's identity, and the 2026-09-06 cutover broke thumbnails
-# for 17 days by dropping the native service's implicit `users` group
-# membership instead of declaring the dependency.
+# the container's identity; without it thumbnails break silently.
 GroupAdd=985
 # v3.1.0 removed the IMMICH_MACHINE_LEARNING_URL env var; machineLearning
 # .urls defaults to http://immich-machine-learning:3003 in DB config.
 # Alias that hostname to loopback so the default resolves under host
 # networking (the ML container listens on 127.0.0.1:3003).
 AddHost=immich-machine-learning:127.0.0.1
-# Auth = unix sockets + peer, same as the native service today (PLAN D8
-# discovery: role `immich` has no password, redis has no TCP listener —
-# so no secret material exists and env is inline + diffable).
+# Auth = unix sockets + peer (role `immich` has no password, redis has
+# no TCP listener — so no secret material exists and env is inline +
+# diffable).
 # postgresql://user@/db?host=<dir> = libpq socket form (same driver +
 # pattern the native service uses); peer auth maps container uid 991 to
 # the `immich` role. The explicit user matters: the container has no

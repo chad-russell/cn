@@ -239,8 +239,6 @@ in
 
     # Provider credentials (same .age files the login-shell zshenv
     # pattern exports; equal definitions across modules merge cleanly).
-    # zai-api-key was first consumed by modules/opencode.nix (retired
-    # 2026-09-02); dsh now owns it alongside server-shell.
     age.secrets.zai-api-key.file = ../secrets/zai-api-key.age;
     age.secrets.gloo-api-key.file = ../secrets/gloo-api-key.age;
     age.secrets.openrouter-api-key.file = ../secrets/openrouter-api-key.age;

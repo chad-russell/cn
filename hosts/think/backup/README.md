@@ -4,10 +4,6 @@ This directory holds one live file: `excludes`, the list of what think's
 restic backup skips. The backup itself is NixOS config,
 [`services.restic.backups.think`](../backup.nix).
 
-Until 2026-12-10 a container-based backup lived here too (image, quadlet
-timers, credential seeding, a `restic.sh` wrapper). It was Bluefin-only and
-is in git history.
-
 ## What runs
 
 S3-only restic backup of `/home/crussell`: a daily backup plus forget/prune

@@ -9,7 +9,7 @@ ContainerName=hindsight
 # Full (not slim) image: embeddings (BGE) + reranker (MiniLM) run locally
 # in-container, so the ONLY external dependency is the extraction LLM.
 # ~9 GB image — AutoUpdate=registry + the nightly `podman auto-update`
-# user timer (hosts/bee/podman-auto-update.nix) track :latest (podman
+# user timer (modules/podman-auto-update.nix) track :latest (podman
 # alone never re-pulls a cached tag); pulls are rare but big.
 AutoUpdate=registry
 #

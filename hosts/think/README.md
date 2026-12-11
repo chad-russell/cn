@@ -1,6 +1,6 @@
 # think — ThinkPad T14 Gen 6 (NixOS + bubblebox)
 
-NixOS system configuration and bubblebox user layer for `think` (Intel Core Ultra 7 258V, Lunar Lake). Replaced the Bluefin host image in December 2026; NixOS is the only OS on the laptop.
+NixOS system configuration and bubblebox user layer for `think` (Intel Core Ultra 7 258V, Lunar Lake). NixOS is the only OS on the laptop.
 
 | | |
 |---|---|

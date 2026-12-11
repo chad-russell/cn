@@ -1,8 +1,7 @@
 # Kaneo (kaneo.crussell.io) — Runbook
 
-Kaneo is the open-source project management tool ([usekaneo/kaneo](https://github.com/usekaneo/kaneo))
-replacing the retired Kan/Trello-clone experiments. This is the operator
-runbook for the bees deployment.
+Kaneo is the open-source project management tool ([usekaneo/kaneo](https://github.com/usekaneo/kaneo)).
+This is the operator runbook for the bees deployment.
 
 ## Overview
 
@@ -17,13 +16,13 @@ runbook for the bees deployment.
 
 | Piece | Unit | Detail |
 | --- | --- | --- |
-| App (web + API) | `kaneo.service` | quadlet, `ghcr.io/usekaneo/kaneo:2.49.0`, publishes `5173:5173` (all interfaces — house pattern so gateway Caddy can reach it over Nebula) |
+| App (web + API) | `kaneo.service` | quadlet, `ghcr.io/usekaneo/kaneo` (version pinned in `kaneo.container`), publishes `5173:5173` (all interfaces — house pattern so gateway Caddy can reach it over Nebula) |
 | Database | `kaneo-postgres.service` | quadlet, `docker.io/library/postgres:16-alpine`, named volume `kaneo_postgres_data`, `pg_isready` healthcheck + `Notify=healthy`, **no published port** |
 | Network | `kaneo.network` | bridge; container DNS names `kaneo`, `kaneo-postgres` |
 
 Source files: `hosts/bees/kaneo.nix` (installs the quadlets + owns the
-dump/freshness blocks), `hosts/bees/kaneo.container`,
-`hosts/bees/kaneo-postgres.container`, `hosts/bees/kaneo.network`,
+dump/freshness blocks), `hosts/bees/kaneo/kaneo.container`,
+`hosts/bees/kaneo/kaneo-postgres.container`, `hosts/bees/kaneo/kaneo.network`,
 gateway route in `hosts/gateway/caddy.nix`.
 
 The app unit is `Requires=`/`After=` `kaneo-postgres.service`, which is
@@ -31,7 +30,7 @@ The app unit is `Requires=`/`After=` `kaneo-postgres.service`, which is
 database.
 
 `kaneo.service` runs its DB migrations itself on start; there is no
-separate migrate unit (unlike the old Kan stack).
+separate migrate unit.
 
 ### State on disk
 
@@ -109,13 +108,13 @@ the volume's first init.
 
 ## Upgrades
 
-The image is **version-pinned** (`ghcr.io/usekaneo/kaneo:2.49.0`) and
+The image is **version-pinned** (the tag in `hosts/bees/kaneo/kaneo.container`) and
 has no `AutoUpdate=registry` label, so the nightly podman auto-update
-(`hosts/bees/podman-auto-update.nix`) never touches this stack.
+(`modules/podman-auto-update.nix`) never touches this stack.
 
 To upgrade: check the [upstream release notes](https://github.com/usekaneo/kaneo/releases)
 and [upgrade guide](https://kaneo.app/docs/core/operations/upgrades),
-bump the tag in `hosts/bees/kaneo.container`, deploy bees, then
+bump the tag in `hosts/bees/kaneo/kaneo.container`, deploy bees, then
 `systemctl restart kaneo` (migrations run on start). Postgres stays on
 16-alpine unless upstream says otherwise
 ([16→18 guide](https://kaneo.app/docs/core/operations/postgresql-18)).

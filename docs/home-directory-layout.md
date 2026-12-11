@@ -1,6 +1,6 @@
 # Home Directory Layout Contract
 
-Rules for every path under `~crussell` on bee and bees. (Moved out of AGENTS.md on 2026-12-09.)
+Rules for every path under `~crussell` on bee and bees.
 
 Server home dirs are infrastructure runtime state, not personal workspaces. Every path under `~crussell` on bee/bees (and eventually every host) must be exactly ONE of:
 
@@ -9,7 +9,7 @@ Server home dirs are infrastructure runtime state, not personal workspaces. Ever
 3. **Rebuildable cache** — anything under `~/.cache`, `~/.npm`, etc. Safe to delete at any time; nobody may depend on its contents.
 4. **Trash** — `~/.local/share/trash`. Treat as deleted.
 
-Anything that fits none of these gets archived to trash or deleted. Dotfiles come from `modules/server-home.nix` / bubblebox only; a dotfile dir belonging to a retired tool is trash, not memorabilia. Development happens in sweatshop sandboxes, not in bare home-dir checkouts (the `~/Gloo` → sweatshop migration is the known exception still in progress).
+Anything that fits none of these gets archived to trash or deleted. Dotfiles come from Nix (`modules/server-shell.nix`) or bubblebox only; a dotfile dir belonging to a retired tool is trash, not memorabilia. Development happens in sweatshop sandboxes, not in bare home-dir checkouts (the `~/Gloo` → sweatshop migration is the known exception still in progress).
 
 ## Inventory After the 2026-10-23 Cleanup
 

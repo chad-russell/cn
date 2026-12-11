@@ -5,7 +5,7 @@ Wants=network-online.target
 
 [Container]
 # Float on :latest — AutoUpdate=registry + nightly podman auto-update
-# (hosts/bees/podman-auto-update.nix) track linuxserver's current build.
+# (modules/podman-auto-update.nix) track linuxserver's current build.
 # (App migrations are forward-only; rollback = retag the old version.)
 Image=lscr.io/linuxserver/prowlarr:latest
 AutoUpdate=registry

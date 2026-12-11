@@ -37,6 +37,21 @@ Btrfs RAID1 storage server exporting NFS/SMB shares for media, photos, backups, 
 - **Consumer mounts:** `bees` mounts `/mnt/media`, `/mnt/photos`, and `/mnt/backups` ([hosts/bees/README.md](../bees/README.md#storage)); `bee` mounts `/mnt/backups`.
 - **Unplugged fallback NIC & WoL:** `systemd.network.wait-online.anyInterface = true` prevents boots/deploys from stalling on unplugged `enp2s0`. Both NICs are WoL-armed for `bee`'s `wol-watch.timer` — stop `wol-watch.timer` on `bee` before deliberate power-off.
 
+## Shared RustFS vs a Per-Project Sidecar
+
+Data gets the shared RustFS instance (`10.10.0.3:9000`) when **any** of these hold; otherwise it stays in a per-project sidecar or sandbox:
+
+1. **Survival:** the data must outlive stack teardown or project retirement.
+2. **Multiplicity:** more than one service, project, or machine consumes it.
+3. **Operational weight:** it needs agenix creds, restic coverage, monitoring, or a TLS hostname.
+
+A sidecar is right when the stack must stay hermetic (self-contained up/down, works offline), its creds are throwaway, and losing the volume costs an afternoon at most.
+
+Open items for the shared instance:
+
+- **No restic coverage for `/pool/rustfs`.** nas is the backup target and has no restic job; Btrfs RAID1 is the only protection. Revisit if the store grows beyond logs.
+- **No per-service access keys.** OpenObserve uses the root pair (see the mirrored-credentials trap above). Mint per-service keys when a second consumer appears.
+
 ## Source Files
 
 All paths are relative to `hosts/nas/`; `configuration.nix` imports each host module.

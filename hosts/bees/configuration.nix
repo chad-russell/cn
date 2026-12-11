@@ -202,7 +202,7 @@
   # so this only fires when the restart limit is exhausted).
   #
   # immich-server is a podman quadlet — its OnFailure → ntfy alerting ships as
-  # an [Unit] line in hosts/bees/immich-server.container (a
+  # an [Unit] line in hosts/bees/immich/immich-server.container (a
   # `systemd.services.immich-server.*` override here would write a stub unit
   # that shadows the podman-system-generator output — same trap as caddy).
 

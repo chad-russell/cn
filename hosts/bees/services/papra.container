@@ -6,7 +6,7 @@ Wants=network-online.target
 [Container]
 Image=ghcr.io/papra-hq/papra:latest
 # AutoUpdate=registry + nightly podman auto-update
-# (hosts/bees/podman-auto-update.nix) track the floating tag.
+# (modules/podman-auto-update.nix) track the floating tag.
 AutoUpdate=registry
 ContainerName=papra
 EnvironmentFile=/run/agenix/papra-env

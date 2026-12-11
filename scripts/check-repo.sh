@@ -15,7 +15,10 @@
 #      hosts/gateway/caddy.nix appears in docs/service-map.md.
 #   5. Bubblebox version parity: when `bubblebox_version` is pinned in
 #      hosts/think/Justfile, it matches `version` in pkgs/bubblebox/default.nix.
-#   6. ShellCheck (error severity) passes on scripts/*.sh,
+#   6. Dangling paths: every repo-relative path in a tracked doc, comment,
+#      or quadlet, and every relative Markdown link, resolves to a tracked
+#      file or directory.
+#   7. ShellCheck (error severity) passes on scripts/*.sh,
 #      nebula/scripts/*.sh, hosts/homeassistant/scripts/*.sh,
 #      hosts/think/wycliffe-vpn/connect.sh, and shell scripts under
 #      hosts/think/bubblebox/files/.local/bin/.
@@ -38,6 +41,7 @@ done
 
 echo "==> Running structural repo hygiene checks..."
 python3 - "$REPO_ROOT" <<'PY'
+import os
 import pathlib
 import re
 import subprocess
@@ -308,6 +312,64 @@ if justfile_path.is_file():
                 print(f"    bubblebox version: hosts/think/Justfile and pkgs/bubblebox/default.nix match ({just_ver})")
     else:
         print("    bubblebox version: hosts/think/Justfile has no bubblebox_version pin (skipped)")
+
+# ── 6. Dangling repo paths in docs and comments ──────────────────────
+# Any repo-relative path written in a tracked text file (docs, Nix/shell
+# comments, quadlets) must exist, and so must every relative Markdown
+# link target. Catches docs that outlive the files they describe.
+ls_all = subprocess.run(
+    ["git", "-C", str(root), "ls-files"], check=True, capture_output=True, text=True
+)
+tracked = [p for p in ls_all.stdout.splitlines() if p]
+tracked_set = set(tracked)
+tracked_dirs = {str(pathlib.PurePosixPath(p).parent) for p in tracked}
+for p in tracked:
+    for parent in pathlib.PurePosixPath(p).parents:
+        tracked_dirs.add(str(parent))
+
+text_suffixes = (".md", ".nix", ".sh", ".container", ".network", ".volume", ".caddy", ".yml", ".toml", ".py")
+top_dirs = "docs|hosts|modules|scripts|lib|pkgs|nebula|secrets|\\.forgejo"
+path_re = re.compile(rf"(?<![\w./~-])((?:{top_dirs})/[A-Za-z0-9_.@/-]*[A-Za-z0-9_-])")
+md_link_re = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
+
+
+def path_exists(rel: str) -> bool:
+    rel = rel.rstrip("/")
+    return rel in tracked_set or rel in tracked_dirs
+
+
+dangling = 0
+for rel_file in tracked:
+    if not rel_file.endswith(text_suffixes) and pathlib.PurePosixPath(rel_file).name not in ("Caddyfile", "Justfile"):
+        continue
+    if rel_file.startswith("hosts/think/bubblebox/files/") or rel_file.endswith(".lock"):
+        continue
+    text = (root / rel_file).read_text(encoding="utf-8", errors="replace")
+    for lineno, line in enumerate(text.splitlines(), 1):
+        for match in path_re.finditer(line):
+            cand = match.group(1)
+            # Brace/glob forms (`rustfs.{nix,container}`, `routes/**`) are
+            # left to readers; only check concrete paths.
+            if re.match(r"\.?/?[{*<]", line[match.end():]):
+                continue
+            # `scripts/` and `lib/` are common in other repos' paths too
+            # (an app's `node scripts/x.mjs`): only check this repo's kinds.
+            if cand.startswith(("scripts/", "lib/")) and not cand.endswith((".sh", ".nix", ".py")):
+                continue
+            if not path_exists(cand):
+                errors.append(f"{rel_file}:{lineno}: dangling repo path '{cand}'")
+                dangling += 1
+        if rel_file.endswith(".md"):
+            for match in md_link_re.finditer(line):
+                target = match.group(1)
+                if re.match(r"^[a-z]+:", target) or target.startswith("/"):
+                    continue
+                resolved = os.path.normpath(os.path.join(os.path.dirname(rel_file), target))
+                if not path_exists(resolved):
+                    errors.append(f"{rel_file}:{lineno}: broken Markdown link '{target}'")
+                    dangling += 1
+if not dangling:
+    print(f"    paths: repo paths and Markdown links resolve in {len(tracked)} tracked files")
 
 if errors:
     for err in errors:

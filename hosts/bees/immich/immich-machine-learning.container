@@ -1,12 +1,12 @@
 [Unit]
-Description=Immich Machine Learning (quadlet migration — see docs/immich-loop/)
+Description=Immich Machine Learning (see docs/immich/)
 After=network-online.target
 Wants=network-online.target
 
 [Container]
 Image=ghcr.io/immich-app/immich-machine-learning:v3.4.2
 ContainerName=immich-machine-learning
-# Host network per PLAN D2. Loopback-only bind: upstream documents the ML
+# Host network. Loopback-only bind: upstream documents the ML
 # service as an internal API with no auth whatsoever — never expose it.
 # immich-server reaches it at http://immich-machine-learning:3003
 # (AddHost alias in immich-server.container) -> 127.0.0.1:3003.
@@ -20,7 +20,7 @@ Environment=MACHINE_LEARNING_CACHE_FOLDER=/cache
 # The image defaults HOME=/usr/src (root-owned); running as uid 991 the HF
 # model downloader cannot write ~/.config or ~/.cache and fails with
 # "Permission denied" on first model fetch. Point HOME at the writable
-# cache volume (C1 cutover finding, 2026-09-06).
+# cache volume.
 Environment=HOME=/cache
 Environment=TZ=America/New_York
 # Model cache = DB-independent state on local NVMe. Everything else

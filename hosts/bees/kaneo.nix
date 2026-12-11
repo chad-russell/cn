@@ -9,7 +9,8 @@
 #   kaneo.network          — bridge network (DNS: kaneo ↔ kaneo-postgres)
 #   kaneo-postgres.service — Postgres 16-alpine, named volume
 #                            kaneo_postgres_data, Notify=healthy
-#   kaneo.service          — ghcr.io/usekaneo/kaneo:2.49.0 on :5173
+#   kaneo.service          — ghcr.io/usekaneo/kaneo (tag pinned in
+#                            kaneo/kaneo.container) on :5173
 #                            (all-interfaces PublishPort — house pattern
 #                            for the gateway's Nebula proxy)
 #

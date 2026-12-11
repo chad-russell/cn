@@ -1,16 +1,10 @@
 # ── think: ThinkPad laptop (Intel Core Ultra 7 258V, Lunar Lake) ─────
 #
-# NixOS successor to the Bluefin (bootc) host image think ran until
-# 2026-12-09. Its Containerfile is in git history (hosts/thinkpad/
-# host-image/, removed 2026-12-10); README.md maps each of its steps to
-# where it landed here and in desktop.nix/backup.nix.
-#
-# STATUS: the laptop's only OS since 2026-12-10 (Bluefin removed from
-# the disk the day after the switch). `nix flake check` evaluates and
-# builds this toplevel on every PR, but nothing deploys it: think has
-# no `deployUser` in lib/host-meta.nix (so the deploy/install apps
-# refuse it) and .forgejo/workflows/deploy.yml hardcodes the server
-# host list. It is applied on the laptop with `nixos-rebuild`.
+# `nix flake check` evaluates and builds this toplevel on every PR, but
+# nothing deploys it: think has no `deployUser` in lib/host-meta.nix (so
+# the deploy/install apps refuse it) and .forgejo/workflows/deploy.yml
+# hardcodes the server host list. It is applied on the laptop with
+# `nixos-rebuild`.
 #
 # OWNERSHIP BOUNDARY — one owner per thing:
 #   NixOS (this dir)  kernel, boot, firmware, networking, Nebula,

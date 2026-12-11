@@ -1,8 +1,7 @@
 # ── nas: shared RustFS S3 object store ──────────────────────────────
 #
-# Quadlet + pool layout + bucket bootstrap + health check. Trigger and
-# design rationale: docs/rustfs-migration/PLAN.md "Deferred design"
-# section — central logging fired the trigger (2026-09-25).
+# Quadlet + pool layout + bucket bootstrap + health check. Design notes
+# and the shared-vs-sidecar rule: hosts/nas/README.md.
 
 {
   config,

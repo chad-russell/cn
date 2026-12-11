@@ -42,9 +42,8 @@
     ./nfs-exports.nix
     ./samba.nix
     ./btrfs-maintenance.nix
-    # Shared RustFS S3 (10.10.0.3:9000) — the deferred shared instance
-    # from docs/rustfs-migration/PLAN.md; central logging fired the
-    # trigger. First consumer: OpenObserve on bees.
+    # Shared RustFS S3 (10.10.0.3:9000). Consumer: OpenObserve on bees.
+    # When to use it vs a per-project sidecar: hosts/nas/README.md.
     ./rustfs.nix
     ../../modules/nebula-client.nix
     ../../modules/beszel-agent.nix

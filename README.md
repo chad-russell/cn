@@ -34,8 +34,8 @@ lib/                   # host-meta.nix, nfs-mount helper
 pkgs/                  # in-repo packages (dsh, bubblebox)
 nebula/                # overlay network PKI, configs, scripts, reference
 scripts/               # deploy.sh, ci-log.sh, check-repo.sh, check-updates.sh, verify-immich.sh
-docs/                  # reference docs (change-workflow, adding-a-service, home-directory-layout)
-                       # and topic deep-dives (rustfs migration, immich loop, …)
+docs/                  # reference docs (change-workflow, adding-a-service, home-directory-layout,
+                       # service-map) and topic runbooks (forgejo-backup, immich, kaneo)
 secrets/               # agenix-encrypted secrets (README has the inventory)
 .forgejo/workflows/    # CI: PR checks, merge → auto-deploy, flake updates, update checks
 ```
