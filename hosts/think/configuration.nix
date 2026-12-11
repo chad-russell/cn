@@ -208,12 +208,11 @@
     python3
     git
     vim
-    # host scripts + system units (jq/curl/wget/rsync/bc)
+    # host scripts + system units (jq/curl/wget/rsync)
     curl
     wget
     rsync
     jq
-    bc
     # A linker, which rustc cannot bring itself. The Rust toolchain here is
     # the official one: rustup's, in ~/.cargo, first on PATH and kept
     # current by `rustup update`. It runs on the host, where NixOS ships no

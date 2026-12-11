@@ -29,7 +29,6 @@ in
   # ── CLI packages ─────────────────────────────────────────────────
   environment.systemPackages =
     (with pkgs; [
-      age
       oh-my-posh
       fzf
       zoxide
@@ -37,11 +36,12 @@ in
       ghostty.terminfo
       tea # Gitea/Forgejo CLI (PRs, issues) — login "glen", FORGEJO_TOKEN
     ])
-    # On bee/bees, eza and bat come from hosts/server-bubblebox/profile.toml;
+    # On bee/bees, age, eza, and bat come from hosts/server-bubblebox/profile.toml;
     # keep them native on minimal appliances (nas, gateway) without bubblebox.
     ++ lib.optionals (!config.services.homelab-bubblebox.enable) (
       with pkgs;
       [
+        age
         eza
         bat
       ]

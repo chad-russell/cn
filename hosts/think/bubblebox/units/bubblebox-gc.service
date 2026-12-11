@@ -1,0 +1,9 @@
+[Unit]
+Description=Prune old bubblebox generations and sweep unreferenced store objects
+
+[Service]
+Type=oneshot
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/run/current-system/sw/bin/bubblebox generations keep-last 5
+ExecStart=/run/current-system/sw/bin/bubblebox gc --apply

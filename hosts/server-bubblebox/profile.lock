@@ -1,6 +1,8 @@
-id = "dc3444d4a53f9b4e155bee09350db6127dabb485793c0e91fee1ada9332bba4f"
-created_at = 1796930892
+id = "851cc96f152ca19c69ab4072eebc95925473d883cf1364ac11eac58323636286"
+created_at = 1796999001
 roots = [
+    "age",
+    "age-keygen",
     "aws",
     "bat",
     "btop",
@@ -12,12 +14,24 @@ roots = [
     "just",
     "lazygit",
     "nvim",
+    "pnpm",
+    "rust-dev",
+    "slack",
     "sops",
     "tokei",
     "tree",
     "yazi",
     "yq",
+    "yt-dlp",
 ]
+
+[[package]]
+name = "age"
+digest = "b5775fb19f269aaf426cf3d081161bd2d7224a5bb801a68ea575e2ac6fb84cd5"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
 
 [[package]]
 name = "aws"
@@ -69,7 +83,7 @@ url = "https://bubblebox.internal.crussell.io"
 
 [[package]]
 name = "gh"
-digest = "85d4d785488b8014e26d9d55aaa95428246afa661ff60141354e9d7784a3babb"
+digest = "83bdbc33ad7cd0d03980e01b6757fb27988c5bd94db41d40e82c9758cbbfd08c"
 
 [package.origin]
 kind = "cache"
@@ -124,6 +138,30 @@ kind = "cache"
 url = "https://bubblebox.internal.crussell.io"
 
 [[package]]
+name = "pnpm"
+digest = "bfaf9bf81d3f94f992d2cf32f60b4f927dbb33b759346ba6ceaf844dde2a6109"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "rust-dev"
+digest = "4cf2c40320e273eda22e60409827a58e700dcf89109e0cda5caa7d5759bcc7cd"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "slack"
+digest = "d14bca8fb73035400c92941095fc078af3f47f4df6bb43e315bf5f033e91a4d1"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
 name = "sops"
 digest = "74bdac96bda939fb3a52b1377df6de2a4a239dc848201f2b27e696e304838772"
 
@@ -162,3 +200,113 @@ digest = "93d24ced9f9e98d2fb41886aa4cda5d46008fb434a8835bb83ffb33f7ff2b5d6"
 [package.origin]
 kind = "cache"
 url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "yt-dlp"
+digest = "8e82082bcafd5ce3148624faef9c15cfafb6572fdd3f29c86569ea5d96fb6e59"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[file]]
+dst = ".gitconfig"
+blob = "37e97a20472d79e317d61d3965a92d6d75c0c9f7e94d4e1119212223e2ff76fc"
+
+[[file]]
+dst = ".config/nvim/init.lua"
+blob = "459ed76d78079013aabf39db05e0c568aee7409049cf50a53c9b45b5e1f581c6"
+
+[[file]]
+dst = ".config/nvim/lazy-lock.json"
+blob = "138ad75ac7bfb5a00a450f8b944d95fce9c453737042ef4ba691abea61b31b3d"
+
+[[file]]
+dst = ".config/nvim/lua/config/autocmds.lua"
+blob = "1124ea8f0c7521156a0f6dac15df02156cb5a3a86ea2c89841340dbbeee4a444"
+
+[[file]]
+dst = ".config/nvim/lua/config/keymaps.lua"
+blob = "0b6aa3c93ed6308cd1373f08c00a855f714fd8baf2055498935d39af68c1d6c2"
+
+[[file]]
+dst = ".config/nvim/lua/config/lsp.lua"
+blob = "8cccc6f76e0ce78c762623d42568a69ebd3ef2bb37a5becaee925f3ca3ec30eb"
+
+[[file]]
+dst = ".config/nvim/lua/config/options.lua"
+blob = "3c2ec5f5bb18ce23f0ed306d8f0a3d973ac6fcab9a5d7d41a65a6270f426b21e"
+
+[[file]]
+dst = ".config/nvim/lua/config/treesitter.lua"
+blob = "a767f49014a786e4032a27e0da3fd8db505a160e5f18db8b9b57a9ff99d16d7f"
+
+[[file]]
+dst = ".config/nvim/lua/plugins/aerial.lua"
+blob = "11920ae885500ac56f8047d87eb4ae93ff9da0a80881890a4eff30e2129c211c"
+
+[[file]]
+dst = ".config/nvim/lua/plugins/colorscheme.lua"
+blob = "045077d0ffa42b6bd7b37e4c59a7e3456e12240045ee96292ac246dd3872dd2e"
+
+[[file]]
+dst = ".config/nvim/lua/plugins/comment.lua"
+blob = "1fab1cdfaa24608dc1175940df1d39e9f8b1150ad9c99f8df27832231615179a"
+
+[[file]]
+dst = ".config/nvim/lua/plugins/conform.lua"
+blob = "559a9a196dacd0a81ffc1059fcca6567e7aa0bec2005297182b80168a062deea"
+
+[[file]]
+dst = ".config/nvim/lua/plugins/flash.lua"
+blob = "b11c08d69584859f1a76875cdcdd20cb7f3ae4e26f923b50c9a22482dc14e9ae"
+
+[[file]]
+dst = ".config/nvim/lua/plugins/gitsigns.lua"
+blob = "df5cfb6b868f6f79e0fb9e464eadc38130ed14dac5e9ae99293eb5802f16d00e"
+
+[[file]]
+dst = ".config/nvim/lua/plugins/neo-tree.lua"
+blob = "30d9c546f7892a4b0559c34632ea178b3218fb74b25dda1501871bbe8f88effe"
+
+[[file]]
+dst = ".config/nvim/lua/plugins/persistence.lua"
+blob = "45b93514c706c19e974dbba2263ed1ad1d3a971e9d936c4ca79726302a3d743d"
+
+[[file]]
+dst = ".config/nvim/lua/plugins/telescope.lua"
+blob = "f968160968cf12d2ead5eebd7bd7397f29b8f606eebb8943725674e0eb353446"
+
+[[file]]
+dst = ".config/nvim/lua/plugins/treesitter.lua"
+blob = "5c55b587b53d34981e31be16926552b9a5cc137e5e1162d5490e4929f0ebb8ba"
+
+[[file]]
+dst = ".config/nvim/lua/plugins/trouble.lua"
+blob = "ffd4e13f02956ff9325752b95e2fc458d6918adb0964d012fa545a65dea55de8"
+
+[[file]]
+dst = ".config/nvim/lua/plugins/ui.lua"
+blob = "aa8254dd8223640aecee4059faad2c473fb56a38f007c6dc4292264e96558981"
+
+[[file]]
+dst = ".config/nvim/lua/plugins/which-key.lua"
+blob = "3cffbe7e14542bfd1987edab91a1c5fed1792305108691d28e2e562b5d8c0c40"
+
+[[file]]
+dst = ".config/nvim/queries/markdown/highlights.scm"
+blob = "7d662ce4f3e05739344f796b23c3433fe185e08672e31f3dc57982c3a9cc1ffe"
+
+[[file]]
+dst = ".config/bubblebox/entrypoints/sops.toml"
+blob = "9ffabf45272cabb52ab2e305956c7834265aff6ed7b1c968f53607719ad0cb4f"
+
+[[unit]]
+name = "bubblebox-gc.service"
+enabled = false
+blob = "7cdd4ad519e08ea2fd1032efb9bfb6d6d9d4a740fc52d86b4a1ae9cc7f4fc2d8"
+
+[[unit]]
+name = "bubblebox-gc.timer"
+enabled = true
+blob = "dafd7a19efa3c626b04ff5d272a8b24837b8b19d6fdee97e2116148ff3ff4cd7"

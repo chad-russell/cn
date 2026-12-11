@@ -4,7 +4,7 @@ Shared NixOS modules. Each host's `configuration.nix` lists what it imports; ser
 
 - `common.nix` — universal NixOS defaults shared across hosts: timezone, locale, nix settings/GC, `nix.channel.enable = false`, `age.identityPaths`, `programs.ssh.systemd-ssh-proxy.enable = false`, `zramSwap` (imported by `base-server.nix`)
 - `base-server.nix` — server baseline: imports `common.nix`, `server-shell.nix`, `nebula-hosts.nix`, `bubblebox-host.nix`; user, key-only SSH, networkd, packages, NFS client
-- `bubblebox-host.nix` — Nix-packaged `bubblebox` engine (`pkgs/bubblebox`), rootless runtime deps (`bubblewrap`, `fuse3`, `composefs`, `util-linux`), `programs.fuse.enable`, and `~/.local/bin` on `PATH` (default-on for `bee` and `bees`; enabled on `think`)
+- `bubblebox-host.nix` — Nix-packaged `bubblebox` engine (`pkgs/bubblebox`), rootless runtime deps (`bubblewrap`, `fuse3`, `composefs`, `util-linux`), `programs.fuse.enable`, `~/.local/bin` on `PATH`, wrapper re-pointing, and (with `serverProfile = true` on `bee`/`bees`) automatic switch/boot apply + daily drift/update checks for `hosts/server-bubblebox/`
 - `server-shell.nix` — shared zsh/CLI setup and default `EDITOR`/`VISUAL` for servers
 - `nebula-client.nix` — shared Nebula client defaults (reads lighthouse IPs from `lib/host-meta.nix`)
 - `nebula-hosts.nix` — `/etc/hosts` entries for overlay names, generated from `lib/host-meta.nix` (imported by `base-server.nix`)

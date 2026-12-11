@@ -5,6 +5,7 @@ roots = [
     "age-keygen",
     "aws",
     "bat",
+    "bc",
     "dust",
     "eza",
     "fastfetch",
@@ -50,6 +51,14 @@ url = "https://bubblebox.internal.crussell.io"
 [[package]]
 name = "bat"
 digest = "e00c4e29cda6083c9d899f1d8f86db01438109461b170750707b07b3918c0e78"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "bc"
+digest = "0cf574c8a840a5fb922bc408e8e817dddb81ff54b56fd7704475729b78608066"
 
 [package.origin]
 kind = "cache"
@@ -495,6 +504,16 @@ blob = "e43c0e84c78bae81cc2a22e80b60fc162ed5196782a81bee80baa39917681482"
 name = "dconf-bubblebox-compile.path"
 enabled = true
 blob = "c6a0c8e90f6beb8c5a4e11db8cf3248b21902ece65140d9722fedd654b5de78d"
+
+[[unit]]
+name = "bubblebox-gc.service"
+enabled = false
+blob = "7cdd4ad519e08ea2fd1032efb9bfb6d6d9d4a740fc52d86b4a1ae9cc7f4fc2d8"
+
+[[unit]]
+name = "bubblebox-gc.timer"
+enabled = true
+blob = "dafd7a19efa3c626b04ff5d272a8b24837b8b19d6fdee97e2116148ff3ff4cd7"
 
 [flatpak]
 installation = "user"

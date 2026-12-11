@@ -15,7 +15,7 @@
 # Forward-compatible with Phase 4 versioning ("nvim:stable"); for now each entry is a bare package name. (Top-level keys
 # must precede the [[source]]/[[cache]] table headers -- standard TOML.)
 packages = [
-  "age", "age-keygen", "aws", "bat", "dust", "eza", "fastfetch", "fd", "gh", "htop",
+  "age", "age-keygen", "aws", "bat", "bc", "dust", "eza", "fastfetch", "fd", "gh", "htop",
   "nvim", "oh-my-posh", "pnpm", "psql", "railway", "rg", "rust-dev", "sops", "slack", "terraform",
   "tokei", "uv", "vicinae", "witr", "ghostty", "wezterm", "yazi", "zoxide",
 ]
@@ -327,4 +327,12 @@ enable = true
 
 [[units]]
 name = "dconf-bubblebox-compile.path"
+enable = true
+
+# Weekly store GC (mirrors nix.gc in modules/common.nix).
+[[units]]
+name = "bubblebox-gc.service"
+
+[[units]]
+name = "bubblebox-gc.timer"
 enable = true

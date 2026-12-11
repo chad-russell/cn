@@ -1,16 +1,21 @@
 # Shared headless server bubblebox profile for bee and bees.
 #
-# Declarative CLI tool set consumed from the signed bees binary cache
-# (published by bubblebox-pkgs CI). Prompt/bootstrap/unit tools (git, vim,
-# curl, fzf, oh-my-posh, zoxide, age, rg, fd, jq, uv) stay host-native in
-# Nix (modules/base-server.nix + modules/server-shell.nix) so login shells
-# and system units never depend on FUSE mounts.
+# Declarative CLI tools, dotfiles, entrypoint overrides, and user maintenance
+# units consumed from the signed bees binary cache (published by bubblebox-pkgs
+# CI). Applied automatically on bee and bees at NixOS switch and boot via
+# modules/bubblebox-host.nix (server-bubblebox-apply.service).
 #
-# Apply reproducibly against the committed lock:
-#   bubblebox --profile ~/Code/cn/hosts/server-bubblebox/profile.toml apply
-# Refresh against the bees cache and update profile.lock:
+# Prompt, bootstrap, and systemd-unit tools (git, vim, curl, fzf, oh-my-posh,
+# zoxide, rg, fd, jq, uv) stay host-native in Nix (modules/base-server.nix +
+# modules/server-shell.nix) so login shells and system units never depend on
+# FUSE mounts.
+#
+# Refresh package digests against the bees cache and update profile.lock:
 #   bubblebox --profile ~/Code/cn/hosts/server-bubblebox/profile.toml apply --refresh
+# Then review and commit hosts/server-bubblebox/profile.lock.
 packages = [
+  "age",
+  "age-keygen",
   "aws",
   "bat",
   "btop",
@@ -22,11 +27,15 @@ packages = [
   "just",
   "lazygit",
   "nvim",
+  "pnpm",
+  "rust-dev",
+  "slack",
   "sops",
   "tokei",
   "tree",
   "yazi",
   "yq",
+  "yt-dlp",
 ]
 
 [[source]]
@@ -38,3 +47,24 @@ url = "git+https://git.crussell.io/chad/bubblebox-pkgs.git"
 name = "bees"
 url = "https://bubblebox.internal.crussell.io"
 public_key = "10c3f915ab56866211b0f30be0fcf724962d75dbcbe00a2f2cc4541de07112f0"
+
+# -- Host-resident dotfiles & entrypoint overrides ----------------------------
+[[files]]
+dst = ".gitconfig"
+
+[[files]]
+dst = ".config/nvim"
+kind = "dir"
+
+# Compose nvim into the sops sandbox so `sops edit` works out of the box.
+[[files]]
+dst = ".config/bubblebox/entrypoints/sops.toml"
+
+# -- Systemd user units -------------------------------------------------------
+# Weekly store GC (mirrors nix.gc in modules/common.nix).
+[[units]]
+name = "bubblebox-gc.service"
+
+[[units]]
+name = "bubblebox-gc.timer"
+enable = true

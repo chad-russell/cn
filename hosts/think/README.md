@@ -48,7 +48,7 @@ One owner per layer. `home-manager` is not a flake input, so NixOS and bubblebox
 | networking, firewall, Nebula, Tailscale | host-native dotfiles (`[[files]]`), dconf defaults layer |
 | restic S3 backup (`backup.nix`) | systemd user units (`[[units]]`) |
 | GDM, GNOME, portals, audio, Flatpak daemon | per-user Flatpak app set (`[flatpak]`) |
-| podman, bubblebox runtime deps (`bwrap`, `fuse3`, `composefs`), `nix-ld`, `appimage-run` | pinned bubblebox engine in `~/.local/bin` (`cjust bubblebox-install`) |
+| podman, bubblebox engine (`pkgs/bubblebox`) + runtime deps (`bwrap`, `fuse3`, `composefs`), `nix-ld`, `appimage-run` | weekly store GC (`bubblebox-gc.timer`) + drift/update checks (`thinkpad-bubblebox-check.timer`) |
 | coding-agent CLIs + `/run/agenix/*` & `/etc/zshenv` secrets (`modules/ai-harnesses.nix`, `modules/agent-secrets.nix`) | T3 Code, Orca & PhysCAD AppImage launchers (`~/.local/bin/{t3code,orca-desktop,physcad}`) |
 | Hermes Desktop (`hermes-desktop.nix`) — a store path, so it updates with the system | |
 
@@ -56,7 +56,7 @@ One owner per layer. `home-manager` is not a flake input, so NixOS and bubblebox
 
 ## User layer (`bubblebox/` & `cjust`)
 
-- **Consumer model:** the bubblebox engine is a pinned Forgejo release (`bubblebox_version` in `Justfile`); packages are built, signed, and published to `https://bubblebox.internal.crussell.io` by `bubblebox-pkgs` CI. `cjust bubblebox-apply` symlinks `~/.config/bubblebox/profile.toml` in place to `hosts/think/bubblebox/profile.toml` and mirrors `bubblebox/profile.lock` next to it (commit `profile.lock` alongside profile edits).
+- **Consumer model:** the bubblebox engine is packaged by NixOS (`pkgs/bubblebox`, installed via `modules/bubblebox-host.nix` at `/run/current-system/sw/bin/bubblebox`, which also auto-repoints stale `~/.local/bin` wrappers on switch/login); packages are built, signed, and published to `https://bubblebox.internal.crussell.io` by `bubblebox-pkgs` CI. `cjust bubblebox-apply` symlinks `~/.config/bubblebox/profile.toml` in place to `hosts/think/bubblebox/profile.toml` and mirrors `bubblebox/profile.lock` next to it (commit `profile.lock` alongside profile edits).
 - **Daily drift/update check:** `thinkpad-bubblebox-check.timer` runs read-only `bubblebox plan --json` (drift) and `plan --refresh` (new CI builds), plus dconf divergence and unit-enablement checks. Sends one ntfy alert (`homelab-alerts`) per distinct state; silent when healthy or away from home. Never mutates the machine.
 - **Dotfiles (`bubblebox/files/` + `[[files]]`):** content-addressed blobs symlinked into `$HOME` by `bubblebox apply`. Declarative — edit under `bubblebox/files/` and re-run `cjust bubblebox-apply`. No secrets here (use agenix).
 - **GNOME settings (dconf defaults):** declared in `bubblebox/files/.config/dconf/bubblebox.d/00-thinkpad` and compiled into a file-db layered *under* the user-db via `DCONF_PROFILE` (`20-dconf.conf`). Changes made in Settings still win; `dconf reset <key>` falls back to the repo value. Helpers: `dconf-bubblebox status`, `dconf-bubblebox adopt`, `dconf-bubblebox accept <key>`.

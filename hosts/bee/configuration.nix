@@ -209,10 +209,10 @@
   programs.nix-ld.enable = true;
 
   # ── Dev tools ───────────────────────────────────────────────────
+  # git lives in modules/base-server.nix; gh lives in hosts/server-bubblebox
+  # (mcp-github in ./hermes.nix calls ${pkgs.gh}/bin/gh directly, and
+  # modules/forgery.nix puts pkgs.gh in its own unit extraPath).
   environment.systemPackages = [
-    pkgs.git
-    # Kept native on bee: mcp-github in ./hermes.nix calls bare `gh auth token` on system PATH.
-    pkgs.github-cli
     # System python3 for the hermes desktop app's SSH remote bootstrap. The
     # hermes-agent module ships its own venv Python (private, used by the
     # `hermes` binary's nix-store shebang), but the desktop's SSH lifecycle

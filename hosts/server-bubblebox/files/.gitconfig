@@ -1,0 +1,19 @@
+# Managed by bubblebox [[files]] (hosts/server-bubblebox).
+# gh and delta come from the server-bubblebox profile (~/.local/bin/).
+[user]
+	email = chaddouglasrussell@gmail.com
+	name = Chad Russell
+[init]
+	defaultBranch = main
+[core]
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true
+[credential "https://github.com"]
+	helper =
+	helper = !/home/crussell/.local/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper =
+	helper = !/home/crussell/.local/bin/gh auth git-credential
