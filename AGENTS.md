@@ -60,7 +60,7 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 ├── scripts/                  # deploy.sh, ci-log.sh, check-repo.sh, check-updates.sh, verify-immich.sh
 ├── docs/                     # change-workflow, adding-a-service, home-directory-layout, service-map; topic runbooks
 ├── secrets/                  # Agenix-encrypted secrets, secrets.nix, README
-└── .forgejo/workflows/       # ci.yml (PR checks), deploy.yml (merge → auto-deploy), update-flake.yml, check-updates.yml
+└── .forgejo/workflows/       # ci.yml (PR checks), deploy.yml (merge → auto-deploy), update-flake.yml, check-updates.yml, pr-autoupdate.yml (keeps open PRs current with main)
 ```
 
 ## Current Architecture
