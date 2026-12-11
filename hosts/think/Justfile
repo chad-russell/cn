@@ -37,7 +37,7 @@ bubblebox_profile := justfile_directory() + "/bubblebox/profile.toml"
 # packages by default. Bump pkgs/bubblebox/default.nix + this pin to upgrade.
 # Set BUBBLEBOX_BIN to point recipes at a dev checkout build instead
 # (e.g. ~/Code/bubblebox/target/release/bubblebox).
-bubblebox_version := "0.4.3"
+bubblebox_version := "0.4.4"
 bubblebox_bin := env_var_or_default("BUBBLEBOX_BIN", if path_exists("/run/current-system/sw/bin/bubblebox") == "true" { "/run/current-system/sw/bin/bubblebox" } else { env_var_or_default("HOME", "/tmp") + "/.local/bin/bubblebox" })
 
 # ═══════════════════════════════════════════════════════════════════════════
