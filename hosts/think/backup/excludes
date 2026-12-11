@@ -67,13 +67,32 @@ _build
 
 # ── Orca Desktop (hosts/think/bubblebox/, ~/.local/opt/orca) ────────────
 # ~/.config/orca and ~/.orca stay INCLUDED (profiles, settings, saved SSH
-# targets); only Electron's rebuildable Chromium caches are skipped.
+# targets, sessions, bots, keys); Electron's Chromium caches and Orca's
+# transient runtime dirs, refreshable caches, live sockets, and rolling
+# profile-state backups are skipped.
 /home/crussell/.config/orca/Cache
 /home/crussell/.config/orca/Code Cache
 /home/crussell/.config/orca/GPUCache
 /home/crussell/.config/orca/GPUPersistentCache
 /home/crussell/.config/orca/DawnGraphiteCache
 /home/crussell/.config/orca/DawnWebGPUCache
+/home/crussell/.orca/logs
+/home/crussell/.orca/daemon
+/home/crussell/.orca/provider-processes
+/home/crussell/.orca/agent-session-runtimes
+/home/crussell/.orca/acp-listing-sessions
+/home/crussell/.orca/agy-discovery
+/home/crussell/.orca/chat-scratch
+/home/crussell/.orca/terminal-history
+/home/crussell/.orca/rate-limit-pty-cwd
+/home/crussell/.orca/.profile-state-access
+/home/crussell/.orca/codex-runtime-home
+/home/crussell/.orca/agent-model-catalog.db*
+/home/crussell/.orca/profiles/*/orca-github-cache.db*
+/home/crussell/.orca/profiles/*/profile-state.db.backup.*
+/home/crussell/.orca/orcad.lock
+/home/crussell/.orca/o-*.sock
+/home/crussell/.orca-remote
 
 /home/crussell/Downloads
 
