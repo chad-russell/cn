@@ -7,7 +7,7 @@ Comment=Parametric and direct-editing CAD with CAM, drawings and rendering (AppI
 # it from the update feed on first run — so this Exec stays stable across the
 # app's own version-named self-updates (electron-updater writes a new
 # version-named file beside the old one on every update).
-Exec=/var/home/crussell/.local/bin/physcad %U
+Exec=/home/crussell/.local/bin/physcad %U
 Icon=physcad
 Terminal=false
 StartupWMClass=PhysCAD
