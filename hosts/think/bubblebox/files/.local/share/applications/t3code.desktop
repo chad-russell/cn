@@ -14,7 +14,7 @@ Comment=T3 Code is an open-source desktop app for coding agents. Work with your 
 # name, NoDisplay, no StartupWMClass): this visible entry owns the
 # window identity, theirs handles links — and points at our launcher
 # (T3CODE_DESKTOP_LAUNCHER_PATH) rather than the AppImage.
-Exec=/var/home/crussell/.local/bin/t3code %U
+Exec=/home/crussell/.local/bin/t3code %U
 Icon=t3code
 Terminal=false
 StartupWMClass=com.t3tools.T3Code

@@ -194,6 +194,6 @@ hosts/think/
 ├── disk-config.nix      # disk/subvolume description (UUID-pinned)
 ├── Justfile             # `cjust` task runner (setup, bubblebox, AppImages, zen-memlimit, ssh, status, llama)
 ├── backup/              # restic excludes file + manual backup/restore runbook
-├── bubblebox/           # declarative user profile (profile.toml, profile.lock, files/, units/, fj.toml)
+├── bubblebox/           # declarative user profile (profile.toml, profile.lock, files/, units/)
 └── wycliffe-vpn/        # on-demand GlobalProtect rootful podman script + README
 ```

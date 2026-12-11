@@ -37,8 +37,8 @@
             "defaultAction": "focus",
             "launchPrefix": "vicinae-launch",
             "paths": [
-               "/var/home/crussell/.local/share/applications",
-               "/var/home/crussell/.local/share/flatpak/exports/share/applications",
+               "/home/crussell/.local/share/applications",
+               "/home/crussell/.local/share/flatpak/exports/share/applications",
                "/var/lib/flatpak/exports/share/applications",
                "/usr/local/share/applications",
                "/usr/share/applications"
@@ -50,7 +50,7 @@
             "autoIndexing": false,
             "excludedIndexingPaths": [],
             "indexingPaths": [
-               "/var/home/crussell"
+               "/home/crussell"
             ]
          }
       }

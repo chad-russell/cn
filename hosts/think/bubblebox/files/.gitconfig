@@ -5,7 +5,7 @@
 	name = Chad Russell
 [credential "https://github.com"]
 	helper =
-	helper = !/var/home/crussell/.local/bin/gh auth git-credential
+	helper = !/home/crussell/.local/bin/gh auth git-credential
 [credential "https://gist.github.com"]
 	helper =
-	helper = !/var/home/crussell/.local/bin/gh auth git-credential
+	helper = !/home/crussell/.local/bin/gh auth git-credential
