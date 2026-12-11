@@ -31,7 +31,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_ROOT"
 
-for cmd in git python3 shellcheck; do
+for cmd in git just python3 shellcheck; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "ERROR: required command '$cmd' not found on PATH." >&2
     echo "Run via: nix develop -c ./scripts/check-repo.sh" >&2
@@ -424,5 +424,9 @@ if [[ ${#scripts[@]} -eq 0 ]]; then
 fi
 shellcheck -S error "${scripts[@]}"
 echo "    shellcheck: ${#scripts[@]} scripts passed"
+
+echo "==> Validating Justfiles..."
+just --justfile hosts/think/Justfile --list >/dev/null
+echo "    just: hosts/think/Justfile parsed cleanly"
 
 echo "All repo checks passed."
