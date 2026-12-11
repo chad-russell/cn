@@ -17,7 +17,13 @@
 # between overlay hosts without conflicting with that module's `mkForce` rule.
 # We still open TCP 7476 on `nebula.homelab` in `networking.firewall` in case
 # the host firewall is ever re-enabled.
-{ config, lib, pkgs, quadview, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  quadview,
+  ...
+}:
 
 let
   cfg = config.services.quadview;
@@ -25,10 +31,10 @@ let
   system = pkgs.stdenv.hostPlatform.system;
   quadviewPkg = quadview.packages.${system}.default;
   portStr = toString cfg.port;
-in {
+in
+{
   options.services.quadview = {
-    enable =
-      lib.mkEnableOption "quadview CLI and the quadview serve user service";
+    enable = lib.mkEnableOption "quadview CLI and the quadview serve user service";
 
     port = lib.mkOption {
       type = lib.types.port;
@@ -39,8 +45,7 @@ in {
     bindAddress = lib.mkOption {
       type = lib.types.str;
       default = hostMeta.${config.networking.hostName}.nebula;
-      description =
-        "IP address for quadview serve to bind (defaults to this host's Nebula IP from lib/host-meta.nix).";
+      description = "IP address for quadview serve to bind (defaults to this host's Nebula IP from lib/host-meta.nix).";
     };
   };
 
@@ -51,8 +56,7 @@ in {
     users.users.crussell.linger = true;
 
     systemd.user.services.quadview = {
-      description =
-        "quadview Podman/Quadlet/systemd dashboard and HTTP/SSE API (${cfg.bindAddress}:${portStr})";
+      description = "quadview Podman/Quadlet/systemd dashboard and HTTP/SSE API (${cfg.bindAddress}:${portStr})";
       after = [ "network-online.target" ];
       wantedBy = [ "default.target" ];
       unitConfig.ConditionUser = "crussell";
@@ -60,18 +64,20 @@ in {
       # newuidmap/newgidmap; guarantee quadview, podman, and systemd
       # (systemctl/journalctl) on PATH alongside the system profile.
       environment.PATH = lib.mkForce "/run/wrappers/bin:${
-          lib.makeBinPath [ quadviewPkg pkgs.podman pkgs.systemd ]
-        }:/run/current-system/sw/bin";
+        lib.makeBinPath [
+          quadviewPkg
+          pkgs.podman
+          pkgs.systemd
+        ]
+      }:/run/current-system/sw/bin";
       serviceConfig = {
         WorkingDirectory = "%h";
-        ExecStart =
-          "${quadviewPkg}/bin/quadview serve --bind ${cfg.bindAddress}:${portStr}";
+        ExecStart = "${quadviewPkg}/bin/quadview serve --bind ${cfg.bindAddress}:${portStr}";
         Restart = "on-failure";
         RestartSec = "5s";
       };
     };
 
-    networking.firewall.interfaces."nebula.homelab".allowedTCPPorts =
-      [ cfg.port ];
+    networking.firewall.interfaces."nebula.homelab".allowedTCPPorts = [ cfg.port ];
   };
 }

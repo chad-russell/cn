@@ -17,7 +17,12 @@
 # Nebula inbound firewall below (TCP 8750 from bee 10.10.0.12/32 only);
 # networking.firewall is disabled fleet-wide, so the interface-scoped
 # opening only matters if it is ever re-enabled.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.homelab.sweatshopSandboxHost;
@@ -25,10 +30,10 @@ let
   nebulaIp = hostMeta.${config.networking.hostName}.nebula;
   port = cfg.port;
   portStr = toString port;
-in {
+in
+{
   options.homelab.sweatshopSandboxHost = {
-    enable = lib.mkEnableOption
-      "rootless podman API on <nebula-ip>:8750 for sweatshop sandboxes";
+    enable = lib.mkEnableOption "rootless podman API on <nebula-ip>:8750 for sweatshop sandboxes";
     port = lib.mkOption {
       type = lib.types.port;
       default = 8750;
@@ -36,8 +41,7 @@ in {
     allowedFrom = lib.mkOption {
       type = lib.types.str;
       default = "${hostMeta.bee.nebula}/32";
-      description =
-        "Nebula CIDR allowed to reach the API (the sweatshop host).";
+      description = "Nebula CIDR allowed to reach the API (the sweatshop host).";
     };
   };
 
@@ -59,8 +63,7 @@ in {
       unitConfig.ConditionUser = "crussell";
       # newuidmap/newgidmap (setuid wrappers) + conmon/crun via the system
       # profile — the default user-unit PATH lacks /run/wrappers/bin.
-      environment.PATH =
-        lib.mkForce "/run/wrappers/bin:/run/current-system/sw/bin";
+      environment.PATH = lib.mkForce "/run/wrappers/bin:/run/current-system/sw/bin";
       serviceConfig = {
         # Mirrors upstream podman.service: KillMode=process so restarting
         # the API never takes running sandboxes (or their rootlessport

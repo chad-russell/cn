@@ -4,7 +4,12 @@
 # design rationale: docs/rustfs-migration/PLAN.md "Deferred design"
 # section — central logging fired the trigger (2026-09-25).
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   environment.etc."containers/systemd/rustfs.container" = {

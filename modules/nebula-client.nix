@@ -15,13 +15,19 @@
 # Nebula manually); a host can opt out with
 # `services.nebula.networks.homelab.enable = lib.mkForce false;`.
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   hostMeta = import ../lib/host-meta.nix;
   localLhIp = hostMeta.nebula-lh.nebula;
   publicLhIp = hostMeta.gateway.nebula;
-in {
+in
+{
   config = {
     services.nebula.networks.homelab = {
       enable = lib.mkDefault true;
@@ -37,7 +43,10 @@ in {
 
       isLighthouse = false;
       isRelay = false;
-      lighthouses = [ localLhIp publicLhIp ];
+      lighthouses = [
+        localLhIp
+        publicLhIp
+      ];
       relays = [ publicLhIp ];
 
       listen.host = "0.0.0.0";
@@ -45,16 +54,20 @@ in {
 
       tun.disable = false;
 
-      firewall.outbound = [{
-        port = "any";
-        proto = "any";
-        host = "any";
-      }];
-      firewall.inbound = [{
-        port = "any";
-        proto = "any";
-        host = "any";
-      }];
+      firewall.outbound = [
+        {
+          port = "any";
+          proto = "any";
+          host = "any";
+        }
+      ];
+      firewall.inbound = [
+        {
+          port = "any";
+          proto = "any";
+          host = "any";
+        }
+      ];
 
       settings = {
         punchy = {
@@ -77,11 +90,10 @@ in {
     };
 
     # Ensure nebula service user can read cert files when enabled
-    systemd.tmpfiles.rules =
-      lib.mkIf config.services.nebula.networks.homelab.enable [
-        "Z /etc/nebula/ca.crt  0440 root nebula-homelab -"
-        "Z /etc/nebula/host.crt 0440 root nebula-homelab -"
-        "Z /etc/nebula/host.key 0440 root nebula-homelab -"
-      ];
+    systemd.tmpfiles.rules = lib.mkIf config.services.nebula.networks.homelab.enable [
+      "Z /etc/nebula/ca.crt  0440 root nebula-homelab -"
+      "Z /etc/nebula/host.crt 0440 root nebula-homelab -"
+      "Z /etc/nebula/host.key 0440 root nebula-homelab -"
+    ];
   };
 }

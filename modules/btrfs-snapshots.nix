@@ -14,7 +14,12 @@
 #     keepDaily = 30;
 #   };
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.services.btrfs-snapshots;
@@ -117,7 +122,8 @@ let
     [ "$FAILED" -eq 0 ]
   '';
 
-in {
+in
+{
   options.services.btrfs-snapshots = {
     enable = lib.mkEnableOption "btrfs snapshot timer";
 
@@ -128,7 +134,11 @@ in {
         List of btrfs subvolume names to snapshot (e.g. [ "@" "@home" "@var" ]).
         The subvolume name is the path relative to the top-level subvolume.
       '';
-      example = [ "@" "@home" "@var" ];
+      example = [
+        "@"
+        "@home"
+        "@var"
+      ];
     };
 
     device = lib.mkOption {
@@ -149,29 +159,36 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
-    assertions = [{
-      assertion = cfg.subvolumes != [ ];
-      message = "btrfs-snapshots: at least one subvolume must be specified";
-    }];
+    assertions = [
+      {
+        assertion = cfg.subvolumes != [ ];
+        message = "btrfs-snapshots: at least one subvolume must be specified";
+      }
+    ];
 
     # Auto-detect device if not specified
-    services.btrfs-snapshots.device = lib.mkDefault
-      (let rootFs = config.fileSystems."/" or null;
-      in if rootFs != null then rootFs.device else null);
+    services.btrfs-snapshots.device = lib.mkDefault (
+      let
+        rootFs = config.fileSystems."/" or null;
+      in
+      if rootFs != null then rootFs.device else null
+    );
 
     systemd.services.btrfs-snapshots = {
       description = "Btrfs Snapshot & Prune";
       # Alert on failure where the host provides the freshness-checks
       # ntfy-failure@ template (bees/nas do); absent elsewhere, the
       # dependency is simply skipped.
-      onFailure = lib.optionals (config.systemd.units ? "ntfy-failure@.service")
-        [ "ntfy-failure@btrfs-snapshots.service" ];
-      path = [ btrfsProgs pkgs.util-linux ];
+      onFailure = lib.optionals (config.systemd.units ? "ntfy-failure@.service") [
+        "ntfy-failure@btrfs-snapshots.service"
+      ];
+      path = [
+        btrfsProgs
+        pkgs.util-linux
+      ];
       serviceConfig = {
         Type = "oneshot";
-        ExecStart = "${snapshotAll} ${cfg.device} ${toString cfg.keepDaily} ${
-            lib.concatStringsSep " " cfg.subvolumes
-          }";
+        ExecStart = "${snapshotAll} ${cfg.device} ${toString cfg.keepDaily} ${lib.concatStringsSep " " cfg.subvolumes}";
       };
     };
 

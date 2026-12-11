@@ -20,12 +20,18 @@
 # → Once this is live, disable Immich's built-in backup in the admin UI
 #   (Administration → Backup) so there's a single source of dumps.
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   dumpDir = "/mnt/photos/backups";
   pg = config.services.postgresql.package;
-in {
+in
+{
   # ── Id reservations (immich 991:993, photos gid 985) ─────────────
   # The nixpkgs immich module declared the immich user/group with
   # auto-allocated ids (mutableUsers persisted them as 991/993 on bees).
@@ -54,12 +60,17 @@ in {
     enable = true;
     package = pkgs.postgresql_17; # 26.05 default; pin explicitly
     ensureDatabases = [ "immich" ];
-    ensureUsers = [{
-      name = "immich";
-      ensureDBOwnership = true;
-      ensureClauses.login = true;
-    }];
-    extensions = ps: [ ps.pgvector ps.vectorchord ];
+    ensureUsers = [
+      {
+        name = "immich";
+        ensureDBOwnership = true;
+        ensureClauses.login = true;
+      }
+    ];
+    extensions = ps: [
+      ps.pgvector
+      ps.vectorchord
+    ];
     settings = {
       shared_preload_libraries = [ "vchord.so" ];
       search_path = ''"$user", public, vectors'';
@@ -86,8 +97,14 @@ in {
       pkgs.gzip
       pkgs.coreutils
     ];
-    requires = [ "postgresql.service" "mnt-photos.automount" ];
-    after = [ "postgresql.service" "mnt-photos.automount" ];
+    requires = [
+      "postgresql.service"
+      "mnt-photos.automount"
+    ];
+    after = [
+      "postgresql.service"
+      "mnt-photos.automount"
+    ];
     onFailure = [ "ntfy-failure@immich-db-dump.service" ];
 
     serviceConfig = {

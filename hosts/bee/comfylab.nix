@@ -14,29 +14,35 @@
 #
 # State: ~/comfylab-data (sqlite gallery, cached images, env/overrides.env,
 # ssh/ key for the ComfyUI power button) — in restic paths (backup.nix).
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
-let dataDir = "/home/crussell/comfylab-data";
-in {
+let
+  dataDir = "/home/crussell/comfylab-data";
+in
+{
   environment.etc."comfylab/comfylab.container" = {
     source = ./comfylab/comfylab.container;
     mode = "0444";
   };
 
-  system.activationScripts.comfylab-quadlet =
-    lib.stringAfter [ "users" "etc" ] ''
-      dest="/home/crussell/.config/containers/systemd"
-      mkdir -p "$dest"
-      chown crussell:users "$dest"
-      ln -sfn /etc/comfylab/comfylab.container "$dest/comfylab.container"
-      chown -h crussell:users "$dest/comfylab.container"
+  system.activationScripts.comfylab-quadlet = lib.stringAfter [ "users" "etc" ] ''
+    dest="/home/crussell/.config/containers/systemd"
+    mkdir -p "$dest"
+    chown crussell:users "$dest"
+    ln -sfn /etc/comfylab/comfylab.container "$dest/comfylab.container"
+    chown -h crussell:users "$dest/comfylab.container"
 
-      uid="$(id -u crussell 2>/dev/null || true)"
-      if [ -n "$uid" ] && [ -d "/run/user/$uid" ]; then
-        runuser -u crussell -- env XDG_RUNTIME_DIR="/run/user/$uid" \
-          systemctl --user daemon-reload 2>/dev/null || true
-      fi
-    '';
+    uid="$(id -u crussell 2>/dev/null || true)"
+    if [ -n "$uid" ] && [ -d "/run/user/$uid" ]; then
+      runuser -u crussell -- env XDG_RUNTIME_DIR="/run/user/$uid" \
+        systemctl --user daemon-reload 2>/dev/null || true
+    fi
+  '';
 
   # State dir skeleton (owned by crussell; the container writes as crussell
   # via the rootless engine).

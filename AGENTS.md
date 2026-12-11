@@ -45,7 +45,7 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 ├── flake.nix, flake.lock     # Unified NixOS flake: hosts, deploy/install apps, checks
 ├── AGENTS.md                 # This hub
 ├── README.md                 # Human-facing overview
-├── treefmt.toml              # nixfmt-classic formatter config
+├── treefmt.toml              # nixfmt (RFC 166) formatter config
 ├── hosts/                    # Per-host config; every deploy target has a README runbook
 │   ├── bee/  bees/  nas/  gateway/   # NixOS deploy targets
 │   ├── think/                        # `think` laptop (NixOS + bubblebox/`cjust` user layer, restic excludes, Wycliffe VPN) — built by CI, applied on the laptop
@@ -168,7 +168,7 @@ Token scopes and rotation, how CI and deploy behave in detail, the manual deploy
 
 ```bash
 # Format check (no changes if clean) — the same command as ci.yml
-nix shell nixpkgs#treefmt nixpkgs#nixfmt-classic -c treefmt --ci
+nix develop -c treefmt --ci
 
 # Eval a single host
 nix eval .#nixosConfigurations.bees.config.networking.hostName --raw

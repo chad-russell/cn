@@ -16,14 +16,16 @@
       # cargo via the podman API socket). The job env points sdt at the
       # ROOTFUL socket (ci.yml: SDT_CONTAINER_HOST) and the unit's
       # supplementary group below grants socket access.
-      runner.labels = [ "seddit-rust:host" "ubuntu-latest:host" ];
+      runner.labels = [
+        "seddit-rust:host"
+        "ubuntu-latest:host"
+      ];
       server.connections.default = {
         url = "https://git.crussell.io";
         uuid = "f1515d10-c331-4fe0-bdae-ec4fe14783d2";
       };
     };
-    secrets.server.connections.default.token_url =
-      config.age.secrets.forgejo-runner-auth-bee.path;
+    secrets.server.connections.default.token_url = config.age.secrets.forgejo-runner-auth-bee.path;
     # podman + the sdt tooling: jobs drive containers through
     # /run/podman/podman.sock (0660 root:podman).
     hostPackages = with pkgs; [
@@ -41,9 +43,7 @@
   # the rootful socket. SupplementaryGroups is the sanctioned shape for
   # shared groups on dynamic users (the primary Group must stay the
   # passwd one or rootless podman dies — nix gotcha).
-  systemd.services.forgejo-runner-bee.serviceConfig.SupplementaryGroups =
-    [ "podman" ];
+  systemd.services.forgejo-runner-bee.serviceConfig.SupplementaryGroups = [ "podman" ];
 
-  age.secrets.forgejo-runner-auth-bee.file =
-    ../../secrets/forgejo-runner-auth-bee.age;
+  age.secrets.forgejo-runner-auth-bee.file = ../../secrets/forgejo-runner-auth-bee.age;
 }

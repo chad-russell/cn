@@ -9,13 +9,20 @@
 # Imported by modules/base-server.nix (default-enabled on bee and bees)
 # and hosts/think/configuration.nix (explicitly enabled).
 
-{ config, lib, pkgs, bubblebox, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  bubblebox,
+  ...
+}:
 
-let cfg = config.services.homelab-bubblebox;
-in {
+let
+  cfg = config.services.homelab-bubblebox;
+in
+{
   options.services.homelab-bubblebox = {
-    enable = lib.mkEnableOption
-      "bubblebox engine, rootless FUSE/composefs runtime dependencies, and ~/.local/bin on PATH";
+    enable = lib.mkEnableOption "bubblebox engine, rootless FUSE/composefs runtime dependencies, and ~/.local/bin on PATH";
   };
 
   config = lib.mkIf cfg.enable {
@@ -26,7 +33,12 @@ in {
     # Put ~/.local/bin on PATH so exported bubblebox wrappers work everywhere.
     environment.localBinInPath = true;
 
-    environment.systemPackages =
-      [ bubblebox pkgs.bubblewrap pkgs.fuse3 pkgs.composefs pkgs.util-linux ];
+    environment.systemPackages = [
+      bubblebox
+      pkgs.bubblewrap
+      pkgs.fuse3
+      pkgs.composefs
+      pkgs.util-linux
+    ];
   };
 }

@@ -56,5 +56,5 @@ the home WAN.
   `deploy.yml` to auto-deploy.
 - Deploy by hand with `nix run .#deploy -- <host>` **from `bees`** (the deploy
   origin).
-- Formatting: `treefmt` (nixfmt-classic).
+- Formatting: `treefmt` (nixfmt RFC 166, via `nix develop -c treefmt --ci`).
 - Secrets: agenix — never commit plaintext.

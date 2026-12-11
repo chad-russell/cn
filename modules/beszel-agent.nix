@@ -16,10 +16,17 @@
 # Create that secret via agenix after first booting the hub — see
 # hosts/bees/beszel.nix.
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
-let cfg = config.services.beszel-agent;
-in {
+let
+  cfg = config.services.beszel-agent;
+in
+{
   options.services.beszel-agent = {
     enable = lib.mkEnableOption "Beszel monitoring agent";
 
@@ -32,7 +39,10 @@ in {
     extraFilesystems = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
-      example = [ "/pool" "/mnt/media" ];
+      example = [
+        "/pool"
+        "/mnt/media"
+      ];
       description = ''
         Extra mount points/devices to report disk usage for, in addition
         to the root filesystem. Passed to the agent as EXTRA_FILESYSTEMS.
@@ -78,9 +88,11 @@ in {
           # WebSocket push only — disable the inbound SSH listener so no
           # port needs to be opened on the host.
           DISABLE_SSH = "true";
-        } // (lib.optionalAttrs (cfg.extraFilesystems != [ ]) {
+        }
+        // (lib.optionalAttrs (cfg.extraFilesystems != [ ]) {
           EXTRA_FILESYSTEMS = lib.concatStringsSep "," cfg.extraFilesystems;
-        }) // cfg.extraEnv;
+        })
+        // cfg.extraEnv;
 
         serviceConfig = {
           ExecStart = "${pkgs.beszel}/bin/beszel-agent";

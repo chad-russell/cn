@@ -8,7 +8,13 @@
 # Install with nixos-anywhere (preserves the existing public IP):
 #   nix run .#install -- gateway
 
-{ config, lib, pkgs, unstable, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  unstable,
+  ...
+}:
 
 {
   imports = [
@@ -37,8 +43,14 @@
   # GRUB device is auto-configured by disko (EF02 BIOS boot partition)
   boot.loader.grub.enable = true;
 
-  boot.initrd.availableKernelModules =
-    [ "ahci" "xhci_pci" "virtio_pci" "virtio_scsi" "sd_mod" "sr_mod" ];
+  boot.initrd.availableKernelModules = [
+    "ahci"
+    "xhci_pci"
+    "virtio_pci"
+    "virtio_scsi"
+    "sd_mod"
+    "sr_mod"
+  ];
 
   # ── Hardware ─────────────────────────────────────────────────────
   # (enableRedistributableFirmware hoisted into modules/base-server.nix)
@@ -51,7 +63,10 @@
   systemd.network.networks."40-wan" = {
     matchConfig.Name = "enp1s0";
     networkConfig.DHCP = "ipv4";
-    dns = [ "8.8.8.8" "1.1.1.1" ];
+    dns = [
+      "8.8.8.8"
+      "1.1.1.1"
+    ];
   };
 
   # ── SSH ──────────────────────────────────────────────────────────
@@ -98,16 +113,20 @@
 
     tun.disable = false;
 
-    firewall.outbound = [{
-      port = "any";
-      proto = "any";
-      host = "any";
-    }];
-    firewall.inbound = [{
-      port = "any";
-      proto = "any";
-      host = "any";
-    }];
+    firewall.outbound = [
+      {
+        port = "any";
+        proto = "any";
+        host = "any";
+      }
+    ];
+    firewall.inbound = [
+      {
+        port = "any";
+        proto = "any";
+        host = "any";
+      }
+    ];
 
     settings = {
       punchy = {
@@ -138,7 +157,11 @@
   # ── Firewall ─────────────────────────────────────────────────────
   # 80/443 for Caddy (TLS + HTTP-01 challenge); no more 8080 health endpoint
   # (that was nginx-only and nothing scraped it).
-  networking.firewall.allowedTCPPorts = [ 22 80 443 ];
+  networking.firewall.allowedTCPPorts = [
+    22
+    80
+    443
+  ];
   networking.firewall.allowedUDPPorts = [ 4242 ];
 
   # ── fail2ban: SSH brute-force protection ──────────────────────────

@@ -3,7 +3,13 @@
 # NixOS install on Crucial P3 Plus 1TB NVMe, 32GB RAM.
 # General-purpose server — services to be added incrementally.
 
-{ config, lib, pkgs, bubblebox, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  bubblebox,
+  ...
+}:
 
 {
   imports = [
@@ -103,22 +109,29 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
-  boot.initrd.availableKernelModules =
-    [ "xhci_pci" "ahci" "nvme" "usbhid" "sd_mod" ];
+  boot.initrd.availableKernelModules = [
+    "xhci_pci"
+    "ahci"
+    "nvme"
+    "usbhid"
+    "sd_mod"
+  ];
   boot.initrd.kernelModules = [ ];
   boot.kernelModules = [ "kvm-amd" ];
 
   # ── Hardware ─────────────────────────────────────────────────────
-  hardware.cpu.amd.updateMicrocode =
-    lib.mkDefault config.hardware.enableRedistributableFirmware;
+  hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 
   # ── Networking ───────────────────────────────────────────────────
   systemd.network.networks."40-enp1s0" = {
     matchConfig.Name = "enp1s0";
     networkConfig.DHCP = "no";
     address = [ "192.168.20.105/24" ];
-    routes = [{ Gateway = "192.168.20.1"; }];
-    dns = [ "8.8.8.8" "1.1.1.1" ];
+    routes = [ { Gateway = "192.168.20.1"; } ];
+    dns = [
+      "8.8.8.8"
+      "1.1.1.1"
+    ];
   };
 
   # ── Nebula ──────────────────────────────────────────────────────
@@ -144,16 +157,20 @@
 
     tun.disable = true;
 
-    firewall.outbound = [{
-      port = "any";
-      proto = "any";
-      host = "any";
-    }];
-    firewall.inbound = [{
-      port = "any";
-      proto = "any";
-      host = "any";
-    }];
+    firewall.outbound = [
+      {
+        port = "any";
+        proto = "any";
+        host = "any";
+      }
+    ];
+    firewall.inbound = [
+      {
+        port = "any";
+        proto = "any";
+        host = "any";
+      }
+    ];
 
     settings = {
       logging = {
@@ -184,15 +201,19 @@
   networking.firewall.enable = false;
 
   # ── Podman ──────────────────────────────────────────────────
-  virtualisation.podman = { enable = true; };
+  virtualisation.podman = {
+    enable = true;
+  };
 
   # zot (bees, Nebula-only) serves plain HTTP — mark it insecure once here
   # for comfylab, sweatshop, and tastyquant rootless quadlet pulls and
   # podman auto-update (replaces deprecated registries.insecure).
-  virtualisation.containers.registries.settings.registry = [{
-    location = "10.10.0.6:5000";
-    insecure = true;
-  }];
+  virtualisation.containers.registries.settings.registry = [
+    {
+      location = "10.10.0.6:5000";
+      insecure = true;
+    }
+  ];
 
   # IP forwarding for published container ports (netavark DNAT) — see the
   # matching comment in hosts/bees/configuration.nix (2026-09-05: fleet bump
@@ -258,12 +279,10 @@
   users.users.crussell.linger = true;
 
   systemd.user.services."bubblebox-pkgs-nightly" = {
-    description =
-      "bubblebox-pkgs nightly verification (isolated store; never publishes)";
+    description = "bubblebox-pkgs nightly verification (isolated store; never publishes)";
     # Skip cleanly instead of failing every night if the repo checkout is
     # absent (e.g. pre-stage host).
-    unitConfig.ConditionPathExists =
-      [ "%h/src/bubblebox-pkgs/tools/nightly.sh" ];
+    unitConfig.ConditionPathExists = [ "%h/src/bubblebox-pkgs/tools/nightly.sh" ];
     # Everything the engine + script shell out to, pinned here rather than
     # trusting the user-manager PATH (whose default is systemd's compiled-in
     # /usr/bin:/bin fallback — no bash, no coreutils on NixOS).

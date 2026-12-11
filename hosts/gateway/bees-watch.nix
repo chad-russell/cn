@@ -27,7 +27,12 @@
 #   systemctl start bees-watch-drill@10.10.0.6.timer    # → all-clear
 #   systemctl stop 'bees-watch-drill@*' ... && rm /var/lib/bees-watch/drill*
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   # Probe script: bees-watch-probe <target-ip> [state-file]
@@ -101,7 +106,8 @@ let
     fi
     save "$fail_count" "$first_fail" "$last_alert"
   '';
-in {
+in
+{
   users.users.bees-watch = {
     isSystemUser = true;
     group = "bees-watch";
@@ -141,7 +147,11 @@ in {
       ProtectSystem = "strict";
       ProtectHome = true;
       PrivateTmp = true;
-      RestrictAddressFamilies = [ "AF_INET" "AF_INET6" "AF_UNIX" ];
+      RestrictAddressFamilies = [
+        "AF_INET"
+        "AF_INET6"
+        "AF_UNIX"
+      ];
     };
   };
 

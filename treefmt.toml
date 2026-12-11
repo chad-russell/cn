@@ -1,11 +1,10 @@
 # treefmt — deterministic formatting for the cn repo.
-# Run: nix shell nixpkgs#treefmt nixpkgs#nixfmt-classic -c treefmt
-# Run: nix shell nixpkgs#treefmt nixpkgs#nixfmt-classic -c treefmt --ci
+# Run: nix develop -c treefmt
+# Run: nix develop -c treefmt --ci
 #
-# Uses nixfmt-classic (the stable RFC 166 formatter, package 'nixfmt-classic',
-# binary 'nixfmt'). This keeps agent-edited files consistent without manual
-# effort. treefmt resolves the binary from PATH, so invoke via a nix shell
-# that provides both treefmt and nixfmt-classic.
+# Uses nixfmt (RFC 166) from the repo's pinned devShell (flake.nix), so local
+# runs and CI never drift with the host's nixpkgs registry. This keeps
+# agent-edited files consistent without manual effort.
 [formatter.nix]
 command = "nixfmt"
 includes = ["*.nix"]

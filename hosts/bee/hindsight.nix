@@ -18,15 +18,20 @@
 #   hindsight.internal.crussell.io    → 10.10.0.12:8888 (API + MCP)
 #   hindsight-ui.internal.crussell.io → 10.10.0.12:9999 (UI, key-gated)
 # (hosts/bees/caddy/routes/internal/hindsight.caddy)
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   # Cost-first coding-agent policy. DSH's persistent Hindsight plugin reads this
   # once per workspace; other supported harnesses read the same file per hook.
   # Deliberate recall/reflect/ingest tools remain available, but automatic
   # transcript extraction and background synthesis are disabled.
-  codingAgentConfig = pkgs.writeText "hindsight-coding-agent.json"
-    (builtins.toJSON {
+  codingAgentConfig = pkgs.writeText "hindsight-coding-agent.json" (
+    builtins.toJSON {
       serverMode = "self-hosted";
       apiUrl = "http://10.10.0.12:8888";
       autoReflect = false;
@@ -36,8 +41,10 @@ let
       codebaseSurvey = false;
       gitIngest = "message";
       retainSessions = false;
-    });
-in {
+    }
+  );
+in
+{
   # LLM key (OpenRouter GLM flash) + UI access key. Owner crussell so the
   # rootless user quadlet can read it (proton-pass-env group-readable
   # precedent; /run/agenix is world-traversable, files are not).
@@ -57,33 +64,32 @@ in {
     mode = "0444";
   };
 
-  system.activationScripts.hindsight-quadlet =
-    lib.stringAfter [ "users" "etc" ] ''
-      dest="/home/crussell/.config/containers/systemd"
-      mkdir -p "$dest"
-      chown crussell:users "$dest"
-      ln -sfn "/etc/hindsight/hindsight.container" "$dest/hindsight.container"
-      chown -h crussell:users "$dest/hindsight.container"
+  system.activationScripts.hindsight-quadlet = lib.stringAfter [ "users" "etc" ] ''
+    dest="/home/crussell/.config/containers/systemd"
+    mkdir -p "$dest"
+    chown crussell:users "$dest"
+    ln -sfn "/etc/hindsight/hindsight.container" "$dest/hindsight.container"
+    chown -h crussell:users "$dest/hindsight.container"
 
-      # Keep the coding-agent client policy declarative alongside the server.
-      # The config directory already exists on the live host, but create it for
-      # fresh installs and replace only the file managed by this module.
-      agent_config_dir="/home/crussell/.hindsight"
-      mkdir -p "$agent_config_dir"
-      chown crussell:users "$agent_config_dir"
-      ln -sfn "/etc/hindsight/coding-agent.json" \
-        "$agent_config_dir/coding-agent.json"
-      chown -h crussell:users "$agent_config_dir/coding-agent.json"
+    # Keep the coding-agent client policy declarative alongside the server.
+    # The config directory already exists on the live host, but create it for
+    # fresh installs and replace only the file managed by this module.
+    agent_config_dir="/home/crussell/.hindsight"
+    mkdir -p "$agent_config_dir"
+    chown crussell:users "$agent_config_dir"
+    ln -sfn "/etc/hindsight/coding-agent.json" \
+      "$agent_config_dir/coding-agent.json"
+    chown -h crussell:users "$agent_config_dir/coding-agent.json"
 
-      uid="$(id -u crussell 2>/dev/null || true)"
-      if [ -n "$uid" ] && [ -d "/run/user/$uid" ]; then
-        runuser -u crussell -- env XDG_RUNTIME_DIR="/run/user/$uid" \
-          systemctl --user daemon-reload 2>/dev/null || true
-        # enable is idempotent; generator only runs on daemon-reload, so
-        # enable may no-op the very first boot until the next reload —
-        # acceptable (container starts on the next activation).
-        runuser -u crussell -- env XDG_RUNTIME_DIR="/run/user/$uid" \
-          systemctl --user enable hindsight.service 2>/dev/null || true
-      fi
-    '';
+    uid="$(id -u crussell 2>/dev/null || true)"
+    if [ -n "$uid" ] && [ -d "/run/user/$uid" ]; then
+      runuser -u crussell -- env XDG_RUNTIME_DIR="/run/user/$uid" \
+        systemctl --user daemon-reload 2>/dev/null || true
+      # enable is idempotent; generator only runs on daemon-reload, so
+      # enable may no-op the very first boot until the next reload —
+      # acceptable (container starts on the next activation).
+      runuser -u crussell -- env XDG_RUNTIME_DIR="/run/user/$uid" \
+        systemctl --user enable hindsight.service 2>/dev/null || true
+    fi
+  '';
 }

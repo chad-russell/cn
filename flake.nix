@@ -20,7 +20,9 @@
     # Does NOT follow our nixpkgs: the module builds its own package
     # internally with its pinned Python/Node toolchain. Pinned to v1.0.0
     # ("The Olympus Release").
-    hermes-agent = { url = "github:NousResearch/hermes-agent/v1.0.0"; };
+    hermes-agent = {
+      url = "github:NousResearch/hermes-agent/v1.0.0";
+    };
 
     # Keep Numtide's nixpkgs pin so its harnesses can use upstream cache paths.
     llm-agents.url = "github:numtide/llm-agents.nix";
@@ -58,8 +60,21 @@
 
   };
 
-  outputs = { self, nixpkgs, nixpkgs-unstable, disko, agenix, hermes-agent
-    , llm-agents, preview, sagent, forgery, quadview, ... }:
+  outputs =
+    {
+      self,
+      nixpkgs,
+      nixpkgs-unstable,
+      disko,
+      agenix,
+      hermes-agent,
+      llm-agents,
+      preview,
+      sagent,
+      forgery,
+      quadview,
+      ...
+    }:
     let
       lib = nixpkgs.lib;
 
@@ -85,14 +100,15 @@
 
       # Bash case bodies, generated from hostMeta so the deploy/install
       # scripts never drift from lib/host-meta.nix.
-      deployCase = lib.concatStringsSep "\n" (lib.mapAttrsToList
-        (n: h: "          ${n}) TARGET=\"${h.deployUser}@${h.nebula}\" ;;")
-        deployable);
-      installIpCase = lib.concatStringsSep "\n"
-        (lib.mapAttrsToList (n: h: "          ${n}) IP=\"\${IP:-${h.lan}}\" ;;")
-          deployable);
-      installUserCase = lib.concatStringsSep "\n" (lib.mapAttrsToList
-        (n: h: "          ${n}) SSH_USER=\"${h.installUser}\" ;;") deployable);
+      deployCase = lib.concatStringsSep "\n" (
+        lib.mapAttrsToList (n: h: "          ${n}) TARGET=\"${h.deployUser}@${h.nebula}\" ;;") deployable
+      );
+      installIpCase = lib.concatStringsSep "\n" (
+        lib.mapAttrsToList (n: h: "          ${n}) IP=\"\${IP:-${h.lan}}\" ;;") deployable
+      );
+      installUserCase = lib.concatStringsSep "\n" (
+        lib.mapAttrsToList (n: h: "          ${n}) SSH_USER=\"${h.installUser}\" ;;") deployable
+      );
       availableHosts = lib.concatStringsSep " " (lib.attrNames deployable);
 
       # ── Shared args passed to all NixOS hosts ────────────────────
@@ -107,8 +123,13 @@
       };
 
       # ── Helper to build a NixOS configuration ────────────────────
-      mkHost = { hostname, system ? "x86_64-linux", extraModules ? [ ]
-        , extraSpecialArgs ? { } }:
+      mkHost =
+        {
+          hostname,
+          system ? "x86_64-linux",
+          extraModules ? [ ],
+          extraSpecialArgs ? { },
+        }:
         nixpkgs.lib.nixosSystem {
           inherit system;
           specialArgs = specialArgs // extraSpecialArgs;
@@ -128,20 +149,39 @@
               # fallback is github:chad-russell/cn#<host>), so the entry was
               # vestigial; removed 2026-10-27. Deploy drift now reflects real
               # config changes per host, as deploy.yml's design describes.
-              nix.settings.experimental-features = [ "nix-command" "flakes" ];
+              nix.settings.experimental-features = [
+                "nix-command"
+                "flakes"
+              ];
             }
-          ] ++ extraModules;
+          ]
+          ++ extraModules;
         };
-    in {
+    in
+    {
       # ── NixOS Configurations ─────────────────────────────────────
       nixosConfigurations.bee = mkHost {
         hostname = "bee";
-        extraSpecialArgs = { inherit preview sagent forgery quadview; };
+        extraSpecialArgs = {
+          inherit
+            preview
+            sagent
+            forgery
+            quadview
+            ;
+        };
         extraModules = [ hermes-agent.nixosModules.default ];
       };
       nixosConfigurations.bees = mkHost {
         hostname = "bees";
-        extraSpecialArgs = { inherit preview sagent forgery quadview; };
+        extraSpecialArgs = {
+          inherit
+            preview
+            sagent
+            forgery
+            quadview
+            ;
+        };
       };
       nixosConfigurations.nas = mkHost { hostname = "nas"; };
       nixosConfigurations.gateway = mkHost { hostname = "gateway"; };
@@ -159,7 +199,16 @@
 
       # ── Dev shell (nix develop) ──────────────────────────────────
       devShells.x86_64-linux.default = pkgs.mkShell {
-        packages = with pkgs; [ treefmt nixfmt shellcheck age jq just nebula ];
+        packages = with pkgs; [
+          treefmt
+          nixfmt
+          python3
+          shellcheck
+          age
+          jq
+          just
+          nebula
+        ];
       };
 
       # ── Packages ─────────────────────────────────────────────────
@@ -169,60 +218,62 @@
       # Eval the full system toplevel for each NixOS host. Catches syntax
       # errors, option typos, and type mismatches without deploying.
       # Run with: nix flake check (or nix build .#checks.x86_64-linux.<host>)
-      checks.x86_64-linux = (builtins.listToAttrs (builtins.map (host: {
-        name = host;
-        value = self.nixosConfigurations.${host}.config.system.build.toplevel;
-      }) (builtins.attrNames self.nixosConfigurations)));
+      checks.x86_64-linux = (
+        builtins.listToAttrs (
+          builtins.map (host: {
+            name = host;
+            value = self.nixosConfigurations.${host}.config.system.build.toplevel;
+          }) (builtins.attrNames self.nixosConfigurations)
+        )
+      );
 
       # ── Deploy script (nix run .#deploy) ─────────────────────────
       apps.x86_64-linux.deploy = {
         type = "app";
-        program = "${
-            nixpkgs.legacyPackages.x86_64-linux.writeShellScriptBin "deploy" ''
-              set -euo pipefail
+        program = "${nixpkgs.legacyPackages.x86_64-linux.writeShellScriptBin "deploy" ''
+          set -euo pipefail
 
-              if [ $# -lt 1 ]; then
-                echo "Usage: nix run .#deploy -- <host> [host...]"
-                echo "  Example: nix run .#deploy -- bee bees"
-                echo ""
-                echo "Run from the deploy origin (bees). Builds happen on this"
-                echo "machine; the target is switched over SSH (or locally if it"
-                echo "is this host)."
-                echo ""
-                echo "Available hosts: ${availableHosts}"
+          if [ $# -lt 1 ]; then
+            echo "Usage: nix run .#deploy -- <host> [host...]"
+            echo "  Example: nix run .#deploy -- bee bees"
+            echo ""
+            echo "Run from the deploy origin (bees). Builds happen on this"
+            echo "machine; the target is switched over SSH (or locally if it"
+            echo "is this host)."
+            echo ""
+            echo "Available hosts: ${availableHosts}"
+            exit 1
+          fi
+
+          HOSTS="$@"
+          # /bin/hostname may be missing in minimal PATHs (Forgejo runner
+          # jobs hit this 2026-09-16: deploy exit 127, whole job failed).
+          # Prefer coreutils hostname via PATH, fall back to /proc.
+          THIS_HOST="$(hostname 2>/dev/null || cat /proc/sys/kernel/hostname)"
+
+          for host in $HOSTS; do
+            case "$host" in
+          ${deployCase}
+              *)
+                echo "Unknown host: $host" >&2
                 exit 1
-              fi
+                ;;
+            esac
 
-              HOSTS="$@"
-              # /bin/hostname may be missing in minimal PATHs (Forgejo runner
-              # jobs hit this 2026-09-16: deploy exit 127, whole job failed).
-              # Prefer coreutils hostname via PATH, fall back to /proc.
-              THIS_HOST="$(hostname 2>/dev/null || cat /proc/sys/kernel/hostname)"
+            if [ "$host" = "$THIS_HOST" ]; then
+              echo ">>> Deploying to $host (local)..."
+              sudo nixos-rebuild switch --flake .#$host
+            else
+              echo ">>> Deploying to $host ($TARGET)..."
+              nixos-rebuild switch --flake .#$host --target-host "$TARGET" --sudo
+            fi
 
-              for host in $HOSTS; do
-                case "$host" in
-              ${deployCase}
-                  *)
-                    echo "Unknown host: $host" >&2
-                    exit 1
-                    ;;
-                esac
+            echo ">>> $host done."
+            echo ""
+          done
 
-                if [ "$host" = "$THIS_HOST" ]; then
-                  echo ">>> Deploying to $host (local)..."
-                  sudo nixos-rebuild switch --flake .#$host
-                else
-                  echo ">>> Deploying to $host ($TARGET)..."
-                  nixos-rebuild switch --flake .#$host --target-host "$TARGET" --sudo
-                fi
-
-                echo ">>> $host done."
-                echo ""
-              done
-
-              echo "All hosts deployed."
-            ''
-          }/bin/deploy";
+          echo "All hosts deployed."
+        ''}/bin/deploy";
       };
 
       # ── Install script (nix run .#install <host>) ────────────────
@@ -231,56 +282,54 @@
       # agents (and humans) can't confuse it with `deploy`.
       apps.x86_64-linux.install = {
         type = "app";
-        program = "${
-            nixpkgs.legacyPackages.x86_64-linux.writeShellScriptBin "install" ''
-              set -euo pipefail
+        program = "${nixpkgs.legacyPackages.x86_64-linux.writeShellScriptBin "install" ''
+          set -euo pipefail
 
-              CONFIRM_FLAG="--i-understand-this-wipes-the-disk"
+          CONFIRM_FLAG="--i-understand-this-wipes-the-disk"
 
-              # Filter out the confirm flag from positional args
-              ARGS=()
-              CONFIRMED=false
-              for arg in "$@"; do
-                if [ "$arg" = "$CONFIRM_FLAG" ]; then
-                  CONFIRMED=true
-                else
-                  ARGS+=("$arg")
-                fi
-              done
-              set -- "''${ARGS[@]}"
+          # Filter out the confirm flag from positional args
+          ARGS=()
+          CONFIRMED=false
+          for arg in "$@"; do
+            if [ "$arg" = "$CONFIRM_FLAG" ]; then
+              CONFIRMED=true
+            else
+              ARGS+=("$arg")
+            fi
+          done
+          set -- "''${ARGS[@]}"
 
-              if [ $# -lt 1 ] || [ "$CONFIRMED" = false ]; then
-                echo "Usage: nix run .#install -- <host> <ip> $CONFIRM_FLAG"
-                echo "  Example: nix run .#install -- bees 192.168.20.41 $CONFIRM_FLAG"
-                echo ""
-                echo "Runs nixos-anywhere to WIPE the target disk and install NixOS."
-                echo "The $CONFIRM_FLAG flag is MANDATORY."
-                echo ""
-                echo "Available hosts: ${availableHosts}"
-                exit 1
-              fi
+          if [ $# -lt 1 ] || [ "$CONFIRMED" = false ]; then
+            echo "Usage: nix run .#install -- <host> <ip> $CONFIRM_FLAG"
+            echo "  Example: nix run .#install -- bees 192.168.20.41 $CONFIRM_FLAG"
+            echo ""
+            echo "Runs nixos-anywhere to WIPE the target disk and install NixOS."
+            echo "The $CONFIRM_FLAG flag is MANDATORY."
+            echo ""
+            echo "Available hosts: ${availableHosts}"
+            exit 1
+          fi
 
-              HOST="$1"
-              IP="''${2:-}"
+          HOST="$1"
+          IP="''${2:-}"
 
-              case "$HOST" in
-              ${installIpCase}
-                *)
-                  echo "Unknown host: $HOST" >&2
-                  exit 1
-                  ;;
-              esac
+          case "$HOST" in
+          ${installIpCase}
+            *)
+              echo "Unknown host: $HOST" >&2
+              exit 1
+              ;;
+          esac
 
-              echo ">>> Installing NixOS on $HOST ($IP)..."
-              echo ">>> WARNING: This will ERASE the disk on $IP"
+          echo ">>> Installing NixOS on $HOST ($IP)..."
+          echo ">>> WARNING: This will ERASE the disk on $IP"
 
-              case "$HOST" in
-              ${installUserCase}
-              esac
+          case "$HOST" in
+          ${installUserCase}
+          esac
 
-              nix run github:nix-community/nixos-anywhere -- --flake .#$HOST $SSH_USER@$IP
-            ''
-          }/bin/install";
+          nix run github:nix-community/nixos-anywhere -- --flake .#$HOST $SSH_USER@$IP
+        ''}/bin/install";
       };
     };
 }

@@ -15,7 +15,8 @@ let
     owner = "crussell";
     mode = "0400";
   };
-in {
+in
+{
   age.secrets = {
     zai-api-key = userSecret ../secrets/zai-api-key.age;
     gloo-api-key = userSecret ../secrets/gloo-api-key.age;

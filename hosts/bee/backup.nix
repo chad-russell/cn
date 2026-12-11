@@ -6,8 +6,10 @@
 { ... }:
 
 {
-  imports =
-    [ ../../modules/restic-backup.nix ../../modules/btrfs-snapshots.nix ];
+  imports = [
+    ../../modules/restic-backup.nix
+    ../../modules/btrfs-snapshots.nix
+  ];
 
   # ── Restic backups (NAS + S3) ──────────────────────────────────
   services.homelab-backup = {
@@ -96,6 +98,10 @@
   # ── Btrfs snapshots ────────────────────────────────────────────
   services.btrfs-snapshots = {
     enable = true;
-    subvolumes = [ "@" "@home" "@srv" ];
+    subvolumes = [
+      "@"
+      "@home"
+      "@srv"
+    ];
   };
 }

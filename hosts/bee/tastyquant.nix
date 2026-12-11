@@ -28,7 +28,12 @@
 # Timers (weekdays, America/New_York): scan 10:15, capture 17:10,
 # sweep 17:35.
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   repo = "/home/crussell/tastyquant";
@@ -49,7 +54,8 @@ let
       ExecStart = imageRun cli;
     };
   };
-in {
+in
+{
   age.secrets.tastyquant-env = {
     file = ../../secrets/tastyquant-env.age;
     mode = "0400";
@@ -103,12 +109,9 @@ in {
   # scan/capture/sweep oneshots still run tools/tq against the checkout
   # until the final checkout-removal step converts them too.
   systemd.user.services = {
-    tastyquant-scan = oneshot "scan-cli.js"
-      "tastyquant morning scan + repair pass (deterministic tickets; image-run)";
-    tastyquant-capture =
-      oneshot "capture-cli.js" "tastyquant daily read-only capture (image-run)";
-    tastyquant-sweep = oneshot "sweep-cli.js"
-      "tastyquant OCC-universe market-metrics sweep (read-only; image-run)";
+    tastyquant-scan = oneshot "scan-cli.js" "tastyquant morning scan + repair pass (deterministic tickets; image-run)";
+    tastyquant-capture = oneshot "capture-cli.js" "tastyquant daily read-only capture (image-run)";
+    tastyquant-sweep = oneshot "sweep-cli.js" "tastyquant OCC-universe market-metrics sweep (read-only; image-run)";
   };
 
   # Serving quadlets (zot image): materialize read-only under /etc,

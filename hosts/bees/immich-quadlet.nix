@@ -15,7 +15,12 @@
 #
 # Ids: immich = 991:993 (FACTS.md), redis-immich = 992.
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   environment.etc."containers/systemd/immich-server.container" = {

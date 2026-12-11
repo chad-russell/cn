@@ -5,7 +5,12 @@
 # Remote client API: `hermes-serve.service` on Nebula 10.10.0.12:9119.
 # Shared state dir: /var/lib/hermes/.hermes (2770 crussell:hermes).
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   # crussell needs membership in the `hermes` group to read/write the
@@ -148,21 +153,45 @@
           # pipeline. Vision capability verified against Gloo's platform
           # 2026-08-19 (gloo-google-gemini-3.5-flash image test passed).
           models = {
-            "gloo-anthropic-claude-opus-5" = { supports_vision = true; };
-            "gloo-anthropic-claude-opus-4.8" = { supports_vision = true; };
-            "gloo-anthropic-claude-sonnet-4.6" = { supports_vision = true; };
-            "gloo-anthropic-claude-haiku-4.5" = { supports_vision = true; };
-            "gloo-openai-gpt-5.5" = { supports_vision = true; };
-            "gloo-openai-gpt-5.4" = { supports_vision = true; };
-            "gloo-openai-gpt-5.2" = { supports_vision = true; };
-            "gloo-openai-gpt-5.1" = { supports_vision = true; };
+            "gloo-anthropic-claude-opus-5" = {
+              supports_vision = true;
+            };
+            "gloo-anthropic-claude-opus-4.8" = {
+              supports_vision = true;
+            };
+            "gloo-anthropic-claude-sonnet-4.6" = {
+              supports_vision = true;
+            };
+            "gloo-anthropic-claude-haiku-4.5" = {
+              supports_vision = true;
+            };
+            "gloo-openai-gpt-5.5" = {
+              supports_vision = true;
+            };
+            "gloo-openai-gpt-5.4" = {
+              supports_vision = true;
+            };
+            "gloo-openai-gpt-5.2" = {
+              supports_vision = true;
+            };
+            "gloo-openai-gpt-5.1" = {
+              supports_vision = true;
+            };
             "gloo-openai-gpt-5.3-codex" = { };
-            "gloo-google-gemini-3.5-flash" = { supports_vision = true; };
-            "gloo-google-gemini-3.1-pro" = { supports_vision = true; };
-            "gloo-google-gemini-2.5-pro" = { supports_vision = true; };
+            "gloo-google-gemini-3.5-flash" = {
+              supports_vision = true;
+            };
+            "gloo-google-gemini-3.1-pro" = {
+              supports_vision = true;
+            };
+            "gloo-google-gemini-2.5-pro" = {
+              supports_vision = true;
+            };
             "gloo-deepseek-v4-pro" = { };
             "gloo-deepseek-v4-flash" = { };
-            "gloo-xai-grok-4.5" = { supports_vision = true; };
+            "gloo-xai-grok-4.5" = {
+              supports_vision = true;
+            };
             "gloo-qwen-3.7-max" = { };
             "gloo-qwen-3-coder" = { };
             "gloo-kimi-k3" = { };
@@ -466,8 +495,7 @@
       #                          supervision — prevents the orphan in the first
       #                          place. (Both flags are documented as systemd-
       #                          intended in `hermes gateway run --help`.)
-      ExecStart = lib.mkForce
-        "/run/current-system/sw/bin/hermes gateway run --replace --external-supervisor";
+      ExecStart = lib.mkForce "/run/current-system/sw/bin/hermes gateway run --replace --external-supervisor";
     };
     environment = {
       HOME = lib.mkForce "/home/crussell";
@@ -523,8 +551,8 @@
       # git gc over the shared pack — keep it off the foreground I/O path.
       Nice = 10;
       IOSchedulingClass = "idle";
-      ExecStart = "/run/current-system/sw/bin/hermes checkpoints prune -f"
-        + " --retention-days 7 --max-size-mb 500";
+      ExecStart =
+        "/run/current-system/sw/bin/hermes checkpoints prune -f" + " --retention-days 7 --max-size-mb 500";
       # The prune runs git ref expire + gc --prune=now against the live
       # gateway's store. Git's own ref/pack locking serializes the two
       # writers (the startup sweep runs this same code with agents live),
@@ -564,7 +592,10 @@
   systemd.services.hermes-serve = {
     description = "Hermes Serve API (Nebula 10.10.0.12:9119)";
     wantedBy = [ "multi-user.target" ];
-    after = [ "network-online.target" "hermes-agent.service" ];
+    after = [
+      "network-online.target"
+      "hermes-agent.service"
+    ];
     wants = [ "network-online.target" ];
     environment = {
       HERMES_HOME = "/var/lib/hermes/.hermes";
@@ -589,8 +620,7 @@
       # commands would still run under zsh while foreground ones ran bash.
       # Pointing SHELL at the same bash makes both lanes bash-native —
       # this only affects hermes-serve's subprocesses, never a login shell.
-      PATH = lib.mkForce
-        "/run/wrappers/bin:${pkgs.bashInteractive}/bin:/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin";
+      PATH = lib.mkForce "/run/wrappers/bin:${pkgs.bashInteractive}/bin:/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin";
       SHELL = "${pkgs.bashInteractive}/bin/bash";
     };
     serviceConfig = {
@@ -602,8 +632,7 @@
       # it identically). Sharing via setgid dirs + supplementary group.
       Group = "users";
       SupplementaryGroups = [ "hermes" ];
-      ExecStart =
-        "/run/current-system/sw/bin/hermes serve --host 10.10.0.12 --port 9119";
+      ExecStart = "/run/current-system/sw/bin/hermes serve --host 10.10.0.12 --port 9119";
       EnvironmentFile = [ config.age.secrets.hermes-bee-env-glen.path ];
       Restart = "on-failure";
       RestartSec = 5;
