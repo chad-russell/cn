@@ -1,5 +1,5 @@
-id = "a10de409e64d3b3b7e466d7c126898648697efce34ba31e423419d0200375238"
-created_at = 1796965801
+id = "41252233b16631d1d3684488d886840aa5c97cf1da8983face6e81000b1d2a26"
+created_at = 1796966799
 roots = [
     "age",
     "age-keygen",
@@ -89,7 +89,7 @@ url = "https://bubblebox.internal.crussell.io"
 
 [[package]]
 name = "gh"
-digest = "85d4d785488b8014e26d9d55aaa95428246afa661ff60141354e9d7784a3babb"
+digest = "83bdbc33ad7cd0d03980e01b6757fb27988c5bd94db41d40e82c9758cbbfd08c"
 
 [package.origin]
 kind = "cache"
@@ -249,11 +249,11 @@ url = "https://bubblebox.internal.crussell.io"
 
 [[file]]
 dst = ".zshrc"
-blob = "2194e48a5e70eabbf9240f9db665d830f6e1b70718caaf219ef6c329b2f265fe"
+blob = "5a523fe62e02c7bf39941d5cfe38b776059949563c04675de9d11b9b25084a32"
 
 [[file]]
 dst = ".zshenv"
-blob = "eb295d03ac1586fdbca4179d8ac00e34d33b41998187b2090e63665f0f4c79d8"
+blob = "3e06237b511db8aa972cc1f8b5f0c8b8aa348ce64bdb5493ea16e7ed56e06ad8"
 
 [[file]]
 dst = ".aws/config"
@@ -412,6 +412,10 @@ dst = ".config/bubblebox/entrypoints/sops.toml"
 blob = "9ffabf45272cabb52ab2e305956c7834265aff6ed7b1c968f53607719ad0cb4f"
 
 [[file]]
+dst = ".config/bubblebox/entrypoints/fj.toml"
+blob = "7e91b4887ac82f81f180c7d26fc510ed63eba02e418bc55d30dc39024b774b58"
+
+[[file]]
 dst = ".local/bin/zen-browser"
 blob = "b0fea71eefc202bcebd5c6983cb355842b5ddb80e39e613296b3e5cc8f064375"
 
@@ -449,7 +453,7 @@ blob = "49d5693955be2d14660d2a58eb456db0971ccfbcfc8a52db0c7f866c87beffdf"
 
 [[file]]
 dst = ".local/bin/thinkpad-bubblebox-check"
-blob = "f7b6342ed61d361c8478ab48462a479e0dacca7ac35cc7ee13a46be860b14b7d"
+blob = "52ccb3c8277b7bfb81fc112f0e243b1964a99f8561caebdfd31c7cc700ec5882"
 
 [[file]]
 dst = ".local/bin/dconf-bubblebox"
