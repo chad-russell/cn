@@ -229,17 +229,11 @@ in
     # Chromium for Hermes' browser toolset. NixOS chromium bundles all shared
     # libs; upstream's packaged browser download fails on NixOS (missing
     # libglib etc.). settings.browser.executable_path in ./hermes.nix points
-    # at this binary.
+    # at this binary. (agent-browser itself lives in hosts/server-bubblebox/,
+    # Hermes v1.0 bundles its own HERMES_NODE and uses browser_exec, and
+    # mcp-github in ./hermes.nix calls ${pkgs.nodejs_22}/bin/npx by store path
+    # — so nodejs_22 is not needed on the global PATH.)
     pkgs.chromium
-    # Node.js for agent-browser's .js launcher shim (the native Rust binary
-    # is self-contained, but Hermes calls agent-browser via node_modules/.bin).
-    pkgs.nodejs_22
-    # Vercel CLI — storyhub deploy management (login token lands in
-    # ~/.vercel/auth.json; enables REST/MCP deploy visibility).
-    # nixpkgs 26.05 removed nodePackages and never exposed `vercel` at the
-    # top level — use `npx vercel` (nodejs_22 above provides npx) until a
-    # nixpkgs package returns.
-    # pkgs.nodePackages.vercel
   ];
 
   # Keep crussell's user manager alive for rootless quadlets, user timers, and
