@@ -30,16 +30,9 @@
     email = "chaddouglasrussell@gmail.com";
 
     virtualHosts."homeassistant.crussell.io".extraConfig = ''
-      # Home Assistant has `use_x_forwarded_for: true` with a `trusted_proxies`
-      # list. Only bees (10.10.0.6) is trusted there, so an X-Forwarded-For from
-      # gateway (10.10.0.2) makes HA return 400. Strip the XFF header so HA
-      # treats gateway as a direct (accepted) client.
-      # Preferred long-term fix: add 10.10.0.2 to HA trusted_proxies in
-      # configuration.yaml, then remove this header_up override to restore
-      # real client IPs in HA.
-      reverse_proxy 10.10.0.51:8123 {
-        header_up -X-Forwarded-For
-      }
+      # 10.10.0.2 (gateway Nebula) is in HA's http.trusted_proxies, so Caddy's
+      # standard X-Forwarded-For header passes real client IPs through to HA.
+      reverse_proxy 10.10.0.51:8123
     '';
 
     virtualHosts."jellyfin.crussell.io".extraConfig = ''
