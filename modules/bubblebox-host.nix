@@ -160,108 +160,41 @@ let
     "${repointScript}"
   '';
 
+  # Shared drift + update check script installed onto PATH on every bubblebox
+  # host (bee, bees, think) so server-bubblebox-check and thinkpad-bubblebox-check
+  # share one implementation of plan/summarize/fingerprint/ntfy logic.
+  bubbleboxCheck = pkgs.writeShellApplication {
+    name = "bubblebox-check";
+    runtimeInputs = [
+      bubblebox
+      pkgs.coreutils
+      pkgs.curl
+      pkgs.gnugrep
+      pkgs.gnused
+      pkgs.jq
+    ];
+    text = builtins.readFile ../scripts/bubblebox-check.sh;
+  };
+
   serverCheckScript = pkgs.writeShellScript "server-bubblebox-check" ''
     set -euo pipefail
 
     ${linkServerProfileSnippet}
-
-    BB="${bubblebox}/bin/bubblebox"
-    CACHE="https://bubblebox.internal.crussell.io"
-    NTFY="${ntfyUrl}"
-    STATE_DIR="$HOME/.local/state/server-bubblebox-check"
 
     if [ ! -r "$profile_dst" ]; then
       echo "==> $profile_dst not linked — skipping"
       exit 0
     fi
 
-    mkdir -p "$STATE_DIR"
-
-    # notify <key> <fingerprint> <title> <tags> <body> — once per fingerprint.
-    notify() {
-      local key="$1" fp="$2" title="$3" tags="$4" body="$5" f="$STATE_DIR/$1"
-      if [ "$(cat "$f" 2>/dev/null || true)" = "$fp" ]; then
-        echo "==> ''${key}: already alerted for this state — silent"
-        return 0
-      fi
-      echo "==> ALERT (''${key}): ''${title}"
-      curl -fsS -H "Title: ''${title}" -H "Tags: ''${tags}" -d "''${body}" "$NTFY" >/dev/null
-      echo "$fp" > "$f"
-    }
-    # A cleared condition forgets its fingerprint, so a recurrence pings again.
-    clear_state() { rm -f "$STATE_DIR/$1"; }
-
-    if ! curl -fsS --max-time 10 -o /dev/null "''${CACHE}/index/rg"; then
-      echo "==> cache ''${CACHE} unreachable — skipping"
-      exit 0
-    fi
-
-    # plan_json <args...> → JSON on stdout; non-zero + stderr text on failure.
-    plan_json() {
-      local out rc=0
-      out=$("$BB" -q plan --json "$@" 2>"$STATE_DIR/.stderr") || rc=$?
-      # plan exits 1 when inputs are unresolved but still prints the report.
-      if [ -n "$out" ] && jq -e . >/dev/null 2>&1 <<<"$out"; then
-        printf '%s' "$out"; return 0
-      fi
-      cat "$STATE_DIR/.stderr" >&2
-      return "''${rc:-1}"
-    }
-
-    # Human summary of a plan report (one line per section that has content).
-    summarize() {
-      jq -r '
-        [ (if (.packages.update|length)>0 then "update: " + ([.packages.update[].name]|join(" ")) else empty end),
-          (if (.packages.add|length)>0    then "add: "    + ([.packages.add[].name]|join(" "))    else empty end),
-          (if (.packages.remove|length)>0 then "remove: " + ([.packages.remove[].name]|join(" ")) else empty end),
-          (if (.unresolved|length)>0      then "UNRESOLVED: " + ([.unresolved[].package]|join(" ")) else empty end),
-          (if ([.files[]|select(.action!="keep")]|length)>0 then "files: " + ([.files[]|select(.action!="keep")|"\(.action) \(.dst)"]|join(", ")) else empty end),
-          (if ([.units.files[]|select(.action!="keep")]|length)>0 then "units: " + ([.units.files[]|select(.action!="keep")|"\(.action) \(.dst)"]|join(", ")) else empty end),
-          (if (.units.enable|length)>0 then "enable: " + (.units.enable|join(" ")) else empty end),
-          (if (.wrappers.add|length)>0 then "wrappers+: " + (.wrappers.add|join(" ")) else empty end),
-          (if (.wrappers.remove|length)>0 then "wrappers-: " + (.wrappers.remove|join(" ")) else empty end)
-        ] | join("\n")'
-    }
-    fingerprint() { jq -cS '{packages, unresolved, files: [.files[]|select(.action!="keep")], units, wrappers}' | sha256sum | cut -c1-16; }
-
-    # ---- 1. drift: live system vs the deployed profile + lock ---------------
-    if drift=$(plan_json); then
-      if [ "$(jq -r .changes <<<"$drift")" = true ] || [ "$(jq '.unresolved|length' <<<"$drift")" != 0 ]; then
-        s=$(summarize <<<"$drift")
-        echo "==> drift:"; sed 's/^/    /' <<<"$s"
-        body="$(printf 'Live state differs from deployed hosts/server-bubblebox (profile.toml + lock):\n%s\nFix: systemctl --user start server-bubblebox-apply.service' "$s")"
-        notify drift "$(fingerprint <<<"$drift")" "${hostname} bubblebox: system drifted from profile" "warning" "$body"
-      else
-        echo "==> drift: none (at generation $(jq -r '.current_generation[0:12]' <<<"$drift"))"
-        clear_state drift
-      fi
-    else
-      err=$(tail -3 "$STATE_DIR/.stderr")
-      body="$(printf 'bubblebox plan errored:\n%s' "$err")"
-      notify plan-error "$(sha256sum <<<"$err" | cut -c1-16)" "${hostname} bubblebox: plan failed" "x" "$body"
-      exit 1
-    fi
-    clear_state plan-error
-
-    # ---- 2. updates: has CI published newer builds than the lock pins? ------
-    if upd=$(plan_json --refresh); then
-      n=$(jq '(.packages.update|length) + (.packages.add|length)' <<<"$upd")
-      if [ "$n" != 0 ]; then
-        s=$(jq -r '[.packages.update[].name, .packages.add[].name] | join(" ")' <<<"$upd")
-        echo "==> updates (''${n}): ''${s}"
-        upd_fp="$(jq -cS '{update: [.packages.update[] | {name, to}], add: [.packages.add[].name]}' <<<"$upd" | sha256sum | cut -c1-16)"
-        body="$(printf 'New CI builds: %s\nTake them: bubblebox source update personal && bubblebox --profile ~/Code/cn/hosts/server-bubblebox/profile.toml apply --refresh, then commit hosts/server-bubblebox/profile.lock' "$s")"
-        notify updates "$upd_fp" "${hostname} bubblebox: ''${n} update(s) available" "package" "$body"
-      else
-        echo "==> updates: none"
-        clear_state updates
-      fi
-    else
-      echo "==> plan --refresh failed (non-fatal; drift check above passed):"
-      sed 's/^/    /' "$STATE_DIR/.stderr"
-    fi
-
-    echo "==> healthy"
+    exec "${bubbleboxCheck}/bin/bubblebox-check" \
+      --bubblebox "${bubblebox}/bin/bubblebox" \
+      --host "${hostname}" \
+      --ntfy "''${BUBBLEBOX_NTFY:-${ntfyUrl}}" \
+      --state-dir "''${BUBBLEBOX_STATE_DIR:-$HOME/.local/state/server-bubblebox-check}" \
+      --drift-source "deployed hosts/server-bubblebox (profile.toml + lock)" \
+      --drift-fix "systemctl --user start server-bubblebox-apply.service" \
+      --upgrade-hint "bubblebox source update personal && bubblebox --profile ~/Code/cn/hosts/server-bubblebox/profile.toml apply --refresh, then commit hosts/server-bubblebox/profile.lock" \
+      "$@"
   '';
 in
 {
@@ -283,6 +216,7 @@ in
 
         environment.systemPackages = [
           bubblebox
+          bubbleboxCheck
           pkgs.bubblewrap
           pkgs.fuse3
           pkgs.composefs

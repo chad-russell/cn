@@ -2,8 +2,8 @@
 #
 # Self-hosted Kaneo behind the gateway's public Caddy at
 # https://kaneo.crussell.io (no basic_auth — Kaneo's own login is the
-# gate; registration stays open for first boot only, then the owner
-# closes it via the admin UI or a follow-up env change). Runs as podman
+# gate, with public sign-ups locked via DISABLE_REGISTRATION=true in
+# kaneo/kaneo.container). Runs as podman
 # quadlets on bees:
 #
 #   kaneo.network          — bridge network (DNS: kaneo ↔ kaneo-postgres)

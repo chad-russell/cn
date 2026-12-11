@@ -22,6 +22,6 @@ Anything that fits none of these gets archived to trash or deleted. Dotfiles com
 ## Inventory Snapshot (Updated 2026-12-11)
 
 - **bee:** `Code` (cn + repos), `orca` (Orca workspaces), `artifacts`, `filebrowser`, `personal`, `purlinens` (→ GitHub + Railway gitops, in progress), `sweatshop` / `sweatshop-data` (deprecated/retired, pending removal), `sweatshop-old` (retired app data, read-only), `tastyquant`, `comfylab-data`, `Gloo`.
-- **bees:** `Code`, `orca` (Orca workspaces), `comfy-tools`, `noms`, `nsfw-suite`, `nsfw-suite-data`, `deploy-inbox.sh` (review pending).
+- **bees:** `Code`, `orca` (Orca workspaces), `comfy-tools`, `noms`, `nsfw-suite`, `nsfw-suite-data`.
 
 This inventory is a snapshot, not live state — verify with `ls` before relying on it.
