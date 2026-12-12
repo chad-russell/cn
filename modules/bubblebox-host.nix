@@ -32,18 +32,23 @@ let
   ntfyUrl = config.homelab.ntfyUrl or "https://ntfy.internal.crussell.io/homelab-alerts";
 
   # Bundle hosts/server-bubblebox/ alongside its included hosts/bubblebox-shared/
-  # base into the Nix store (excluding README.md so doc-only edits never drift
-  # host toplevels). Preserving the sibling layout lets `include = ["../bubblebox-shared/profile.toml"]`
-  # resolve directly inside /nix/store, decoupling bee and bees from whatever
-  # branch or state ~/Code/cn happens to be on locally.
+  # base (and optional per-host overlay like hosts/bee/bubblebox/) into the Nix
+  # store (excluding README.md so doc-only edits never drift host toplevels).
+  # Preserving the sibling layout lets relative `include = [...]` resolve
+  # directly inside /nix/store, decoupling bee and bees from whatever branch or
+  # state ~/Code/cn happens to be on locally.
   serverProfilesRoot = lib.fileset.toSource {
     root = ../hosts;
-    fileset = lib.fileset.unions [
-      (lib.fileset.difference ../hosts/server-bubblebox ../hosts/server-bubblebox/README.md)
-      ../hosts/bubblebox-shared
-    ];
+    fileset = lib.fileset.unions (
+      [
+        (lib.fileset.difference ../hosts/server-bubblebox ../hosts/server-bubblebox/README.md)
+        ../hosts/bubblebox-shared
+      ]
+      ++ lib.optional (cfg.hostProfileDir != null) (../hosts + "/${cfg.hostProfileDir}")
+    );
   };
-  serverProfileDir = "${serverProfilesRoot}/server-bubblebox";
+  serverProfileRel = if cfg.hostProfileDir != null then cfg.hostProfileDir else "server-bubblebox";
+  serverProfileDir = "${serverProfilesRoot}/${serverProfileRel}";
 
   # bubblebox >= 0.5.0 reads the committed profile.lock directly beside the
   # symlinked profile.toml, handles 0444 Nix-store source blobs atomically,
@@ -185,6 +190,13 @@ in
     enable = lib.mkEnableOption "bubblebox engine, rootless FUSE/composefs runtime dependencies, and ~/.local/bin on PATH";
 
     serverProfile = lib.mkEnableOption "automatic server-bubblebox apply on switch/boot and daily drift/update checks";
+
+    hostProfileDir = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "bee/bubblebox";
+      description = "Optional per-host bubblebox profile directory relative to hosts/ (overrides server-bubblebox while inheriting it via include).";
+    };
   };
 
   config = lib.mkIf cfg.enable (

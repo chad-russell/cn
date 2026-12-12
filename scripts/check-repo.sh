@@ -110,6 +110,7 @@ required_bubblebox_dirs = [
     (root / "hosts" / "bubblebox-shared", False),
     (root / "hosts" / "think" / "bubblebox", True),
     (root / "hosts" / "server-bubblebox", True),
+    (root / "hosts" / "bee" / "bubblebox", True),
 ]
 bubblebox_dirs = []
 for bdir, needs_lock in required_bubblebox_dirs:
@@ -247,9 +248,38 @@ for bdir, needs_lock in bubblebox_dirs:
                     f"{rel_bdir}/units/{rel_unit}: orphan unit not declared in {rel_bdir}/profile.toml"
                 )
 
+    declared_quadlets: set[str] = set()
+    quadlets_entries = profile.get("quadlets", [])
+    for entry in quadlets_entries:
+        name = entry.get("name")
+        if not name:
+            errors.append(f"{rel_bdir}/profile.toml: [[quadlets]] entry missing name: {entry}")
+            continue
+        if "content" in entry:
+            continue
+        rel_q = entry.get("src") or name
+        declared_quadlets.add(rel_q)
+        target = bdir / "quadlets" / rel_q
+        if not target.is_file():
+            errors.append(
+                f"{rel_bdir}/profile.toml: [[quadlets]] file not found: quadlets/{rel_q}"
+            )
+
+    quadlets_root = bdir / "quadlets"
+    if quadlets_root.is_dir():
+        for path in sorted(quadlets_root.rglob("*")):
+            if path.is_dir() and not path.is_symlink():
+                continue
+            rel_q = path.relative_to(quadlets_root).as_posix()
+            if rel_q not in declared_quadlets:
+                errors.append(
+                    f"{rel_bdir}/quadlets/{rel_q}: orphan quadlet not declared in {rel_bdir}/profile.toml"
+                )
+
     print(
         f"    {rel_bdir}: profile.toml{' & profile.lock' if needs_lock else ''} valid "
-        f"({len(resolved_pkgs)} pkgs, {len(files_entries)} [[files]], {len(units_entries)} [[units]], no orphans)"
+        f"({len(resolved_pkgs)} pkgs, {len(files_entries)} [[files]], {len(units_entries)} [[units]], "
+        f"{len(quadlets_entries)} [[quadlets]], no orphans)"
     )
 
 # ── 4. Caddy route hostname coverage in docs/service-map.md ──────────

@@ -30,7 +30,7 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `comfylab.internal.crussell.io` | `bee` (`10.10.0.12:3350`) | `comfylab.service` (user quadlet) | `hosts/bees/caddy/routes/internal/comfylab.caddy`, `hosts/bee/comfylab.nix` |
 | `dsh.internal.crussell.io` | `bee` (`10.10.0.12:3080`) | `dsh-web.service` + `dsh-web-proxy.socket` | `hosts/bees/caddy/routes/internal/services.caddy`, `modules/dsh.nix` |
 | `dsh.internal.crussell.io:3443` | `bee` (`https://10.10.0.12:3443`) | `dsh-web.service` (dsh-relay) | `hosts/bees/caddy/Caddyfile`, `modules/dsh.nix` |
-| `files.internal.crussell.io` | `bee` (`10.10.0.12:8093`) | `filebrowser.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bee/filebrowser.nix` |
+| `files.internal.crussell.io` | `bee` (`10.10.0.12:8093`) | `filebrowser.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bee/bubblebox/profile.toml` |
 | `forgery.internal.crussell.io` | `bees` (`10.10.0.6:7475`) | `forgery.service` (user) | `hosts/bees/caddy/routes/internal/forgery.caddy`, `modules/forgery.nix` |
 | `hindsight.internal.crussell.io` | `bee` (`10.10.0.12:8888`) | `hindsight.service` (user quadlet) | `hosts/bees/caddy/routes/internal/hindsight.caddy`, `hosts/bee/hindsight.nix` |
 | `hindsight-ui.internal.crussell.io` | `bee` (`10.10.0.12:9999`) | `hindsight.service` (user quadlet) | `hosts/bees/caddy/routes/internal/hindsight.caddy`, `hosts/bee/hindsight.nix` |

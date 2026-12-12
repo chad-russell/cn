@@ -7,7 +7,7 @@
 # (dsh via the official hindsight-coding-agents integration; Claude Code /
 # Codex / opencode wired later).
 #
-# Mechanics copied from filebrowser.nix (D-017): materialize the quadlet
+# Mechanics (D-017): materialize the quadlet
 # read-only under /etc, symlink into crussell's user quadlet search path,
 # reload the user manager, enable. Data lives in the named podman volume
 # `hindsight-data` (embedded pg0 Postgres), which lands under
