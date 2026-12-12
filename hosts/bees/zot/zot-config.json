@@ -5,26 +5,7 @@
     "dedupe": true,
     "gc": true,
     "gcDelay": "2h",
-    "gcInterval": "1h",
-    "retention": {
-      "dryRun": false,
-      "delay": "24h",
-      "policies": [
-        {
-          "repositories": ["sweatshop/*"],
-          "deleteUntagged": true,
-          "keepTags": [
-            {
-              "patterns": ["^main$"]
-            },
-            {
-              "patterns": ["^[0-9a-f]{7,40}$"],
-              "mostRecentlyPushedCount": 5
-            }
-          ]
-        }
-      ]
-    }
+    "gcInterval": "1h"
   },
   "http": {
     "address": "0.0.0.0",

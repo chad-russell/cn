@@ -1,8 +1,8 @@
 # ── bees: zot OCI registry ──────────────────────────────────────────
 #
 # Serves CI-built images over Nebula (10.10.0.6:5000, plain HTTP inside
-# the WireGuard tunnel): sweatshop/app and comfylab/app, pulled and run as
-# quadlets on bee (hosts/bee/), and tastyquant's image.
+# the WireGuard tunnel): comfylab/app and tastyquant/app, pulled and run as
+# quadlets on bee (hosts/bee/).
 #
 # zot retention (zot/zot-config.json): per-repo policies, last N tags per
 # pattern. PATTERNS ARE UNANCHORED GO REGEX (retention/matcher.go), NOT
@@ -11,10 +11,10 @@
 # rule-less policy (observed 2026-09-17: 39 tags accumulating, 31G).
 # Always anchor: "^stable$" / "^[0-9a-f]{7,40}$".
 #
-# Only sweatshop/* has a policy. Every other repository (comfylab/app,
-# tastyquant/app, and anything added later) matches none, so retention
-# never deletes their tags. (The `cn/*` policy went away on 2026-12-10
-# with the Bluefin host image it retained.)
+# No per-repo retention policies are currently configured (cn/* went away
+# 2026-12-10 with the Bluefin host image; sweatshop/* went away 2026-12-12
+# when sweatshop was retired), so comfylab/app and tastyquant/app tags are
+# kept until a policy is added.
 
 { config, lib, ... }:
 

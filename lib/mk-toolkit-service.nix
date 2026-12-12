@@ -16,11 +16,9 @@
 # up yet. `Restart = "on-failure"` with `RestartSec = "5s"` retries cleanly
 # without tripping systemd's default StartLimitBurst (5 in 10s).
 #
-# Nebula firewall: `modules/nebula-client.nix` allows any/any inbound, and
-# `modules/sweatshop-sandbox-host.nix` narrows only TCP 8750 (leaving all
-# other ports open to `host = "any"`). We still open `cfg.port` on
-# `nebula.homelab` in `networking.firewall` in case the host firewall is ever
-# re-enabled.
+# Nebula firewall: `modules/nebula-client.nix` allows any/any inbound. We still
+# open `cfg.port` on `nebula.homelab` in `networking.firewall` in case the host
+# firewall is ever re-enabled.
 
 {
   config,

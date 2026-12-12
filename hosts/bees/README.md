@@ -31,7 +31,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `chex-mix-timer-{frontend,backend,redis}.service` | quadlets | `:8732` (frontend; bridge `chex-mix-timer.network`) | Holiday party-timer PWA (public via gateway `chex-mix-timer.crussell.io`; VAPID keys in `chex-mix-timer-env.age`; `chex-mix-timer-secret-sync` restarts backend on key rotation) |
 | `openobserve.service` | quadlet | `10.10.0.6:5080` | Central log search + OTLP/JSON ingest (`logs.internal.crussell.io`; parquet stored in nas RustFS `10.10.0.3:9000`) |
 | `harmonia.socket` + `harmonia.service` | system | `127.0.0.1:5001` | Signed Nix binary cache (`nix-cache.internal.crussell.io`; priority `30`; port `5001` because `zot` holds `5000`) |
-| `zot.service` | quadlet | `10.10.0.6:5000` | Nebula-only OCI registry for CI-built images (`sweatshop/app`, `comfylab/app`, `tastyquant/app`) |
+| `zot.service` | quadlet | `10.10.0.6:5000` | Nebula-only OCI registry for CI-built images (`comfylab/app`, `tastyquant/app`) |
 | `jellyfin.service` | quadlet | `:8096` | Media server (`jellyfin.crussell.io` via gateway + `jellyfin.internal.crussell.io`) |
 | `sonarr.service` | quadlet | `:8989` | TV automation (`sonarr.internal.crussell.io`) |
 | `radarr.service` | quadlet | `:7878` | Movie automation (`radarr.internal.crussell.io`) |
@@ -42,7 +42,6 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `postgresql.service` + `redis-immich.service` | system | Unix sockets | Native Postgres 17 + Redis for Immich; nightly `immich-db-dump.timer` → `/mnt/photos/backups` |
 | `llama-server@<model>.service` | system (on-demand) | `:8888` (`10.10.0.6:8888`) | Strix Halo Vulkan RADV `llama.cpp` OpenAI API (`/var/lib/llama/models/<model>.gguf`; **do not run concurrently with ComfyUI**) |
 | `comfyui.service` | system (on-demand) | `:8188` (`10.10.0.6:8188`) | Strix Halo ROCm ComfyUI (also remotely toggled by bee's ComfyLab via restricted SSH key; **do not run concurrently with `llama-server`**) |
-| `sweatshop-podman-api.socket` | user (`crussell`) | `10.10.0.6:8750` | Rootless Podman API for sweatshop sandboxes (Nebula firewall restricted to `10.10.0.12/32`) |
 | `t3code-nix.service` | user (`crussell`) | `127.0.0.1:3773` | Headless T3 Code server (`modules/ai-harnesses.nix`) |
 | `sagent.service` | user (`crussell`) | `10.10.0.6:7474` | `sagent` HTTP/SSE API server and web UI (`sagent.internal.crussell.io`, `sagent-bees.internal.crussell.io`, `modules/sagent.nix`) |
 | `forgery.service` | user (`crussell`) | `10.10.0.6:7475` | `forgery` unified GitHub/Forgejo PR inbox and web UI (`forgery.internal.crussell.io`, `modules/forgery.nix`) |
@@ -122,4 +121,4 @@ All paths are relative to `hosts/bees/`; `configuration.nix` imports each host m
 - `forgejo-runner.nix` — `nix-host` Forgejo Actions runner
 - `forgejo-backup-pull.nix` — nightly rsync pull of gateway Forgejo dumps
 - `podman-auto-update.nix`, `backup.nix` — quadlet auto-updates and Restic backup
-- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `forgery.nix`, `quadview.nix`, `nebula-client.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `sweatshop-sandbox-host.nix`, `wol-enable.nix`, `freshness-checks.nix`
+- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `forgery.nix`, `quadview.nix`, `nebula-client.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `wol-enable.nix`, `freshness-checks.nix`

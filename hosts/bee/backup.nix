@@ -48,12 +48,8 @@
       # 2026-10-24 (image-deploy pilot).
       "/home/crussell/tastyquant-data"
 
-      # sweatshop (hosts/bee/sweatshop.nix): sqlite db + WAL, generated
-      # secret-key/media-secret, claude-home/codex-home, and backups/
-      # nightly.db (23:05 consistent copy). db + -wal travel together.
-      # Old app data stays read-only in ~/sweatshop-old after retirement
-      # 2026-11 and is not backed up.
-      "/home/crussell/sweatshop-data"
+      # Sweatshop retired 2026-12-12 (superseded by Orca + sagent);
+      # historical ~/sweatshop-data snapshots remain in NAS + S3 restic repos.
 
       # comfylab (hosts/bee/bubblebox/profile.toml): sqlite gallery + cached images,
       # env/overrides.env, ssh/ key for the ComfyUI power button. Images are

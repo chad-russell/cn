@@ -35,9 +35,7 @@ in
     # Static artifact host (artifacts.internal.crussell.io) — dsh skills
     # `artifacts` + `design` publish into ~/artifacts; this serves them
     ./artifacts.nix
-    # Renamed sweatshop successor (https://sweatshop.internal.crussell.io).
-    # Old app retired; repo retained as chad/sweatshop-legacy.
-    ./sweatshop.nix
+    # Sweatshop retired 2026-12-12 (superseded by Orca + sagent).
     # Nightly podman auto-update for rootless quadlets that set
     # AutoUpdate=registry (hindsight, filebrowser)
     ../../modules/podman-auto-update.nix
@@ -57,11 +55,6 @@ in
     # Journald → OpenObserve shipper (central logs on bees)
     ../../modules/vector-log-shipper.nix
     ./tastyquant.nix
-    # Rootless podman API on Nebula :8750 for sweatshop sandboxes
-    ../../modules/sweatshop-sandbox-host.nix
-    {
-      homelab.sweatshopSandboxHost.enable = true;
-    }
     # sagent + preview CLIs and sagent serve user unit on 10.10.0.12:7474
     ../../modules/sagent.nix
     {
@@ -193,7 +186,7 @@ in
   };
 
   # zot (bees, Nebula-only) serves plain HTTP — mark it insecure once here
-  # for comfylab, sweatshop, and tastyquant rootless quadlet pulls and
+  # for comfylab and tastyquant rootless quadlet pulls and
   # podman auto-update (replaces deprecated registries.insecure).
   virtualisation.containers.registries.settings.registry = [
     {

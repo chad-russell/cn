@@ -49,11 +49,9 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `sagent.internal.crussell.io`, `sagent-bees.internal.crussell.io` | `bees` (`10.10.0.6:7474`) | `sagent.service` (user) | `hosts/bees/caddy/routes/internal/sagent.caddy`, `modules/sagent.nix` |
 | `sagent-bee.internal.crussell.io` | `bee` (`10.10.0.12:7474`) | `sagent.service` (user) | `hosts/bees/caddy/routes/internal/sagent.caddy`, `modules/sagent.nix` |
 | `sonarr.internal.crussell.io` | `bees` (`127.0.0.1:8989`) | `sonarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
-| `sweatshop.internal.crussell.io` | `bee` (`10.10.0.12:3330`) | `sweatshop.service` (user quadlet) | `hosts/bees/caddy/routes/internal/sweatshop.caddy`, `hosts/bee/sweatshop.nix` |
 | `trades.internal.crussell.io` | `bee` (`10.10.0.12:3320`) | `tastyquant-desk.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bee/tastyquant.nix` |
 | `wankbank.internal.crussell.io`, `spankbank.internal.crussell.io` | `bees` (`127.0.0.1:3098`) | quadlet on `bees` (non-Nix) | `hosts/bees/caddy/routes/internal/services.caddy` |
-| `pv-*.preview.internal.crussell.io` | `bees` (`10.10.0.6:7080`) | `preview-caddy` (user, `preview` CLI) | `hosts/bees/caddy/Caddyfile`, `hosts/bees/caddy/routes/preview/preview-cli.caddy` |
-| `*.preview.internal.crussell.io` | `bee` (`10.10.0.12:3330`) | `sweatshop.service` (user quadlet) | `hosts/bees/caddy/Caddyfile`, `hosts/bees/caddy/routes/preview/sweatshop-previews.caddy` |
+| `pv-*.preview.internal.crussell.io` (`*.preview.internal.crussell.io`) | `bees` (`10.10.0.6:7080`) | `preview-caddy` (user, `preview` CLI) | `hosts/bees/caddy/Caddyfile`, `hosts/bees/caddy/routes/preview/preview-cli.caddy` |
 | `*.podploy.internal.crussell.io` | `bees` (`10.10.0.6:7080`) | podploy listener on `bees` (non-Nix) | `hosts/bees/caddy/Caddyfile` |
 
 ## 3. Non-HTTP & Overlay Infrastructure
@@ -66,11 +64,10 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | NFSv4 storage exports | `nas` (`192.168.20.31:2049/tcp`) | `nfs-server.service` | `hosts/nas/nfs-exports.nix` | Exports `/pool/{media,photos,backups,surveillance}` to `192.168.20.0/24` |
 | SMB file shares | `nas` (`192.168.20.31:445/tcp`) | `samba-smbd.service` | `hosts/nas/samba.nix` | Guest shares (`media`, `photos`, `backups`, `surveillance`) + Avahi/WSDD |
 | RustFS S3 object store | `nas` (`10.10.0.3:9000/tcp`, Nebula-only) | `rustfs.service` (quadlet) | `hosts/nas/rustfs.nix` | Shared S3 store on `/pool/rustfs`; holds OpenObserve parquet logs (`openobserve` bucket) |
-| zot OCI registry | `bees` (`10.10.0.6:5000/tcp`, Nebula-only) | `zot.service` (quadlet) | `hosts/bees/zot-registry.nix` | Plain-HTTP OCI registry over WireGuard for CI-built images (`sweatshop`, `comfylab`, `tastyquant`) |
+| zot OCI registry | `bees` (`10.10.0.6:5000/tcp`, Nebula-only) | `zot.service` (quadlet) | `hosts/bees/zot-registry.nix` | Plain-HTTP OCI registry over WireGuard for CI-built images (`comfylab`, `tastyquant`) |
 | `llama.cpp` inference server | `bees` (`10.10.0.6:8888/tcp`, on-demand) | `llama-server@<model>.service` | `hosts/bees/llama-server.nix` | OpenAI-compatible Strix Halo Vulkan RADV LLM server (mutually exclusive with ComfyUI) |
 | ComfyUI server | `bees` (`10.10.0.6:8188/tcp`, on-demand) | `comfyui.service` | `hosts/bees/comfyui.nix` | Strix Halo ROCm image/video generation API (mutually exclusive with `llama-server`) |
 | Hermes Serve API | `bee` (`10.10.0.12:9119/tcp`, Nebula-only) | `hermes-serve.service` | `hosts/bee/hermes.nix` | JSON-RPC/WebSocket API for remote Hermes clients (username/password sign-in): the `think` Hermes Desktop app ([Remote machine](../hosts/think/README.md#hermes-desktop)) and mobile |
-| Sweatshop Podman API | `bee` (`10.10.0.12:8750`), `bees` (`10.10.0.6:8750`) | `sweatshop-podman-api.socket` (user) | `modules/sweatshop-sandbox-host.nix` | Rootless Podman API for sandboxes; Nebula firewall allows only `10.10.0.12/32` |
 | Forgejo Git-over-SSH | `gateway` (`178.156.171.212:2222/tcp`) | `forgejo.service` | `hosts/gateway/forgejo.nix` | Built-in public-key-only Git SSH server (`git@git.crussell.io`) |
 | Beszel monitoring agents | `bees`, `bee`, `nas`, `gateway` → `beszel.internal.crussell.io` | `beszel-agent.service` | `modules/beszel-agent.nix` | Outbound WebSocket push (`DISABLE_SSH=true`, no inbound port) |
 | Vector → OpenObserve logs | `bees`, `bee`, `nas`, `gateway` → `http://10.10.0.6:5080` | `vector.service` | `modules/vector-log-shipper.nix` | Ships fleet journald + container logs as gzipped JSON (256 MiB disk buffer) |

@@ -1,5 +1,5 @@
 [Unit]
-Description=zot OCI registry (CI-built images for sweatshop, comfylab, tastyquant; Nebula-only)
+Description=zot OCI registry (CI-built images for comfylab, tastyquant; Nebula-only)
 After=network-online.target
 Wants=network-online.target
 

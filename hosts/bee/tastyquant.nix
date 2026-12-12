@@ -117,7 +117,7 @@ in
 
   # Serving quadlets (zot image): materialize read-only under /etc,
   # symlink into crussell's user quadlet search path, reload the user
-  # manager (mechanics as sweatshop.nix).
+  # manager.
   environment.etc."tastyquant-quadlets/tastyquant-desk.container" = {
     text = fleet.render ./tastyquant-quadlets/tastyquant-desk.container;
     mode = "0644";
