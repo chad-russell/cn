@@ -46,10 +46,6 @@ in
       reverse_proxy ${fleet.hosts.bees.nebula}:2283
     '';
 
-    virtualHosts."datenight.crussell.io".extraConfig = ''
-      reverse_proxy ${fleet.hosts.bees.nebula}:7890
-    '';
-
     # chex-mix-timer.crussell.io — holiday Chex Mix party timer (PWA;
     # nginx frontend quadlet on bees, all-interfaces PublishPort 8732 —
     # see hosts/bees/chex-mix-timer.nix). Public, no auth: the backend's
@@ -74,26 +70,6 @@ in
     virtualHosts."glen.crussell.io".extraConfig = ''
       root * /srv/glen-site
       file_server
-    '';
-
-    # noms.crussell.io — Noms food planner (Next app on bees, behind app
-    # login; /design/ keeps the static design-review picker).
-    virtualHosts."noms.crussell.io".extraConfig = ''
-      handle /design/* {
-        uri strip_prefix /design
-        root * /srv/noms
-        file_server
-      }
-      handle {
-        reverse_proxy ${fleet.hosts.bees.nebula}:3097
-      }
-    '';
-
-    # purlinens-preview.crussell.io — Pürlin customer-site rebuild preview
-    # (Next.js + Payload app on bee, crussell user unit purlinens.service,
-    # port 3002; see ~/purlinens on bee). Preview only — not customer-facing.
-    virtualHosts."purlinens-preview.crussell.io".extraConfig = ''
-      reverse_proxy ${fleet.hosts.bee.nebula}:3002
     '';
 
     # git.crussell.io — Forgejo on the gateway itself (loopback HTTP;

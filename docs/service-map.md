@@ -12,12 +12,9 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `homeassistant.crussell.io` | `homeassistant` (`10.10.0.51:8123`) | HAOS core | `hosts/gateway/caddy.nix` | Direct over Nebula (`10.10.0.2` in HA `trusted_proxies`) |
 | `jellyfin.crussell.io` | `bees` (`10.10.0.6:8096`) | `jellyfin.service` (quadlet) | `hosts/gateway/caddy.nix`, `hosts/bees/media-services.nix` | Media server |
 | `photos.crussell.io` | `bees` (`10.10.0.6:2283`) | `immich-server.service` (quadlet) | `hosts/gateway/caddy.nix`, `hosts/bees/immich-quadlet.nix` | Immich photo server |
-| `datenight.crussell.io` | `bees` (`10.10.0.6:7890`) | `datenight.service` | `hosts/gateway/caddy.nix`, `hosts/bees/datenight.nix` | Date Night restaurant picker |
 | `chex-mix-timer.crussell.io` | `bees` (`10.10.0.6:8732`) | `chex-mix-timer-frontend.service` (quadlet) | `hosts/gateway/caddy.nix`, `hosts/bees/chex-mix-timer.nix` | Holiday party-timer PWA (Web Push via backend + Redis) |
 | `kaneo.crussell.io` | `bees` (`10.10.0.6:5173`) | `kaneo.service` (quadlet) | `hosts/gateway/caddy.nix`, `hosts/bees/kaneo.nix` | Kaneo PM (app auth, WebSockets) |
 | `glen.crussell.io` | `gateway` (static `/srv/glen-site`) | `caddy.service` | `hosts/gateway/caddy.nix` | Static Google OAuth branding + privacy policy |
-| `noms.crussell.io` | `bees` (`10.10.0.6:3097`); `/design/*` static `/srv/noms` on `gateway` | app on `bees` (non-Nix) + `caddy.service` | `hosts/gateway/caddy.nix` | Noms food planner (app auth); `/design/*` static on `gateway` |
-| `purlinens-preview.crussell.io` | `bee` (`10.10.0.12:3002`) | `purlinens.service` (user unit, non-Nix) | `hosts/gateway/caddy.nix` | Pürlin site rebuild preview (`~/purlinens`) |
 | `git.crussell.io` | `gateway` (`127.0.0.1:3000`) | `forgejo.service` | `hosts/gateway/caddy.nix`, `hosts/gateway/forgejo.nix` | Forgejo Git forge (Git SSH on `:2222`) |
 
 ## 2. Internal Routes (`*.internal.crussell.io` & Sub-Wildcards)
@@ -51,7 +48,6 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `trades.internal.crussell.io` | `bee` (`10.10.0.12:3320`) | `tastyquant-desk.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bee/tastyquant.nix` |
 | `wankbank.internal.crussell.io`, `spankbank.internal.crussell.io` | `bees` (`127.0.0.1:3098`) | quadlet on `bees` (non-Nix) | `hosts/bees/caddy/routes/internal/services.caddy` |
 | `pv-*.preview.internal.crussell.io` (`*.preview.internal.crussell.io`) | `bees` (`10.10.0.6:7080`) | `preview-caddy` (user, `preview` CLI) | `hosts/bees/caddy/Caddyfile`, `hosts/bees/caddy/routes/preview/preview-cli.caddy` |
-| `*.podploy.internal.crussell.io` | `bees` (`10.10.0.6:7080`) | podploy listener on `bees` (non-Nix) | `hosts/bees/caddy/Caddyfile` |
 
 ## 3. Non-HTTP & Overlay Infrastructure
 

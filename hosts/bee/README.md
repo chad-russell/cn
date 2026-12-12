@@ -42,8 +42,6 @@ Dev host running the local Nebula lighthouse, Hermes Agent, dsh web UI, and root
 | `podman-auto-update.timer` | user (`crussell`) | nightly | Updates rootless quadlets labeled `AutoUpdate=registry` |
 | `tailscaled.service` | system | on-demand | Tailscale (not enabled at boot) |
 
-> **Non-Nix user unit:** `purlinens.service` (`10.10.0.12:3002`, checkout `~/purlinens`) is proxied at `purlinens-preview.crussell.io` by gateway Caddy.
-
 ## Operations & Traps
 
 - **Rootless user quadlets:** `hindsight`, `filebrowser`, `comfylab`, and `tastyquant-*` run in `crussell`'s user manager (linger enabled). Operate them over root SSH with:
