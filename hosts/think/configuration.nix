@@ -37,13 +37,18 @@
   services.homelab-bubblebox.enable = true;
 
   # Shared agent CLIs (codex, claude-code, opencode 2.x, antigravity-cli,
-  # cursor-cli, forgejo-cli) + agent-secrets (/run/agenix/*,
-  # /etc/zshenv, and ~/.local/share/forgejo-cli/keys.json)
-  # come from modules/ai-harnesses.nix; T3 Code itself stays the self-updating
-  # desktop AppImage managed by bubblebox (~/.local/bin/t3code). Hermes
-  # Desktop is the other agent UI here — a Nix package (./hermes-desktop.nix)
-  # that drives the agent on bee.
+  # cursor-cli, forgejo-cli) + ~/.local/share/forgejo-cli/keys.json come from
+  # modules/ai-harnesses.nix; T3 Code itself stays the self-updating desktop
+  # AppImage managed by bubblebox (~/.local/bin/t3code). Hermes Desktop is the
+  # other agent UI here — a Nix package (./hermes-desktop.nix) that drives the
+  # agent on bee.
+  #
+  # Keep /etc/zshenv clean on think: provider + Forgejo tokens are decrypted
+  # into $XDG_RUNTIME_DIR/bubblebox/secrets/ by bubblebox [[secrets]] and
+  # injected per-tool into coding harnesses and AppImage launchers rather than
+  # exported into every shell.
   services.t3code-nix.enable = false;
+  homelab.agentSecrets.exportToZshenv = false;
 
   networking.hostName = "think";
 
