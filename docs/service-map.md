@@ -27,13 +27,13 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `artifacts.internal.crussell.io` | `bee` (`10.10.0.12:8910`) | `artifacts-server.service` | `hosts/bees/caddy/routes/internal/artifacts.caddy`, `hosts/bee/artifacts.nix` |
 | `beszel.internal.crussell.io` | `bees` (`127.0.0.1:8091`) | `beszel.service` | `hosts/bees/caddy/routes/internal/beszel.caddy`, `hosts/bees/beszel.nix` |
 | `bubblebox.internal.crussell.io` | `bees` (static `/var/lib/bubblebox-cache`) | `caddy.service` | `hosts/bees/caddy/routes/internal/bubblebox.caddy`, `hosts/bees/caddy.nix` |
-| `comfylab.internal.crussell.io` | `bee` (`10.10.0.12:3350`) | `comfylab.service` (user quadlet) | `hosts/bees/caddy/routes/internal/comfylab.caddy`, `hosts/bee/comfylab.nix` |
+| `comfylab.internal.crussell.io` | `bee` (`10.10.0.12:3350`) | `comfylab.service` (user quadlet) | `hosts/bees/caddy/routes/internal/comfylab.caddy`, `hosts/bee/bubblebox/profile.toml` |
 | `dsh.internal.crussell.io` | `bee` (`10.10.0.12:3080`) | `dsh-web.service` + `dsh-web-proxy.socket` | `hosts/bees/caddy/routes/internal/services.caddy`, `modules/dsh.nix` |
 | `dsh.internal.crussell.io:3443` | `bee` (`https://10.10.0.12:3443`) | `dsh-web.service` (dsh-relay) | `hosts/bees/caddy/Caddyfile`, `modules/dsh.nix` |
 | `files.internal.crussell.io` | `bee` (`10.10.0.12:8093`) | `filebrowser.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bee/bubblebox/profile.toml` |
 | `forgery.internal.crussell.io` | `bees` (`10.10.0.6:7475`) | `forgery.service` (user) | `hosts/bees/caddy/routes/internal/forgery.caddy`, `modules/forgery.nix` |
-| `hindsight.internal.crussell.io` | `bee` (`10.10.0.12:8888`) | `hindsight.service` (user quadlet) | `hosts/bees/caddy/routes/internal/hindsight.caddy`, `hosts/bee/hindsight.nix` |
-| `hindsight-ui.internal.crussell.io` | `bee` (`10.10.0.12:9999`) | `hindsight.service` (user quadlet) | `hosts/bees/caddy/routes/internal/hindsight.caddy`, `hosts/bee/hindsight.nix` |
+| `hindsight.internal.crussell.io` | `bee` (`10.10.0.12:8888`) | `hindsight.service` (user quadlet) | `hosts/bees/caddy/routes/internal/hindsight.caddy`, `hosts/bee/bubblebox/profile.toml` |
+| `hindsight-ui.internal.crussell.io` | `bee` (`10.10.0.12:9999`) | `hindsight.service` (user quadlet) | `hosts/bees/caddy/routes/internal/hindsight.caddy`, `hosts/bee/bubblebox/profile.toml` |
 | `jellyfin.internal.crussell.io` | `bees` (`127.0.0.1:8096`) | `jellyfin.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
 | `linkding.internal.crussell.io` | `bees` (`127.0.0.1:30080`) | `linkding.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/services.nix` |
 | `logs.internal.crussell.io` | `bees` (`10.10.0.6:5080`) | `openobserve.service` (quadlet) | `hosts/bees/caddy/routes/internal/logs.caddy`, `hosts/bees/openobserve.nix` |

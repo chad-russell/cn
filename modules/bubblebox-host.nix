@@ -32,23 +32,25 @@ let
   ntfyUrl = config.homelab.ntfyUrl or "https://ntfy.internal.crussell.io/homelab-alerts";
 
   # Bundle hosts/server-bubblebox/ alongside its included hosts/bubblebox-shared/
-  # base (and optional per-host overlay like hosts/bee/bubblebox/) into the Nix
-  # store (excluding README.md so doc-only edits never drift host toplevels).
-  # Preserving the sibling layout lets relative `include = [...]` resolve
-  # directly inside /nix/store, decoupling bee and bees from whatever branch or
-  # state ~/Code/cn happens to be on locally.
+  # base, optional per-host overlay (e.g. hosts/bee/bubblebox/), and any
+  # declared extraFiles (e.g. encrypted .age secrets) into the Nix store
+  # (excluding README.md so doc-only edits never drift host toplevels).
+  # Preserving the repo-relative layout lets relative `include = [...]` and
+  # `[[secrets]].src` resolve directly inside /nix/store, decoupling bee and
+  # bees from whatever branch or state ~/Code/cn happens to be on locally.
   serverProfilesRoot = lib.fileset.toSource {
-    root = ../hosts;
+    root = ../.;
     fileset = lib.fileset.unions (
       [
         (lib.fileset.difference ../hosts/server-bubblebox ../hosts/server-bubblebox/README.md)
         ../hosts/bubblebox-shared
       ]
       ++ lib.optional (cfg.hostProfileDir != null) (../hosts + "/${cfg.hostProfileDir}")
+      ++ cfg.extraFiles
     );
   };
   serverProfileRel = if cfg.hostProfileDir != null then cfg.hostProfileDir else "server-bubblebox";
-  serverProfileDir = "${serverProfilesRoot}/${serverProfileRel}";
+  serverProfileDir = "${serverProfilesRoot}/hosts/${serverProfileRel}";
 
   # bubblebox >= 0.5.0 reads the committed profile.lock directly beside the
   # symlinked profile.toml, handles 0444 Nix-store source blobs atomically,
@@ -196,6 +198,12 @@ in
       default = null;
       example = "bee/bubblebox";
       description = "Optional per-host bubblebox profile directory relative to hosts/ (overrides server-bubblebox while inheriting it via include).";
+    };
+
+    extraFiles = lib.mkOption {
+      type = lib.types.listOf lib.types.path;
+      default = [ ];
+      description = "Additional repo files (e.g. encrypted secrets/*.age referenced by [[secrets]]) bundled into the Nix store beside the server profile.";
     };
   };
 
