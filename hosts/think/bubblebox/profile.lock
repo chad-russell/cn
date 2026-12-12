@@ -400,7 +400,7 @@ blob = "22c525910bfae4ce02feeb04d8c5a9d7d625f9d10d74cdcf5b0458ba217646b3"
 
 [[file]]
 dst = ".config/mimeapps.list"
-blob = "e3209b9bae90d8362c62c91ca9e81a5dd8a0b95646d8408e184a4343e818cd26"
+blob = "fdcce1f0d4978c6c8a5f5bac9ee1edd911ef17a11f5b24221d51615530e05970"
 
 [[file]]
 dst = ".config/xdg-desktop-portal/portals.conf"
@@ -483,8 +483,8 @@ dst = ".local/bin/orca-desktop"
 blob = "fefe8d4fd884d8c8cf8a76f78a00e41c6517b31ca31b32dbee9e0b517be4a8ea"
 
 [[file]]
-dst = ".local/share/applications/orca.desktop"
-blob = "5f1a867c7e862fe27d37341688c98ee4c0ae72cd13e3dca8b97af7c2c58ce8f9"
+dst = ".local/share/applications/orca-ide.desktop"
+blob = "c6415e0b866584f88ba5075e544f545d7ba52d7c7d5cb50b204430ec55b2a2d5"
 
 [[file]]
 dst = ".local/share/icons/hicolor/512x512/apps/orca-ide.png"
