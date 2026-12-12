@@ -36,12 +36,9 @@ Configured in `hosts/gateway/caddy.nix` (public DNS `*.crussell.io` → `178.156
 | `homeassistant.crussell.io` | `10.10.0.51:8123` | Home Assistant (direct over Nebula; `10.10.0.2` in HA `trusted_proxies`) |
 | `jellyfin.crussell.io` | `10.10.0.6:8096` | Jellyfin (`bees`) |
 | `photos.crussell.io` | `10.10.0.6:2283` | Immich (`bees`) |
-| `datenight.crussell.io` | `10.10.0.6:7890` | Date Night restaurant picker (`bees`) |
 | `chex-mix-timer.crussell.io` | `10.10.0.6:8732` | Chex Mix Timer holiday PWA (`bees`) |
 | `kaneo.crussell.io` | `10.10.0.6:5173` | Kaneo PM (`bees`, WebSockets supported) |
 | `glen.crussell.io` | static `/srv/glen-site` | Google OAuth consent branding + privacy policy |
-| `noms.crussell.io` | `10.10.0.6:3097` | Noms food planner (`bees`); `/design/*` served statically from `/srv/noms` |
-| `purlinens-preview.crussell.io` | `10.10.0.12:3002` | Pürlin rebuild preview (`bee`, user unit `purlinens.service`) |
 | `git.crussell.io` | `127.0.0.1:3000` | Forgejo (`gateway`); Git-over-SSH uses `:2222` directly |
 
 ## Operations & Traps

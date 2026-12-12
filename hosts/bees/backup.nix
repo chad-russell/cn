@@ -29,7 +29,6 @@
       "/var/lib/prowlarr"
       "/var/lib/qBittorrent"
       "/var/lib/ntfy-sh"
-      "/var/lib/datenight"
       "/var/lib/redis-immich"
       # Beszel hub (SQLite: users, tokens, alert config, history) —
       # without this a bees rebuild loses the whole monitoring setup.
@@ -48,10 +47,6 @@
       # Kaneo (kaneo.crussell.io): db dumps + config; postgres lives in
       # a named podman volume, covered via /var/lib/containers/storage/volumes above.
       "/var/lib/kaneo"
-
-      # Noms (noms.crussell.io): sqlite lives under the user quadlet's
-      # bind-mount dir — ~/noms/data on bees.
-      "/home/crussell/noms/data"
 
       # Wankbank (wankbank.internal.crussell.io): sqlite reviews DB under the
       # user quadlet's bind-mount dir. db + -wal are backed up together —

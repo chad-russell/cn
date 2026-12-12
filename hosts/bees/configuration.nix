@@ -23,7 +23,6 @@
     ./immich-native.nix
     ./immich-quadlet.nix
     ./ntfy.nix
-    ./datenight.nix
     ./nsfw-suite.nix
     ./caddy.nix
     ./services.nix
