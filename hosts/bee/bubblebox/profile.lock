@@ -400,5 +400,5 @@ blob = "c08c2aac78679eaf0bdcda51ac9ebb8d9b7aefabff30dc9dee95617e9cb02137"
 
 [[quadlet]]
 name = "hindsight.container"
-blob = "089bbc3c4d8559e4086e248c1445b72d05d8042f36e89db7f72b2fc65045f180"
+blob = "2b8fee62db7b117734b54f62229c68e7f9263e9e723055194ef1c5ed5c47daa4"
 restart_triggers = ["secret:hindsight-env"]
