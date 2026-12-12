@@ -1,0 +1,4 @@
+# Direct-exec override: static Go ELF binary (zero PT_INTERP / DT_NEEDED).
+package = "restic"
+binary = "/usr/bin/restic"
+sandbox = "direct"

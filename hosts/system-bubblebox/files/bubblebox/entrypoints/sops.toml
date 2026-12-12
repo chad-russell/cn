@@ -1,0 +1,5 @@
+# Direct-exec override: static Go ELF binary (zero PT_INTERP / DT_NEEDED).
+# Uses host $EDITOR directly for interactive `sops <file>` editing.
+package = "sops"
+binary = "/usr/bin/sops"
+sandbox = "direct"

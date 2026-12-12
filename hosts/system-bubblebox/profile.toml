@@ -1,0 +1,52 @@
+# System-scope bubblebox pilot profile (`bubblebox --system`) for bees.
+#
+# Uses kernel-native composefs mounts (`mount.composefs` at `/run/bubblebox/<pkg>`)
+# and the 0 ms direct-exec fast path (`sandbox = "direct"` symlinks in
+# `/usr/local/bin/<pkg>` -> `/run/bubblebox/<pkg>/usr/bin/<pkg>`).
+#
+# Every package declared here is an empirically audited, truly static Go ELF
+# binary (zero PT_INTERP, zero DT_NEEDED) verified to execute directly on NixOS
+# without bubblewrap or nix-ld. Dynamically linked packages (rg, fd, jq, age,
+# gh, zoxide, bat, eza) stay sandboxed in user scope (`hosts/server-bubblebox/`)
+# or host-native in Nix.
+#
+# Refresh package digests against the signed bees cache and update profile.lock:
+#   sudo bubblebox --system source update personal
+#   sudo bubblebox --system --profile ~/Code/cn/hosts/system-bubblebox/profile.toml apply --refresh
+# Then review and commit hosts/system-bubblebox/profile.lock.
+packages = [
+  "fzf",
+  "oh-my-posh",
+  "restic",
+  "sops",
+  "yq",
+]
+
+[[source]]
+name = "personal"
+kind = "git"
+url = "git+https://git.crussell.io/chad/bubblebox-pkgs.git"
+
+[[cache]]
+name = "bees"
+url = "https://bubblebox.internal.crussell.io"
+public_key = "10c3f915ab56866211b0f30be0fcf724962d75dbcbe00a2f2cc4541de07112f0"
+
+# -- Direct-exec entrypoint overrides (/etc/bubblebox/entrypoints/*.toml) -----
+# In `--system` scope, `[[files]]` roots at `/etc`, so each entry lands at
+# `/etc/bubblebox/entrypoints/<pkg>.toml` and opts that verified static binary
+# into kernel composefs direct-exec (`sandbox = "direct"`).
+[[files]]
+dst = "bubblebox/entrypoints/fzf.toml"
+
+[[files]]
+dst = "bubblebox/entrypoints/oh-my-posh.toml"
+
+[[files]]
+dst = "bubblebox/entrypoints/restic.toml"
+
+[[files]]
+dst = "bubblebox/entrypoints/sops.toml"
+
+[[files]]
+dst = "bubblebox/entrypoints/yq.toml"

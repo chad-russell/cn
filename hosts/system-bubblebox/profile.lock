@@ -1,0 +1,69 @@
+id = "470e4fe1cdea39267159d1125b2b1878f66b28d02f2183cf8dd100575f8ffac5"
+created_at = 1797088960
+roots = [
+    "fzf",
+    "oh-my-posh",
+    "restic",
+    "sops",
+    "yq",
+]
+
+[[package]]
+name = "fzf"
+digest = "f531b86d295bf48f4c9d8a517b1243aeb46656a7a516f0d5fd3359d2cc61fef9"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "oh-my-posh"
+digest = "a5182e827174438b25a07f5e6822a6fdbff33eb5faec0e72eba70296a58fa29d"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "restic"
+digest = "5b36dc48466c986dcc0a75f1cab2d4ea336e532161b1971bb9700e114c0d92bd"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "sops"
+digest = "74bdac96bda939fb3a52b1377df6de2a4a239dc848201f2b27e696e304838772"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "yq"
+digest = "93d24ced9f9e98d2fb41886aa4cda5d46008fb434a8835bb83ffb33f7ff2b5d6"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[file]]
+dst = "bubblebox/entrypoints/fzf.toml"
+blob = "159dd03564a0eaeeb194cbb9dae512e9654ebcb6da0c2757e8b506606347a6a1"
+
+[[file]]
+dst = "bubblebox/entrypoints/oh-my-posh.toml"
+blob = "cde4847da2acbfee891ce1dc70e5a78ecf49cac46babbe67a169da5a3156a4a6"
+
+[[file]]
+dst = "bubblebox/entrypoints/restic.toml"
+blob = "09f663b1ab44eef830c2bb1a8c76e358f53d41946f230d164570d8ba7d45af37"
+
+[[file]]
+dst = "bubblebox/entrypoints/sops.toml"
+blob = "06b57a67136e977aceafd592ed3b082eff746618eefc67e130d87dfe87e5710d"
+
+[[file]]
+dst = "bubblebox/entrypoints/yq.toml"
+blob = "97ff6ce4cfd1015ff09742d74af7cee9e9eb7bb0c5ebb33d5442d17bdcfa19fb"
