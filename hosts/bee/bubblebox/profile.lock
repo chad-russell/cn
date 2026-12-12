@@ -364,10 +364,41 @@ name = "bubblebox-gc.timer"
 enabled = true
 blob = "dafd7a19efa3c626b04ff5d272a8b24837b8b19d6fdee97e2116148ff3ff4cd7"
 
+[[file]]
+dst = ".hindsight/coding-agent.json"
+blob = "5502e44715347f311be3f26021e04b0c93dd3b883f5ad4ea7a6c1ca8c61acef7"
+
+[[secret]]
+name = "hindsight-env"
+ciphertext_sha256 = "d065f321c83ae363c81beba3249794c070a6a7ecbc44957c667de0cc59d8718f"
+src = "../../../secrets/hindsight-env.age"
+mode = 256
+
 [[dir]]
 path = "filebrowser/data"
 mode = 504
 
+[[dir]]
+path = "comfylab-data/env"
+mode = 504
+
+[[dir]]
+path = "comfylab-data/images"
+mode = 504
+
+[[dir]]
+path = "comfylab-data/ssh"
+mode = 448
+
 [[quadlet]]
 name = "filebrowser.container"
 blob = "d1dd151ec54eebc67668fe34fefddb4c033381a142a79e7f83a26c683dcc52d2"
+
+[[quadlet]]
+name = "comfylab.container"
+blob = "c08c2aac78679eaf0bdcda51ac9ebb8d9b7aefabff30dc9dee95617e9cb02137"
+
+[[quadlet]]
+name = "hindsight.container"
+blob = "089bbc3c4d8559e4086e248c1445b72d05d8042f36e89db7f72b2fc65045f180"
+restart_triggers = ["secret:hindsight-env"]

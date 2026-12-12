@@ -1,0 +1,11 @@
+{
+  "apiUrl": "http://10.10.0.12:8888",
+  "autoReflect": false,
+  "autoSeed": false,
+  "codebaseSurvey": false,
+  "gitIngest": "message",
+  "pageTriggerType": "manual",
+  "reflectBudget": "low",
+  "retainSessions": false,
+  "serverMode": "self-hosted"
+}

@@ -24,7 +24,7 @@ Every file is encrypted to the single age key below. "Consumed by" is where the 
 | `gloo-api-key.age` | `GLOO_API_KEY` — Gloo AI platform access for work sessions and the Hermes gateway | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `hosts/bee/` |
 | `harmonia-signing-key.age` | Nix binary cache private signing key (`nix-cache.internal.crussell.io-1`) | `hosts/bees/harmonia.nix` |
 | `hermes-bee-env-glen.age` | Hermes Agent gateway environment on bee | `hosts/bee/` |
-| `hindsight-env.age` | `HINDSIGHT_API_LLM_API_KEY` + `HINDSIGHT_CP_ACCESS_KEY` | `hosts/bee/hindsight.nix` |
+| `hindsight-env.age` | `HINDSIGHT_API_LLM_API_KEY` + `HINDSIGHT_CP_ACCESS_KEY` | `hosts/bee/bubblebox/profile.toml` (bubblebox `[[secrets]]`) |
 | `kaneo-env.age` | Kaneo `POSTGRES_PASSWORD` + `AUTH_SECRET` | `hosts/bees/kaneo.nix` |
 | `openobserve-env.age` | OpenObserve root login (also the OTLP basic auth for every Vector shipper) and S3 keys that **duplicate `rustfs-env.age` — rotate both together** | `hosts/bees/`, `modules/vector-log-shipper.nix` (all four hosts) |
 | `openrouter-api-key.age` | OpenRouter API key | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `modules/dsh.nix` |

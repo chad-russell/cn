@@ -66,11 +66,9 @@ All paths are relative to `hosts/bee/`; `configuration.nix` imports each host mo
 - `disk-config.nix` — NVMe disk layout
 - `backup.nix` — Restic backup to NAS + S3
 - `tailscale.nix` — on-demand Tailscale
-- `bubblebox/` — bee-specific bubblebox overlay (inherits `hosts/server-bubblebox/`, adds `filebrowser` rootless quadlet + state dir)
+- `bubblebox/` — bee-specific bubblebox overlay (inherits `hosts/server-bubblebox/`, adds `filebrowser`, `comfylab`, and `hindsight` rootless quadlets, `hindsight-env` tmpfs secret, coding-agent policy, and state dirs)
 - `sweatshop.nix` + `sweatshop/` — Sweatshop rootless quadlet + nightly SQLite `VACUUM INTO` snapshot
-- `hindsight.nix` + `hindsight/` — Hindsight agent-memory quadlet + coding-agent policy
 - `artifacts.nix` + `artifacts-server.py` — static artifact server + catalog API
-- `comfylab.nix` + `comfylab/` — ComfyLab rootless quadlet
 - `tastyquant.nix` + `tastyquant-quadlets/` — tastyquant quadlets + weekday timers
 - `podman-auto-update.nix` — nightly rootless quadlet auto-update
 - `forgejo-runner.nix` — Forgejo Actions runner

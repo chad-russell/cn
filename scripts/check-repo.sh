@@ -276,10 +276,22 @@ for bdir, needs_lock in bubblebox_dirs:
                     f"{rel_bdir}/quadlets/{rel_q}: orphan quadlet not declared in {rel_bdir}/profile.toml"
                 )
 
+    secrets_entries = profile.get("secrets", [])
+    for entry in secrets_entries:
+        name = entry.get("name")
+        src = entry.get("src")
+        if not name or not src:
+            errors.append(f"{rel_bdir}/profile.toml: [[secrets]] entry missing name or src: {entry}")
+            continue
+        if not src.startswith(("~", "$")):
+            target = (bdir / src).resolve()
+            if not target.is_file():
+                errors.append(f"{rel_bdir}/profile.toml: [[secrets]] src not found: {src}")
+
     print(
         f"    {rel_bdir}: profile.toml{' & profile.lock' if needs_lock else ''} valid "
         f"({len(resolved_pkgs)} pkgs, {len(files_entries)} [[files]], {len(units_entries)} [[units]], "
-        f"{len(quadlets_entries)} [[quadlets]], no orphans)"
+        f"{len(quadlets_entries)} [[quadlets]], {len(secrets_entries)} [[secrets]], no orphans)"
     )
 
 # ── 4. Caddy route hostname coverage in docs/service-map.md ──────────

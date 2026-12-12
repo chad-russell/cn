@@ -1,7 +1,7 @@
 [Unit]
-Description=hindsight (ghcr.io/vectorize-io/hindsight) - agent memory API+MCP on Nebula @bee.nebula@:8888, UI :9999
-After=network-online.target
-Wants=network-online.target
+Description=hindsight (ghcr.io/vectorize-io/hindsight) - agent memory API+MCP on Nebula 10.10.0.12:8888, UI :9999
+After=network-online.target server-bubblebox-apply.service
+Wants=network-online.target server-bubblebox-apply.service
 
 [Container]
 Image=ghcr.io/vectorize-io/hindsight:latest
@@ -46,18 +46,16 @@ Environment=HINDSIGHT_API_ADMISSION_REFLECT_MAX_WAIT_MS=30000
 # surgery (upstream installation.md "Set a stable HINDSIGHT_API_WORKER_ID").
 Environment=HINDSIGHT_API_WORKER_ID=hindsight-bee
 # HINDSIGHT_API_LLM_API_KEY (OpenRouter) + HINDSIGHT_CP_ACCESS_KEY (UI
-# gate).
-# agenix file, owner crussell (proton-pass-env precedent for user-readable
-# secrets); /run/agenix is world-traversable so the user quadlet can read it.
-EnvironmentFile=/run/agenix/hindsight-env
+# gate), decrypted to tmpfs by bubblebox [[secrets]] (mode 0400, crussell).
+EnvironmentFile=%t/bubblebox/secrets/hindsight-env
 # Embedded PostgreSQL (pg0) wants a real /dev/shm — upstream docker run
 # uses --shm-size=1g; rootless podman's default is far smaller.
 PodmanArgs=--shm-size=1g
 # Nebula-only listeners, like filebrowser (D-017): never LAN-exposed; the
 # UI/API for other machines goes through bees Caddy
 # (hindsight.internal.crussell.io / hindsight-ui.internal.crussell.io).
-PublishPort=@bee.nebula@:8888:8888
-PublishPort=@bee.nebula@:9999:9999
+PublishPort=10.10.0.12:8888:8888
+PublishPort=10.10.0.12:9999:9999
 # Named volume → ~/.local/share/containers/storage/volumes/hindsight-data
 # (inside bee's restic path; the 9 GB image layers are excluded from backup
 # separately in backup.nix). Container user hindsight (UID 1000) owns the

@@ -13,7 +13,7 @@ in
   # after the coding-plan experiment starved interactive quota) +
   # HINDSIGHT_CP_ACCESS_KEY (UI gate). Deployed 0400
   # owner=crussell so the rootless user quadlet can read it
-  # (hosts/bee/hindsight.nix).
+  # (hosts/bee/bubblebox/profile.toml, bubblebox [[secrets]]).
   "hindsight-env.age".publicKeys = [ crussell ];
 
   # ── Z.AI API key (opencode) ───────────────────

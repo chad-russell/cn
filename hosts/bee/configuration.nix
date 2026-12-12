@@ -24,16 +24,17 @@ in
     # Hermes Agent gateway + hermes-serve API (pinned to v1.0.0 in flake.nix)
     ./hermes.nix
     # Per-host bubblebox overlay (inherits hosts/server-bubblebox/ and adds
-    # bee-only [[dirs]] + rootless [[quadlets]], starting with filebrowser).
+    # bee-only [[dirs]], [[secrets]], dotfiles, and rootless [[quadlets]]:
+    # filebrowser, comfylab, hindsight).
     {
-      services.homelab-bubblebox.hostProfileDir = "bee/bubblebox";
+      services.homelab-bubblebox = {
+        hostProfileDir = "bee/bubblebox";
+        extraFiles = [ ../../secrets/hindsight-env.age ];
+      };
     }
     # Static artifact host (artifacts.internal.crussell.io) — dsh skills
     # `artifacts` + `design` publish into ~/artifacts; this serves them
     ./artifacts.nix
-    # Hindsight agent-memory server (hindsight.internal.crussell.io) —
-    # API+MCP :8888, UI :9999, rootless quadlet; coding agents connect here.
-    ./hindsight.nix
     # Renamed sweatshop successor (https://sweatshop.internal.crussell.io).
     # Old app retired; repo retained as chad/sweatshop-legacy.
     ./sweatshop.nix
@@ -56,9 +57,6 @@ in
     # Journald → OpenObserve shipper (central logs on bees)
     ../../modules/vector-log-shipper.nix
     ./tastyquant.nix
-    # comfylab (https://comfylab.internal.crussell.io) — mobile ComfyUI
-    # front-end, rootless quadlet on 10.10.0.12:3350 (CI-built zot image).
-    ./comfylab.nix
     # Rootless podman API on Nebula :8750 for sweatshop sandboxes
     ../../modules/sweatshop-sandbox-host.nix
     {

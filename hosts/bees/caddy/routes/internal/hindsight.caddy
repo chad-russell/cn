@@ -1,5 +1,5 @@
 # Hindsight agent-memory server (bee — rootless quadlet hindsight.service,
-# hosts/bee/hindsight.nix). API :8888 serves the data plane incl. the
+# hosts/bee/bubblebox/profile.toml). API :8888 serves the data plane incl. the
 # per-bank MCP endpoint (http(s)://hindsight.internal.crussell.io/mcp/{bank}/)
 # used by every wired coding agent. flush_interval -1: MCP streamable HTTP
 # rides SSE — without unbuffered flushing, server-sent events queue in Caddy
