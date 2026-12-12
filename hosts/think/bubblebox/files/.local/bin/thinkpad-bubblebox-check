@@ -2,51 +2,85 @@
 # thinkpad-bubblebox-check — daily drift + update check for the bubblebox
 # user layer on think, run by thinkpad-bubblebox-check.timer (bubblebox [[units]]).
 #
-# Delegates the shared read-only drift (`plan`), update (`plan --refresh`), and
-# fingerprint-deduplicated ntfy alert logic to `bubblebox-check` (installed onto
-# PATH by modules/bubblebox-host.nix from scripts/bubblebox-check.sh), then runs
-# think-only desktop checks (dconf overrides + transitional wants-symlink check).
+# Delegates read-only drift (`plan`, including convergent unit wants-symlink
+# checks in bubblebox >= 0.6.0), update (`plan --refresh`), and
+# fingerprint-deduplicated ntfy alerting to native `bubblebox check`, then runs
+# think-only desktop checks (dconf overrides).
 #
 # Applying stays manual on purpose: the lock is a committed artifact, so an
 # upgrade is a reviewed `cjust bubblebox-upgrade` + commit, not a silent
 # background mutation.
 set -euo pipefail
 
-CHECK_SCRIPT=""
-for candidate in \
-  "${BUBBLEBOX_CHECK_SCRIPT:-}" \
-  "/run/current-system/sw/bin/bubblebox-check" \
-  "$HOME/Code/cn/scripts/bubblebox-check.sh"; do
-  if [ -n "$candidate" ] && [ -r "$candidate" ]; then
-    CHECK_SCRIPT="$candidate"
-    break
-  fi
+BB="${BUBBLEBOX_BIN:-bubblebox}"
+NTFY="${BUBBLEBOX_NTFY:-https://ntfy.internal.crussell.io/homelab-alerts}"
+STATE_DIR="${BUBBLEBOX_STATE_DIR:-$HOME/.local/state/thinkpad-bubblebox-check}"
+
+DRY_RUN=false
+PASSTHROUGH=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dry-run)
+      DRY_RUN=true
+      PASSTHROUGH+=("$1")
+      ;;
+    *)
+      PASSTHROUGH+=("$1")
+      ;;
+  esac
+  shift
 done
-if [ -z "$CHECK_SCRIPT" ]; then
-  echo "missing shared bubblebox-check script (run: sudo nixos-rebuild switch --flake .#think)" >&2
-  exit 1
-fi
 
-# shellcheck source=/dev/null
-source "$CHECK_SCRIPT"
-
-bb_run_check \
+check_out="$("$BB" check \
   --host "think" \
-  --state-dir "${BUBBLEBOX_STATE_DIR:-$HOME/.local/state/thinkpad-bubblebox-check}" \
-  --cache-skip-note "normal away from home" \
+  --ntfy "$NTFY" \
+  --state-dir "$STATE_DIR" \
   --drift-source "hosts/think/bubblebox (profile.toml + lock)" \
   --drift-fix "cjust bubblebox-apply (preview: cjust bubblebox-plan)" \
   --upgrade-hint "cjust bubblebox-upgrade, then commit hosts/think/bubblebox/profile.lock" \
-  --no-healthy \
-  "$@"
+  "${PASSTHROUGH[@]}")"
+printf '%s\n' "$check_out"
 
 # If the cache was unreachable (away from home / Nebula down), skip the extra
 # checks too because ntfy is also internal-only.
-if [ "${BB_SKIPPED_CACHE:-false}" = true ]; then
+if printf '%s\n' "$check_out" | grep -q 'unreachable — skipping'; then
   exit 0
 fi
 
-# ---- 3. dconf: declared defaults the user-db overrides ---------------------
+dconf_notify() {
+  local key="$1" fp="$2" title="$3" tags="$4" body="$5"
+  local sf="$STATE_DIR/$key"
+  if [ "$DRY_RUN" = true ]; then
+    echo "==> DRY-RUN ALERT ($key): $title [tags=$tags fp=$fp]"
+    printf '%s\n' "$body" | sed 's/^/    /'
+    return 0
+  fi
+  mkdir -p "$STATE_DIR"
+  if [ -r "$sf" ] && [ "$(cat "$sf")" = "$fp" ]; then
+    echo "==> $key: alert already sent for fingerprint $fp"
+    return 0
+  fi
+  if curl -fsS --max-time 10 \
+    -H "Title: $title" \
+    -H "Tags: $tags" \
+    -d "$body" \
+    "$NTFY" >/dev/null; then
+    printf '%s' "$fp" >"$sf"
+  else
+    echo "warn: failed to post ntfy alert for $key" >&2
+  fi
+}
+
+dconf_clear_state() {
+  local key="$1"
+  [ "$DRY_RUN" = true ] && return 0
+  rm -f "$STATE_DIR/$key"
+}
+
+# Clean up legacy state file from the retired <0.6.0 wants-symlink check.
+dconf_clear_state units-enabled
+
+# ---- dconf: declared defaults the user-db overrides -------------------------
 # (dconf-bubblebox status exits 1 when a declared key carries a DIFFERENT
 # local value — a Settings tweak that diverges from the repo. Shadow copies
 # (same value) are reported but don't alert: `dconf-bubblebox adopt` clears
@@ -54,98 +88,14 @@ fi
 if [ -x "$HOME/.local/bin/dconf-bubblebox" ] && [ -d "$HOME/.config/dconf/bubblebox.d" ]; then
   if out=$("$HOME/.local/bin/dconf-bubblebox" status 2>&1); then
     echo "==> dconf: no overrides ($(sed -n 's/^shadowed.*: //p' <<<"$out") shadowed)"
-    bb_clear_state dconf
+    dconf_clear_state dconf
   else
     ov=$(grep '^  ~ ' <<<"$out" || true)
     echo "==> dconf overrides:"
     printf '%s\n' "$ov" | sed 's/^/  /'
-    bb_notify dconf "$(sha256sum <<<"$ov" | cut -c1-16)" "think dconf: settings diverge from repo" "gear" \
+    dconf_notify dconf "$(sha256sum <<<"$ov" | cut -c1-16)" "think dconf: settings diverge from repo" "gear" \
       "Local values differ from hosts/think/bubblebox/files/.config/dconf/bubblebox.d:
 ${ov}
 Keep them: copy into the keyfile + commit. Drop them: dconf-bubblebox accept <key>"
   fi
 fi
-
-# ---- 4. unit enablement: wants symlinks bubblebox < 0.6.0 can't see --------
-# Transitional check: delete once chad/bubblebox v0.6.0's convergent
-# sync_units/plan_units (which checks WantedBy symlinks directly) is deployed
-# on think. Auto-skips once `bubblebox --version` reports >= 0.6.0 so drift and
-# units-enabled never double-alert during the transition.
-bb_version_lt_060() {
-  local ver="$1" sorted
-  [ -z "$ver" ] && return 0
-  sorted="$(printf '%s\n0.6.0\n' "$ver" | sort -V)"
-  [ "${sorted%%$'\n'*}" != "0.6.0" ]
-}
-
-bb_ver="$("$BB" --version 2>/dev/null || true)"
-bb_ver="${bb_ver#bubblebox }"
-bb_ver="${bb_ver%% *}"
-
-if bb_version_lt_060 "$bb_ver"; then
-  profile="${BUBBLEBOX_PROFILE:-${HOME%/}/Code/cn/hosts/think/bubblebox/profile.toml}"
-  # A missing/unreadable profile must FAIL LOUD, not read as "healthy"
-  # (empty unit list) — that would silently disable this whole check.
-  if [ ! -r "$profile" ]; then
-    echo "unit-enablement check: cannot read profile at $profile" >&2
-    exit 1
-  fi
-  pairs="$(
-    python3 - "$profile" <<'PY'
-import pathlib, re, sys, tomllib
-
-suffixes = (".service", ".timer", ".path", ".socket", ".target", ".mount", ".slice", ".scope")
-seen = set()
-units = {}
-
-def walk(p: pathlib.Path) -> None:
-    p = p.resolve()
-    if p in seen:
-        return
-    seen.add(p)
-    data = tomllib.load(p.open("rb"))
-    for inc in data.get("include", []):
-        walk(p.parent / inc)
-    for u in data.get("units", []):
-        name = u.get("name", "")
-        if not name:
-            continue
-        fname = name if name.endswith(suffixes) else f"{name}.service"
-        units[fname] = (bool(u.get("enable", False)), p.parent / "units" / fname)
-
-walk(pathlib.Path(sys.argv[1]))
-for fname, (enabled, unit_path) in units.items():
-    if not enabled or not unit_path.is_file():
-        continue
-    for line in unit_path.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"^\s*WantedBy\s*=\s*(.+)$", line)
-        if m:
-            for tgt in m.group(1).split():
-                print(f"{fname}\t{tgt}")
-PY
-  )"
-  missing="$(printf '%s\n' "$pairs" | while IFS=$'\t' read -r unit tgt; do
-    # NB: plain if — under set -e an && chain whose LAST executed test fails
-    # (the common case on a HEALTHY machine: [ ! -e ] is false) would kill the
-    # whole script with exit 1 on the healthy path.
-    if [ -n "$unit" ] && [ ! -e "$HOME/.config/systemd/user/$tgt.wants/$unit" ]; then
-      printf '%s (missing from %s.wants)\n' "$unit" "$tgt"
-    fi
-  done)"
-  if [ -n "$missing" ]; then
-    echo "==> unit enablement:"
-    printf '%s\n' "$missing" | sed 's/^/    /'
-    bb_notify units-enabled "$(printf '%s' "$missing" | sha256sum | cut -c1-16)" \
-      "think: enabled unit(s) lost their wants symlink" "warning" \
-      "Units declared enable=true in profile.toml but not enabled on disk:
-$missing
-These will NOT auto-start at next login. Fix: systemctl --user enable --now <unit>"
-  else
-    echo "==> unit enablement: all wants symlinks present"
-    bb_clear_state units-enabled
-  fi
-else
-  bb_clear_state units-enabled
-fi
-
-echo "==> healthy"
