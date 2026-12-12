@@ -199,3 +199,5 @@ Inventory, key placement, and rotation: [secrets/README.md](secrets/README.md).
 ## Skills
 
 OpenCode and dsh sessions also load global skills from the `chad/skills` repo (`~/.agents/skills`), among them `homelab-ops`, `forgejo-pr`, `proton-pass`, `logs`, `outage-triage`, and `homelab-health-monitoring`. Not every harness loads them, so this repo's own docs stay self-sufficient; the skills add procedure detail.
+
+For lightweight personal apps, stateful dashboards, and prototypes (Cloudflare Workers + SQLite Durable Objects on `crussell.dev` via the `chad/lab` monorepo, rather than opening `cn` PRs), see [skills/prototype-app/SKILL.md](skills/prototype-app/SKILL.md) (installed declaratively into all harness skill dirs by `modules/ai-harnesses.nix`).

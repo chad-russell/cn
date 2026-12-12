@@ -32,7 +32,9 @@ let
       "ZHIPU_API_KEY:zai-api-key" \
       "OPENROUTER_API_KEY:openrouter-api-key" \
       "GLOO_API_KEY:gloo-api-key" \
-      "FORGEJO_TOKEN:forgejo-token"; do
+      "FORGEJO_TOKEN:forgejo-token" \
+      "CLOUDFLARE_API_TOKEN:cloudflare-lab-token" \
+      "CLOUDFLARE_ACCOUNT_ID:cloudflare-lab-token"; do
       _bb_var="''${_bb_pair%%:*}"
       _bb_file="''${_bb_pair#*:}"
       eval "_bb_cur=\''${''${_bb_var}:-}"
@@ -84,9 +86,28 @@ in
       (wrapWithAgentSecrets opencode)
       (wrapWithAgentSecrets agents.antigravity-cli)
       (wrapWithAgentSecrets unstable.cursor-cli)
+      (wrapWithAgentSecrets pkgs.wrangler)
+      pkgs.nodejs_22
       pkgs.forgejo-cli
     ]
     ++ lib.optional cfg.enable t3code;
+
+    # Declaratively link in-repo global agent skills into ~/.agents/skills and
+    # each coding harness's skill directory across bee, bees, and think.
+    system.activationScripts.prototype-app-skill = lib.stringAfter [ "users" ] ''
+      home_dir=${lib.escapeShellArg config.users.users.crussell.home}
+      if id -u crussell >/dev/null 2>&1 && [ -d "$home_dir" ]; then
+        for dir in \
+          "$home_dir/.agents/skills" \
+          "$home_dir/.claude/skills" \
+          "$home_dir/.codex/skills" \
+          "$home_dir/.config/opencode/skills" \
+          "$home_dir/.gemini/config/skills"; do
+          ${pkgs.util-linux}/bin/runuser -u crussell -- ${pkgs.coreutils}/bin/mkdir -p "$dir"
+          ${pkgs.util-linux}/bin/runuser -u crussell -- ${pkgs.coreutils}/bin/ln -sfn ${../skills/prototype-app} "$dir/prototype-app"
+        done
+      fi
+    '';
 
     # Keep the user manager running at boot without an SSH session (servers).
     users.users.crussell.linger = lib.mkIf cfg.enable true;
@@ -110,6 +131,7 @@ in
           config.age.secrets.gloo-api-key.path
           config.age.secrets.openrouter-api-key.path
           config.age.secrets.forgejo-token.path
+          config.age.secrets.cloudflare-lab-token.path
         ];
         # Let an existing SSH-managed server finish before taking over its
         # port and ~/.t3 data. A busy port skips startup without a retry loop.

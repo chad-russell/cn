@@ -52,6 +52,14 @@ in
   # every beszel-agent. Created after first booting the hub.
   "beszel-agent-env.age".publicKeys = [ crussell ];
 
+  # ── Cloudflare Workers/DO rapid-prototyping token (glen, crussell.dev) ──
+  # CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID scoped strictly to Account
+  # Workers Scripts (Write) + Account Settings (Read) and Zone crussell.dev
+  # Workers Routes (Write), DNS (Write), Zone (Read). Explicitly NO Zero
+  # Trust / Access permissions. Consumed by modules/agent-secrets.nix on
+  # bee, bees, and think for stock `wrangler deploy` / `wrangler delete`.
+  "cloudflare-lab-token.age".publicKeys = [ crussell ];
+
   # ── Proton Pass agent token for bee ("Glen" vault) ───────────────
   # PROTON_PASS_PERSONAL_ACCESS_TOKEN (hermes-bee agent, 6m expiry — renew via
   # pass-cli agent renew) + PROTON_PASS_ENCRYPTION_KEY (env key provider for
