@@ -25,11 +25,13 @@ in
     ./hermes.nix
     # Per-host bubblebox overlay (inherits hosts/server-bubblebox/ and adds
     # bee-only [[dirs]], [[secrets]], dotfiles, and rootless [[quadlets]]:
-    # filebrowser, comfylab, hindsight).
+    # filebrowser, comfylab, hindsight), plus shared system-scope bubblebox
+    # (hosts/system-bubblebox/: kernel composefs direct-exec static binaries).
     {
       services.homelab-bubblebox = {
         hostProfileDir = "bee/bubblebox";
         extraFiles = [ ../../secrets/hindsight-env.age ];
+        systemProfile.enable = true;
       };
     }
     # Static artifact host (artifacts.internal.crussell.io) — dsh skills

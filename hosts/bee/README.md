@@ -34,6 +34,7 @@ Dev host running the local Nebula lighthouse, Hermes Agent, dsh web UI, and root
 | `quadview.service` | user (`crussell`) | `10.10.0.12:7476` | `quadview` API-only peer for `bees`'s unified fleet dashboard (`quadview.internal.crussell.io/?host=bee`, `modules/quadview.nix`) |
 | `forgejo-runner-bee.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`seddit-rust:host`, `ubuntu-latest:host`; supplementary `podman` group) |
 | `server-bubblebox-apply.service` + `server-bubblebox-check.timer` | user (`crussell`) | on switch/boot + daily | Auto-applies deployed `hosts/server-bubblebox/` profile + lock and checks for drift/CI updates (`modules/bubblebox-host.nix`) |
+| `bubblebox-mount.service` + `bubblebox-system-apply.service` + `bubblebox-system-check.timer` | system | boot + on switch + daily | Runs `bubblebox --system` (`hosts/system-bubblebox/`): kernel composefs mounts at `/run/bubblebox/<pkg>`, 0 ms direct-exec symlinks in `/usr/local/bin`, and daily drift/update checks (`modules/bubblebox-host.nix`) |
 | `wol-watch.timer` | system | timer every 2 min | Pings `bees`/`nas` LAN IPs; sends WoL magic packets after 3 consecutive misses (~6 min) |
 | `beszel-agent.service` | system | outbound WebSocket | Host metrics pushed to `beszel.internal.crussell.io` (no inbound port) |
 | `vector.service` | system | outbound (`10.10.0.6:5080`) | Journald → OpenObserve log shipper |

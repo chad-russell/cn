@@ -1,6 +1,6 @@
 # hosts/system-bubblebox/ — system-scope bubblebox pilot (`bubblebox --system`)
 
-Declarative system-scope bubblebox profile piloted on `bees` via `services.homelab-bubblebox.systemProfile.enable = true` in `hosts/bees/configuration.nix` (wired by `modules/bubblebox-host.nix`).
+Declarative system-scope bubblebox profile enabled on `bee` (directly via `services.homelab-bubblebox.systemProfile.enable = true` in `hosts/bee/configuration.nix`) and `bees` (inherited by per-host overlay `hosts/bees/system-bubblebox/profile.toml` via `profileDir = "bees/system-bubblebox"` in `hosts/bees/configuration.nix`; wired by `modules/bubblebox-host.nix`).
 
 Unlike the rootless user profile (`hosts/server-bubblebox/`, which uses userspace FUSE mounts under `/run/user/$UID/bubblebox` and `bwrap` wrapper scripts in `~/.local/bin`), `--system` scope uses:
 
