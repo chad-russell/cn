@@ -1,36 +1,37 @@
-id = "41252233b16631d1d3684488d886840aa5c97cf1da8983face6e81000b1d2a26"
-created_at = 1796966799
+id = "85889c4d1f1366ec602f525932ffe50132b3070e3724fffc1e8376548ae423f7"
+created_at = 1797088880
 roots = [
     "age",
     "age-keygen",
     "aws",
     "bat",
-    "bc",
     "cloudflared",
     "dust",
     "eza",
-    "fastfetch",
-    "fd",
     "gh",
     "htop",
     "nvim",
     "oh-my-posh",
     "pnpm",
+    "rust-dev",
+    "slack",
+    "sops",
+    "tokei",
+    "yazi",
+    "zoxide",
+    "bc",
+    "fastfetch",
+    "fd",
     "psql",
     "railway",
+    "restic",
     "rg",
-    "rust-dev",
-    "sops",
-    "slack",
     "terraform",
-    "tokei",
     "uv",
     "vicinae",
     "witr",
     "ghostty",
     "wezterm",
-    "yazi",
-    "zoxide",
 ]
 
 [[package]]
@@ -58,16 +59,8 @@ kind = "cache"
 url = "https://bubblebox.internal.crussell.io"
 
 [[package]]
-name = "bc"
-digest = "0cf574c8a840a5fb922bc408e8e817dddb81ff54b56fd7704475729b78608066"
-
-[package.origin]
-kind = "cache"
-url = "https://bubblebox.internal.crussell.io"
-
-[[package]]
 name = "cloudflared"
-digest = "a965a0cc82a1484a90c8fb9a0e9f8b698829d528544bc1ac108b7515dfc28304"
+digest = "b84502fd617dd57d6528debb7eb57b7e4acd2c53866c69bfab1ac5221c8f7569"
 
 [package.origin]
 kind = "import"
@@ -84,22 +77,6 @@ url = "https://bubblebox.internal.crussell.io"
 [[package]]
 name = "eza"
 digest = "c3f30aa35f4225d3848fc798c1b80c0bec41c26347587439d4e97ed3a7c2a967"
-
-[package.origin]
-kind = "cache"
-url = "https://bubblebox.internal.crussell.io"
-
-[[package]]
-name = "fastfetch"
-digest = "a167f6147f76ba2c487f165458802f58d5c97f88d83992ec2282d513c02ecaed"
-
-[package.origin]
-kind = "cache"
-url = "https://bubblebox.internal.crussell.io"
-
-[[package]]
-name = "fd"
-digest = "08a0f43d9faaaccff7b6922e87c29e914af061de16a347409c33cb3b7aa995f0"
 
 [package.origin]
 kind = "cache"
@@ -138,6 +115,14 @@ kind = "cache"
 url = "https://bubblebox.internal.crussell.io"
 
 [[package]]
+name = "fd"
+digest = "08a0f43d9faaaccff7b6922e87c29e914af061de16a347409c33cb3b7aa995f0"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
 name = "oh-my-posh"
 digest = "a5182e827174438b25a07f5e6822a6fdbff33eb5faec0e72eba70296a58fa29d"
 
@@ -148,6 +133,70 @@ url = "https://bubblebox.internal.crussell.io"
 [[package]]
 name = "pnpm"
 digest = "bfaf9bf81d3f94f992d2cf32f60b4f927dbb33b759346ba6ceaf844dde2a6109"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "rust-dev"
+digest = "4cf2c40320e273eda22e60409827a58e700dcf89109e0cda5caa7d5759bcc7cd"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "slack"
+digest = "d14bca8fb73035400c92941095fc078af3f47f4df6bb43e315bf5f033e91a4d1"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "sops"
+digest = "74bdac96bda939fb3a52b1377df6de2a4a239dc848201f2b27e696e304838772"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "tokei"
+digest = "df25369d392c672a26fe98cb56435ea7929d7e13513d52ff4496989b8277ad97"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "yazi"
+digest = "0cac221d19a249a43a47f1773ade947cc5220a015b7edbcbe448bef7de98abbe"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "zoxide"
+digest = "1a21798f748b5d6213503f36f803955bc72b458357b121794ab25898f3a4c5c0"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "bc"
+digest = "0cf574c8a840a5fb922bc408e8e817dddb81ff54b56fd7704475729b78608066"
+
+[package.origin]
+kind = "cache"
+url = "https://bubblebox.internal.crussell.io"
+
+[[package]]
+name = "fastfetch"
+digest = "a167f6147f76ba2c487f165458802f58d5c97f88d83992ec2282d513c02ecaed"
 
 [package.origin]
 kind = "cache"
@@ -170,24 +219,8 @@ kind = "cache"
 url = "https://bubblebox.internal.crussell.io"
 
 [[package]]
-name = "rust-dev"
-digest = "4cf2c40320e273eda22e60409827a58e700dcf89109e0cda5caa7d5759bcc7cd"
-
-[package.origin]
-kind = "cache"
-url = "https://bubblebox.internal.crussell.io"
-
-[[package]]
-name = "sops"
-digest = "74bdac96bda939fb3a52b1377df6de2a4a239dc848201f2b27e696e304838772"
-
-[package.origin]
-kind = "cache"
-url = "https://bubblebox.internal.crussell.io"
-
-[[package]]
-name = "slack"
-digest = "d14bca8fb73035400c92941095fc078af3f47f4df6bb43e315bf5f033e91a4d1"
+name = "restic"
+digest = "5b36dc48466c986dcc0a75f1cab2d4ea336e532161b1971bb9700e114c0d92bd"
 
 [package.origin]
 kind = "cache"
@@ -196,14 +229,6 @@ url = "https://bubblebox.internal.crussell.io"
 [[package]]
 name = "terraform"
 digest = "2ca745fe2ceeb952639677d2e71cc7a5b6a98663278e490139a9069c53773c87"
-
-[package.origin]
-kind = "cache"
-url = "https://bubblebox.internal.crussell.io"
-
-[[package]]
-name = "tokei"
-digest = "df25369d392c672a26fe98cb56435ea7929d7e13513d52ff4496989b8277ad97"
 
 [package.origin]
 kind = "cache"
@@ -248,98 +273,6 @@ digest = "dc200f987587abdbc31bbb34c94b72853c59ce6488428e76e82737848eb51a34"
 [package.origin]
 kind = "cache"
 url = "https://bubblebox.internal.crussell.io"
-
-[[package]]
-name = "yazi"
-digest = "0cac221d19a249a43a47f1773ade947cc5220a015b7edbcbe448bef7de98abbe"
-
-[package.origin]
-kind = "cache"
-url = "https://bubblebox.internal.crussell.io"
-
-[[package]]
-name = "zoxide"
-digest = "1a21798f748b5d6213503f36f803955bc72b458357b121794ab25898f3a4c5c0"
-
-[package.origin]
-kind = "cache"
-url = "https://bubblebox.internal.crussell.io"
-
-[[file]]
-dst = ".zshrc"
-blob = "5a523fe62e02c7bf39941d5cfe38b776059949563c04675de9d11b9b25084a32"
-
-[[file]]
-dst = ".zshenv"
-blob = "3e06237b511db8aa972cc1f8b5f0c8b8aa348ce64bdb5493ea16e7ed56e06ad8"
-
-[[file]]
-dst = ".aws/config"
-blob = "bf267d56bc1f95e351c0c8790cc5277662163bcb14858f16c889af444fdea17e"
-
-[[file]]
-dst = ".config/oh-my-posh.json"
-blob = "0c71369635e68245321ad0a35e0cfc55c70eb5aa7f5fe5f30b00ec272936d241"
-
-[[file]]
-dst = ".config/environment.d/10-bubblebox.conf"
-blob = "c4e804a18dc787a05aaea363d6cad9c566538718d347a74f582241eb3e2e7106"
-
-[[file]]
-dst = ".config/environment.d/20-dconf.conf"
-blob = "afd46a9fcf2efcbfb19675dfb71aa30b28e8149f64ec94a4e92fa9d7ad3ea62e"
-
-[[file]]
-dst = ".config/dconf/bubblebox.profile"
-blob = "1a4f653f7cf2a3218dc0e8c5dfb561132fb4c662f24e74bf92e6269c60f6d9a7"
-
-[[file]]
-dst = ".config/dconf/bubblebox.d/00-thinkpad"
-blob = "6fc1ba474023ced6d7b71d4d498bc196e4bd531a71d22d8ff64009b6b4a7abb9"
-
-[[file]]
-dst = ".gitconfig"
-blob = "2ab2402e8aabffb816c70449e8efccc4e481d8006b16fd3e1e6256917ed80722"
-
-[[file]]
-dst = ".config/mimeapps.list"
-blob = "4ed6973ccfcc60c3315c7d72936840a2e72532e227e41d1255886a4e8fcbfca7"
-
-[[file]]
-dst = ".config/xdg-desktop-portal/portals.conf"
-blob = "1a51f9ee34d7655e2d92c5983e28a99a126e1759860b9f612646231795121b36"
-
-[[file]]
-dst = ".config/monitors.xml"
-blob = "b3e095b5b4d3966c9947dfef867fc7b5126f06bfaa4681cd297ec61ddb73bd23"
-
-[[file]]
-dst = ".config/gtk-3.0/settings.ini"
-blob = "0c8e6e2d117ca1a3ede6147d71f26ed6327bafb63a434a44f53d8792b14a7e40"
-
-[[file]]
-dst = ".config/gtk-4.0/settings.ini"
-blob = "0c8e6e2d117ca1a3ede6147d71f26ed6327bafb63a434a44f53d8792b14a7e40"
-
-[[file]]
-dst = ".config/autostart/app.zen_browser.zen.desktop"
-blob = "adcae00df6a942f87e8b9cdce98f8a0b17b54cf3befba08deae0f6e7ac21230a"
-
-[[file]]
-dst = ".config/autostart/ghostty.desktop"
-blob = "a200a2fc2132972d290b430ba5b31ad9193743dde67af5cc10fcb749a5ccef8e"
-
-[[file]]
-dst = ".local/share/flatpak/overrides/global"
-blob = "5d6eea2bbc15f62c76874a306520b1a2b02ece168331b738df8e091fde7d7d90"
-
-[[file]]
-dst = ".config/ghostty/config"
-blob = "a347ec306961a12244f31f87d448e1ea5ffcb021ef5d442b454de193daf2c69e"
-
-[[file]]
-dst = ".config/wezterm/wezterm.lua"
-blob = "ca657f4fc50b9f3b4fdedfd408db616000518120fb35355d952d9470fefda91a"
 
 [[file]]
 dst = ".config/nvim/init.lua"
@@ -426,12 +359,88 @@ dst = ".config/nvim/queries/markdown/highlights.scm"
 blob = "7d662ce4f3e05739344f796b23c3433fe185e08672e31f3dc57982c3a9cc1ffe"
 
 [[file]]
+dst = ".config/oh-my-posh.json"
+blob = "0c71369635e68245321ad0a35e0cfc55c70eb5aa7f5fe5f30b00ec272936d241"
+
+[[file]]
 dst = ".config/bubblebox/entrypoints/sops.toml"
 blob = "9ffabf45272cabb52ab2e305956c7834265aff6ed7b1c968f53607719ad0cb4f"
 
 [[file]]
-dst = ".config/bubblebox/entrypoints/fj.toml"
-blob = "7e91b4887ac82f81f180c7d26fc510ed63eba02e418bc55d30dc39024b774b58"
+dst = ".zshrc"
+blob = "5a523fe62e02c7bf39941d5cfe38b776059949563c04675de9d11b9b25084a32"
+
+[[file]]
+dst = ".zshenv"
+blob = "e9553de01e582c832950eb6ca8852f98870710ac6a3b63bbbf06a3e87e4d31ec"
+
+[[file]]
+dst = ".aws/config"
+blob = "bf267d56bc1f95e351c0c8790cc5277662163bcb14858f16c889af444fdea17e"
+
+[[file]]
+dst = ".config/environment.d/10-bubblebox.conf"
+blob = "46a446e72e5960067dfc0874b97802811eaf18056d46b1ecd1d45a3263fc29c1"
+
+[[file]]
+dst = ".config/environment.d/20-dconf.conf"
+blob = "42d04c4f2fbc7fb0c07d7724d3d13f996c6fe3ab40bcdac25915b06a9d61748d"
+
+[[file]]
+dst = ".config/dconf/bubblebox.profile"
+blob = "d498c8f4c893bd31b5056fcdc25dd6d9b18f49818ee3caa30269403e6327ce2e"
+
+[[file]]
+dst = ".config/dconf/bubblebox.d/00-thinkpad"
+blob = "6fc1ba474023ced6d7b71d4d498bc196e4bd531a71d22d8ff64009b6b4a7abb9"
+
+[[file]]
+dst = ".gitconfig"
+blob = "22c525910bfae4ce02feeb04d8c5a9d7d625f9d10d74cdcf5b0458ba217646b3"
+
+[[file]]
+dst = ".config/mimeapps.list"
+blob = "e3209b9bae90d8362c62c91ca9e81a5dd8a0b95646d8408e184a4343e818cd26"
+
+[[file]]
+dst = ".config/xdg-desktop-portal/portals.conf"
+blob = "1a51f9ee34d7655e2d92c5983e28a99a126e1759860b9f612646231795121b36"
+
+[[file]]
+dst = ".config/monitors.xml"
+blob = "b3e095b5b4d3966c9947dfef867fc7b5126f06bfaa4681cd297ec61ddb73bd23"
+
+[[file]]
+dst = ".config/gtk-3.0/settings.ini"
+blob = "0c8e6e2d117ca1a3ede6147d71f26ed6327bafb63a434a44f53d8792b14a7e40"
+
+[[file]]
+dst = ".config/gtk-4.0/settings.ini"
+blob = "0c8e6e2d117ca1a3ede6147d71f26ed6327bafb63a434a44f53d8792b14a7e40"
+
+[[file]]
+dst = ".config/autostart/app.zen_browser.zen.desktop"
+blob = "adcae00df6a942f87e8b9cdce98f8a0b17b54cf3befba08deae0f6e7ac21230a"
+
+[[file]]
+dst = ".config/autostart/ghostty.desktop"
+blob = "1948fa54c4d93d93562cddfcd805f92812718d92261a78f54c3adbac6045a0ed"
+
+[[file]]
+dst = ".local/share/flatpak/overrides/global"
+blob = "5d6eea2bbc15f62c76874a306520b1a2b02ece168331b738df8e091fde7d7d90"
+
+[[file]]
+dst = ".config/ghostty/config"
+blob = "a347ec306961a12244f31f87d448e1ea5ffcb021ef5d442b454de193daf2c69e"
+
+[[file]]
+dst = ".config/wezterm/wezterm.lua"
+blob = "ca657f4fc50b9f3b4fdedfd408db616000518120fb35355d952d9470fefda91a"
+
+[[file]]
+dst = ".config/bubblebox/entrypoints/restic.toml"
+blob = "ce5d80ecb1064ebce38d780a600861f9ef249cc7e5988ddda1cfba938440da26"
 
 [[file]]
 dst = ".local/bin/zen-browser"
@@ -443,7 +452,7 @@ blob = "6a304f3d03011b1a70eb4e9297300efe8c249f9c5133332435e2dd1a6c9ea254"
 
 [[file]]
 dst = ".local/share/applications/physcad.desktop"
-blob = "b91abe7b8274ccfd9324a20a8f2d858ee699cd061fa18dc5b8180d5826b4d826"
+blob = "6060ca7615cb86b68c835754a042dc18028cfdfc384d5b6ae5e30d64784c814b"
 
 [[file]]
 dst = ".local/share/icons/hicolor/512x512/apps/physcad.png"
@@ -459,19 +468,31 @@ blob = "3aa0e562d127b337a377af8d4277a06baf0d019e1e988bc1fb802959803b4863"
 
 [[file]]
 dst = ".local/bin/t3code"
-blob = "034098c0f14246ff693aa3e4dd94460d80aab70dcc5d832ddb9e3201ed7ec8c2"
+blob = "26c1a1d0b7d9db5b882505ab52893770941ea7060ccbeaba4b618eb5c75d149d"
 
 [[file]]
 dst = ".local/share/applications/t3code.desktop"
-blob = "9a37961cfa6dd60f65aaad8400c7617b21863dd838e63c0a5987dd2da650602f"
+blob = "9f96b98c500b927bee6d4a45d7d1fc300781a0d3eca991a59a4397560284f3ab"
 
 [[file]]
 dst = ".local/share/icons/hicolor/512x512/apps/t3code.png"
 blob = "49d5693955be2d14660d2a58eb456db0971ccfbcfc8a52db0c7f866c87beffdf"
 
 [[file]]
+dst = ".local/bin/orca-desktop"
+blob = "fefe8d4fd884d8c8cf8a76f78a00e41c6517b31ca31b32dbee9e0b517be4a8ea"
+
+[[file]]
+dst = ".local/share/applications/orca.desktop"
+blob = "5f1a867c7e862fe27d37341688c98ee4c0ae72cd13e3dca8b97af7c2c58ce8f9"
+
+[[file]]
+dst = ".local/share/icons/hicolor/512x512/apps/orca-ide.png"
+blob = "d61af203949af19b2b9841184d4db9e8e39ecd822b00887cff489f36de5180d4"
+
+[[file]]
 dst = ".local/bin/thinkpad-bubblebox-check"
-blob = "52ccb3c8277b7bfb81fc112f0e243b1964a99f8561caebdfd31c7cc700ec5882"
+blob = "7529f0cd0454dc19125874bfd015fa7ac145d61220a5e0f567464bcb2defd042"
 
 [[file]]
 dst = ".local/bin/dconf-bubblebox"
@@ -479,15 +500,25 @@ blob = "bf301232e9964791fa50b5cc23d444433942ad276c39e30a16e760a138cce6c4"
 
 [[file]]
 dst = ".local/share/applications/wezterm.desktop"
-blob = "3e05eb7fae2aafa8633757fbb4a89acad85c8d7a266e66d7cd24795a83db9cc6"
+blob = "609db11b40cfe0257fa56b847b04aa7cb3c8d37c42cb3da3e55c93fa1e3f4e2d"
 
 [[file]]
 dst = ".local/share/applications/ghostty.desktop"
-blob = "1512d2a7df17ca87693d33175e35648dae817ffaf30b00831447fa376b34eca7"
+blob = "49ee1ca3b9a5ba098df7007359e8f11b9bd7c6e9e56899fe0e21bfb60518a041"
 
 [[file]]
 dst = ".config/vicinae/settings.json"
-blob = "17ad3d1609fc9625d5d0b6642ac08736d3b15c901660456159241ff1ab4d7d0c"
+blob = "9ad9db31be33340b71366771bf5abec0ecb99aa17a02de63f35e8f3b3adde9ac"
+
+[[unit]]
+name = "bubblebox-gc.service"
+enabled = false
+blob = "7cdd4ad519e08ea2fd1032efb9bfb6d6d9d4a740fc52d86b4a1ae9cc7f4fc2d8"
+
+[[unit]]
+name = "bubblebox-gc.timer"
+enabled = true
+blob = "dafd7a19efa3c626b04ff5d272a8b24837b8b19d6fdee97e2116148ff3ff4cd7"
 
 [[unit]]
 name = "vicinae"
@@ -515,14 +546,45 @@ enabled = true
 blob = "c6a0c8e90f6beb8c5a4e11db8cf3248b21902ece65140d9722fedd654b5de78d"
 
 [[unit]]
-name = "bubblebox-gc.service"
-enabled = false
-blob = "7cdd4ad519e08ea2fd1032efb9bfb6d6d9d4a740fc52d86b4a1ae9cc7f4fc2d8"
-
-[[unit]]
-name = "bubblebox-gc.timer"
+name = "bubblebox-secrets-unlock.service"
 enabled = true
-blob = "dafd7a19efa3c626b04ff5d272a8b24837b8b19d6fdee97e2116148ff3ff4cd7"
+blob = "5f50374df02d310fa0d69e6e18ba1b4914138e567277fcc1daefefd4b1454c60"
+
+[[secret]]
+name = "zai-api-key"
+ciphertext_sha256 = "f20da4984e55f8924849157ebcba5bdb728ad9f145defb7136000a450f305883"
+src = "../../../secrets/zai-api-key.age"
+mode = 256
+
+[[secret]]
+name = "gloo-api-key"
+ciphertext_sha256 = "1c70bd0275465849740fbb1699155fec2c0617b96684fb0a477e58d7949bf30b"
+src = "../../../secrets/gloo-api-key.age"
+mode = 256
+
+[[secret]]
+name = "openrouter-api-key"
+ciphertext_sha256 = "0126329d41f49a36400ed8a4969102d751ea40739a60ce58fec74f1bc78cb1c8"
+src = "../../../secrets/openrouter-api-key.age"
+mode = 256
+
+[[secret]]
+name = "forgejo-token"
+ciphertext_sha256 = "1a5b1e430f23c9c7f70bc95a357860fcc068d9bf7938cc0538bc7a0b343837ce"
+src = "../../../secrets/forgejo-token.age"
+mode = 256
+
+[[secret]]
+name = "restic-password-think"
+ciphertext_sha256 = "45168c7b551962a11645f020fe70944bcd935c3f63859a3ea6a7fb9c803536ea"
+src = "../../../secrets/restic-password-think.age"
+mode = 256
+
+[[secret]]
+name = "restic-s3-credentials"
+ciphertext_sha256 = "ca663ba4bb580b07f939376c0e723112e32261f95e59065f231e49fe3046a2ff"
+src = "../../../secrets/restic-s3-credentials.age"
+mode = 256
 
 [flatpak]
 installation = "user"

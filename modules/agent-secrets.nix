@@ -29,43 +29,52 @@ let
   };
 in
 {
-  age.secrets = {
-    zai-api-key = userSecret ../secrets/zai-api-key.age;
-    gloo-api-key = userSecret ../secrets/gloo-api-key.age;
-    openrouter-api-key = userSecret ../secrets/openrouter-api-key.age;
-    forgejo-token = userSecret ../secrets/forgejo-token.age;
-    forgejo-cli-keys = userSecret ../secrets/forgejo-cli-keys.age;
+  options.homelab.agentSecrets.exportToZshenv = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Export shared provider + Forgejo tokens into every crussell zsh shell via /etc/zshenv. Disable on hosts that inject secrets per-tool via bubblebox [[secrets]].";
   };
 
-  # Materialize ~/.local/share/forgejo-cli/keys.json from agenix so T3 Code's
-  # Forgejo provider (`fj`) recognizes git.crussell.io on every host (bee,
-  # bees, think) without manual per-host login state.
-  system.activationScripts.forgejo-cli-keys = lib.stringAfter [ "users" "agenix" "agenixInstall" ] ''
-    src=${lib.escapeShellArg config.age.secrets.forgejo-cli-keys.path}
-    home_dir=${lib.escapeShellArg crussellHome}
-    dir="$home_dir/.local/share/forgejo-cli"
-    dst="$dir/keys.json"
-    if [ -r "$src" ] && id -u crussell >/dev/null 2>&1 && [ -d "$home_dir" ]; then
-      ${pkgs.util-linux}/bin/runuser -u crussell -- ${pkgs.coreutils}/bin/mkdir -p "$dir"
-      ${pkgs.coreutils}/bin/chmod 0700 "$dir"
-      if [ -L "$dst" ] || [ ! -f "$dst" ] || ! ${pkgs.diffutils}/bin/cmp -s "$src" "$dst"; then
-        tmp="$dst.tmp.$$"
-        ${pkgs.coreutils}/bin/install -m 0600 -o crussell -g ${lib.escapeShellArg crussellGroup} "$src" "$tmp"
-        ${pkgs.coreutils}/bin/mv -f "$tmp" "$dst"
-      fi
-    fi
-  '';
+  config = {
+    age.secrets = {
+      zai-api-key = userSecret ../secrets/zai-api-key.age;
+      gloo-api-key = userSecret ../secrets/gloo-api-key.age;
+      openrouter-api-key = userSecret ../secrets/openrouter-api-key.age;
+      forgejo-token = userSecret ../secrets/forgejo-token.age;
+      forgejo-cli-keys = userSecret ../secrets/forgejo-cli-keys.age;
+    };
 
-  # Load the four shared secrets in every zsh invocation for crussell
-  # across bee, bees, and think without invoking `age` or managing a
-  # tmpfs cache. Pre-existing env vars are left untouched.
-  # Never `set -eu` here — options leak into NixOS's /etc/zshrc.
-  environment.etc."zshenv".text = ''
-    if [ "$USER" = "crussell" ]; then
-      [ -z "''${ZHIPU_API_KEY:-}" ]      && [ -r /run/agenix/zai-api-key ]        && { set -a; . /run/agenix/zai-api-key; set +a; }
-      [ -z "''${OPENROUTER_API_KEY:-}" ] && [ -r /run/agenix/openrouter-api-key ] && { set -a; . /run/agenix/openrouter-api-key; set +a; }
-      [ -z "''${GLOO_API_KEY:-}" ]       && [ -r /run/agenix/gloo-api-key ]       && { set -a; . /run/agenix/gloo-api-key; set +a; }
-      [ -z "''${FORGEJO_TOKEN:-}" ]      && [ -r /run/agenix/forgejo-token ]      && { set -a; . /run/agenix/forgejo-token; set +a; }
-    fi
-  '';
+    # Materialize ~/.local/share/forgejo-cli/keys.json from agenix so T3 Code's
+    # Forgejo provider (`fj`) recognizes git.crussell.io on every host (bee,
+    # bees, think) without manual per-host login state.
+    system.activationScripts.forgejo-cli-keys = lib.stringAfter [ "users" "agenix" "agenixInstall" ] ''
+      src=${lib.escapeShellArg config.age.secrets.forgejo-cli-keys.path}
+      home_dir=${lib.escapeShellArg crussellHome}
+      dir="$home_dir/.local/share/forgejo-cli"
+      dst="$dir/keys.json"
+      if [ -r "$src" ] && id -u crussell >/dev/null 2>&1 && [ -d "$home_dir" ]; then
+        ${pkgs.util-linux}/bin/runuser -u crussell -- ${pkgs.coreutils}/bin/mkdir -p "$dir"
+        ${pkgs.coreutils}/bin/chmod 0700 "$dir"
+        if [ -L "$dst" ] || [ ! -f "$dst" ] || ! ${pkgs.diffutils}/bin/cmp -s "$src" "$dst"; then
+          tmp="$dst.tmp.$$"
+          ${pkgs.coreutils}/bin/install -m 0600 -o crussell -g ${lib.escapeShellArg crussellGroup} "$src" "$tmp"
+          ${pkgs.coreutils}/bin/mv -f "$tmp" "$dst"
+        fi
+      fi
+    '';
+
+    # Load the four shared secrets in every zsh invocation for crussell
+    # on hosts with exportToZshenv = true (servers). Disabled on think, where
+    # bubblebox [[secrets]] decrypts them into $XDG_RUNTIME_DIR/bubblebox/secrets
+    # and coding harnesses / AppImage launchers load them per-process.
+    # Never `set -eu` here — options leak into NixOS's /etc/zshrc.
+    environment.etc."zshenv".text = lib.mkIf config.homelab.agentSecrets.exportToZshenv ''
+      if [ "$USER" = "crussell" ]; then
+        [ -z "''${ZHIPU_API_KEY:-}" ]      && [ -r /run/agenix/zai-api-key ]        && { set -a; . /run/agenix/zai-api-key; set +a; }
+        [ -z "''${OPENROUTER_API_KEY:-}" ] && [ -r /run/agenix/openrouter-api-key ] && { set -a; . /run/agenix/openrouter-api-key; set +a; }
+        [ -z "''${GLOO_API_KEY:-}" ]       && [ -r /run/agenix/gloo-api-key ]       && { set -a; . /run/agenix/gloo-api-key; set +a; }
+        [ -z "''${FORGEJO_TOKEN:-}" ]      && [ -r /run/agenix/forgejo-token ]      && { set -a; . /run/agenix/forgejo-token; set +a; }
+      fi
+    '';
+  };
 }

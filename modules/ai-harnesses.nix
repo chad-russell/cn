@@ -21,6 +21,48 @@ let
     mkdir -p $out/bin
     ln -s ${agents.opencode2}/bin/opencode2 $out/bin/opencode
   '';
+
+  # On hosts that opt out of global /etc/zshenv secret exports (e.g. think),
+  # inject provider + Forgejo tokens per-process from bubblebox's tmpfs secrets
+  # directory (falling back to /run/agenix during rollout) only into coding
+  # harness CLIs, leaving every other shell and app environment clean.
+  loadAgentSecretsHook = ''
+    _bb_sec_dir="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bubblebox/secrets"
+    for _bb_pair in \
+      "ZHIPU_API_KEY:zai-api-key" \
+      "OPENROUTER_API_KEY:openrouter-api-key" \
+      "GLOO_API_KEY:gloo-api-key" \
+      "FORGEJO_TOKEN:forgejo-token"; do
+      _bb_var="''${_bb_pair%%:*}"
+      _bb_file="''${_bb_pair#*:}"
+      eval "_bb_cur=\''${''${_bb_var}:-}"
+      if [ -z "$_bb_cur" ]; then
+        if [ -r "$_bb_sec_dir/$_bb_file" ]; then
+          set -a; . "$_bb_sec_dir/$_bb_file"; set +a
+        elif [ -r "/run/agenix/$_bb_file" ]; then
+          set -a; . "/run/agenix/$_bb_file"; set +a
+        fi
+      fi
+    done
+    unset _bb_sec_dir _bb_pair _bb_var _bb_file _bb_cur
+  '';
+
+  wrapWithAgentSecrets =
+    pkg:
+    if config.homelab.agentSecrets.exportToZshenv then
+      pkg
+    else
+      pkgs.symlinkJoin {
+        name = "${pkg.name}-with-agent-secrets";
+        paths = [ pkg ];
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postBuild = ''
+          for bin in "$out"/bin/*; do
+            [ -e "$bin" ] || continue
+            wrapProgram "$bin" --run ${lib.escapeShellArg loadAgentSecretsHook}
+          done
+        '';
+      };
 in
 {
   imports = [ ./agent-secrets.nix ];
@@ -37,11 +79,11 @@ in
     # alongside ~/.local/share/forgejo-cli/keys.json (modules/agent-secrets.nix)
     # so T3 Code recognizes git.crussell.io as Forgejo and can browse/sync PRs.
     environment.systemPackages = [
-      agents.codex
-      agents.claude-code
-      opencode
-      agents.antigravity-cli
-      unstable.cursor-cli
+      (wrapWithAgentSecrets agents.codex)
+      (wrapWithAgentSecrets agents.claude-code)
+      (wrapWithAgentSecrets opencode)
+      (wrapWithAgentSecrets agents.antigravity-cli)
+      (wrapWithAgentSecrets unstable.cursor-cli)
       pkgs.forgejo-cli
     ]
     ++ lib.optional cfg.enable t3code;
