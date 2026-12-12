@@ -31,9 +31,10 @@ Dev host running the local Nebula lighthouse, Hermes Agent, dsh web UI, and root
 | `tastyquant-{desk,site,gateway,market}.service` | user (`crussell`) | `:3320` (desk), `:8808` (site), `127.0.0.1:8810` (gw), `:8811` (mkt) | Options quant desk (`trades.internal.crussell.io`); CI-built zot image `tastyquant/app:main`; state `~/tastyquant-data`; weekday timers `tastyquant-{scan,capture,sweep}` (`10:15`, `17:10`, `17:35` ET) |
 | `t3code-nix.service` | user (`crussell`) | `127.0.0.1:3773` | Headless T3 Code server (`modules/ai-harnesses.nix`); skips start if `:3773` is already bound |
 | `sagent.service` | user (`crussell`) | `10.10.0.12:7474` | `sagent` HTTP/SSE API server and web UI (`sagent-bee.internal.crussell.io`, `modules/sagent.nix`) |
-| `quadview.service` | user (`crussell`) | `10.10.0.12:7476` | `quadview` Podman/Quadlet/systemd dashboard and HTTP/SSE API (`quadview-bee.internal.crussell.io`, `modules/quadview.nix`) |
+| `quadview.service` | user (`crussell`) | `10.10.0.12:7476` | `quadview` API-only peer for `bees`'s unified fleet dashboard (`quadview.internal.crussell.io/?host=bee`, `modules/quadview.nix`) |
 | `forgejo-runner-bee.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`seddit-rust:host`, `ubuntu-latest:host`; supplementary `podman` group) |
 | `server-bubblebox-apply.service` + `server-bubblebox-check.timer` | user (`crussell`) | on switch/boot + daily | Auto-applies deployed `hosts/server-bubblebox/` profile + lock and checks for drift/CI updates (`modules/bubblebox-host.nix`) |
+| `bubblebox-mount.service` + `bubblebox-system-apply.service` + `bubblebox-system-check.timer` | system | boot + on switch + daily | Runs `bubblebox --system` (`hosts/system-bubblebox/`): kernel composefs mounts at `/run/bubblebox/<pkg>`, 0 ms direct-exec symlinks in `/usr/local/bin`, and daily drift/update checks (`modules/bubblebox-host.nix`) |
 | `wol-watch.timer` | system | timer every 2 min | Pings `bees`/`nas` LAN IPs; sends WoL magic packets after 3 consecutive misses (~6 min) |
 | `beszel-agent.service` | system | outbound WebSocket | Host metrics pushed to `beszel.internal.crussell.io` (no inbound port) |
 | `vector.service` | system | outbound (`10.10.0.6:5080`) | Journald → OpenObserve log shipper |

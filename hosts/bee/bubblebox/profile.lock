@@ -1,4 +1,4 @@
-id = "522b5ebd4811b271834742cc65a9c713ba99bbca132dc7ad2d1342691ee1fe53"
+id = "60a98524e1aaa4a87aecb16f1c4c9e7ddcc87ff1598023163efffe4eb7d9cc7b"
 created_at = 1797032275
 roots = [
     "age",
@@ -396,7 +396,7 @@ blob = "d1dd151ec54eebc67668fe34fefddb4c033381a142a79e7f83a26c683dcc52d2"
 
 [[quadlet]]
 name = "comfylab.container"
-blob = "c08c2aac78679eaf0bdcda51ac9ebb8d9b7aefabff30dc9dee95617e9cb02137"
+blob = "addaec8340f76938d8529bc2d0c2eefd03f8ac9adf02ee1994af9f5861e37f3c"
 
 [[quadlet]]
 name = "hindsight.container"

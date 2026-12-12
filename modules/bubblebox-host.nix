@@ -15,14 +15,15 @@
 # switch and boot (`server-bubblebox-apply.service`), and runs a daily
 # drift + update check with ntfy alerting (`server-bubblebox-check.timer`).
 #
-# Optional `systemProfile` mode (default-disabled; piloted on bees) enables
+# Optional `systemProfile` mode (default-disabled; enabled on bee and bees) enables
 # root/system-scope bubblebox (`bubblebox --system`) using kernel-native
 # composefs mounts (`mount.composefs` at `/run/bubblebox/<pkg>`) and the 0 ms
 # direct-exec fast path (`sandbox = "direct"` symlinks in `/usr/local/bin`).
-# Bundles hosts/system-bubblebox/ into the Nix store, links
-# `/etc/bubblebox/profile.toml`, preloads `erofs` + `overlay`, appends
-# `/usr/local/bin` to system PATH, and manages `bubblebox-mount.service`,
-# `bubblebox-system-apply.service`, and `bubblebox-system-check.{service,timer}`.
+# Bundles hosts/system-bubblebox/ (and optional per-host overlay `profileDir`)
+# into the Nix store, links `/etc/bubblebox/profile.toml`, preloads `erofs` +
+# `overlay`, appends `/usr/local/bin` to system PATH, and manages
+# `bubblebox-mount.service`, `bubblebox-system-apply.service`, and
+# `bubblebox-system-check.{service,timer}`.
 #
 # Imported by modules/base-server.nix (default-enabled on bee and bees)
 # and hosts/think/configuration.nix (explicitly enabled).
@@ -61,23 +62,27 @@ let
   serverProfileRel = if cfg.hostProfileDir != null then cfg.hostProfileDir else "server-bubblebox";
   serverProfileDir = "${serverProfilesRoot}/hosts/${serverProfileRel}";
 
-  # Bundle hosts/<systemProfile.profileDir>/ (default: hosts/system-bubblebox/)
-  # alongside hosts/bubblebox-shared/ and any extraFiles into the Nix store
-  # (excluding README.md so doc-only edits never drift host toplevels).
+  # Bundle hosts/system-bubblebox/ alongside hosts/bubblebox-shared/, optional
+  # per-host overlay (e.g. hosts/bees/system-bubblebox/), and any extraFiles
+  # into the Nix store (excluding README.md so doc-only edits never drift host
+  # toplevels). Preserving the repo-relative layout lets relative
+  # `include = ["../../system-bubblebox/profile.toml"]` and `[[secrets]].src`
+  # resolve directly inside /nix/store.
   systemProfileSrc = ../hosts + "/${cfg.systemProfile.profileDir}";
   systemProfileReadme = systemProfileSrc + "/README.md";
   systemProfilesRoot = lib.fileset.toSource {
     root = ../.;
     fileset = lib.fileset.unions (
       [
-        (
-          if builtins.pathExists systemProfileReadme then
-            lib.fileset.difference systemProfileSrc systemProfileReadme
-          else
-            systemProfileSrc
-        )
+        (lib.fileset.difference ../hosts/system-bubblebox ../hosts/system-bubblebox/README.md)
         ../hosts/bubblebox-shared
       ]
+      ++ lib.optional (cfg.systemProfile.profileDir != "system-bubblebox") (
+        if builtins.pathExists systemProfileReadme then
+          lib.fileset.difference systemProfileSrc systemProfileReadme
+        else
+          systemProfileSrc
+      )
       ++ cfg.systemProfile.extraFiles
     );
   };
@@ -358,8 +363,8 @@ in
       profileDir = lib.mkOption {
         type = lib.types.str;
         default = "system-bubblebox";
-        example = "system-bubblebox";
-        description = "System-scope bubblebox profile directory relative to hosts/. Bundled into the Nix store and linked at /etc/bubblebox/profile.toml.";
+        example = "bees/system-bubblebox";
+        description = "System-scope bubblebox profile directory relative to hosts/ (defaults to shared hosts/system-bubblebox/; per-host overlays inherit it via include). Bundled into the Nix store and linked at /etc/bubblebox/profile.toml.";
       };
 
       extraFiles = lib.mkOption {

@@ -1,3 +1,4 @@
+# Managed by bubblebox --system (hosts/bees/system-bubblebox/profile.toml).
 [Unit]
 Description=Linkding Bookmark Manager
 After=network-online.target

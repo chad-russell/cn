@@ -46,11 +46,27 @@
     {
       services.forgery.enable = true;
     }
-    # quadview CLI and quadview serve user unit on 10.10.0.6:7476
+    # quadview CLI and unified multi-host fleet hub on 10.10.0.6:7476
+    # (aggregates local bees + peer bee over Nebula into one web UI)
     ../../modules/quadview.nix
-    {
-      services.quadview.enable = true;
-    }
+    (
+      let
+        fleet = import ../../lib/fleet.nix;
+      in
+      {
+        services.quadview = {
+          enable = true;
+          hostRole = "production";
+          peers = [
+            {
+              name = "bee";
+              url = "http://${fleet.hosts.bee.nebula}:7476";
+              role = "dev";
+            }
+          ];
+        };
+      }
+    )
     # Nightly podman auto-update for system quadlets that set
     # AutoUpdate=registry (linkding, papra, sonarr, radarr,
     # prowlarr, qbittorrent); unlabeled quadlets are never touched
@@ -133,11 +149,14 @@
   # ── nix-ld — run dynamically-linked foreign binaries (npm/bun globals) ─
   programs.nix-ld.enable = true;
 
-  # ── System-scope bubblebox pilot (kernel composefs + direct-exec) ────
-  # Pilots `bubblebox --system` (`hosts/system-bubblebox/`) on bees with
-  # kernel-native `mount.composefs` mounts at /run/bubblebox/<pkg> and
-  # 0 ms direct-exec symlinks in /usr/local/bin for audited static Go binaries.
-  services.homelab-bubblebox.systemProfile.enable = true;
+  # ── System-scope bubblebox (kernel composefs + direct-exec + quadlets) ─
+  # Runs `bubblebox --system` via per-host overlay `hosts/bees/system-bubblebox/`
+  # (inherits shared static direct-exec binaries from `hosts/system-bubblebox/`
+  # and manages bees rootful Podman quadlets such as `linkding.container`).
+  services.homelab-bubblebox.systemProfile = {
+    enable = true;
+    profileDir = "bees/system-bubblebox";
+  };
 
   # ── Cargo bin on PATH ─────────────────────────────────────────────
   programs.zsh.interactiveShellInit = ''

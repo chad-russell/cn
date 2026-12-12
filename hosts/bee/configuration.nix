@@ -25,11 +25,13 @@ in
     ./hermes.nix
     # Per-host bubblebox overlay (inherits hosts/server-bubblebox/ and adds
     # bee-only [[dirs]], [[secrets]], dotfiles, and rootless [[quadlets]]:
-    # filebrowser, comfylab, hindsight).
+    # filebrowser, comfylab, hindsight), plus shared system-scope bubblebox
+    # (hosts/system-bubblebox/: kernel composefs direct-exec static binaries).
     {
       services.homelab-bubblebox = {
         hostProfileDir = "bee/bubblebox";
         extraFiles = [ ../../secrets/hindsight-env.age ];
+        systemProfile.enable = true;
       };
     }
     # Static artifact host (artifacts.internal.crussell.io) — dsh skills
@@ -68,9 +70,16 @@ in
         server.enable = false;
       };
     }
-    # quadview CLI and quadview serve user unit on 10.10.0.12:7476
+    # quadview CLI and API-only peer unit on 10.10.0.12:7476
+    # (aggregated by the bees hub into https://quadview.internal.crussell.io)
     ../../modules/quadview.nix
-    { services.quadview.enable = true; }
+    {
+      services.quadview = {
+        enable = true;
+        hostRole = "dev";
+        serveUi = false;
+      };
+    }
     ./forgejo-runner.nix # Actions runner for git.crussell.io (Forgejo on gateway)
     ./backup.nix
     ./tailscale.nix

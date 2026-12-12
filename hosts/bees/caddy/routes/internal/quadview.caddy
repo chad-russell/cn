@@ -1,19 +1,23 @@
-# quadview Podman/Quadlet/systemd dashboard and HTTP/SSE API (modules/quadview.nix).
-# Both hosts run `quadview serve` as crussell's lingering systemd user unit on
-# their Nebula IP, port 7476. Live journalctl -f log streaming
-# (/api/units/{scope}/{unit}/logs/stream) rides Server-Sent Events — flush
-# immediately. No auth on purpose: LAN/Nebula only, never route publicly.
+# quadview unified multi-host Podman/Quadlet/systemd dashboard and HTTP/SSE API
+# (modules/quadview.nix).
+# bees serves the single fleet UI and proxies peer hosts (e.g. bee:7476) over
+# Nebula, including live SSE journalctl -f streams (/api/hosts/{host}/.../stream).
+# Flush immediately for SSE. No auth on purpose: LAN/Nebula only, never public.
 
-@quadview-bees host quadview.internal.crussell.io quadview-bees.internal.crussell.io
-handle @quadview-bees {
+@quadview host quadview.internal.crussell.io
+handle @quadview {
     reverse_proxy @bees.nebula@:7476 {
         flush_interval -1
     }
 }
 
+# Legacy per-host bookmarks redirect straight into the focused host view.
+@quadview-bees host quadview-bees.internal.crussell.io
+handle @quadview-bees {
+    redir https://quadview.internal.crussell.io/?host=bees permanent
+}
+
 @quadview-bee host quadview-bee.internal.crussell.io
 handle @quadview-bee {
-    reverse_proxy @bee.nebula@:7476 {
-        flush_interval -1
-    }
+    redir https://quadview.internal.crussell.io/?host=bee permanent
 }
