@@ -37,11 +37,6 @@
     # fleet-wide Vector shipper; parquet in RustFS on nas)
     ./openobserve.nix
     ../../modules/vector-log-shipper.nix
-    # Rootless podman API on Nebula :8750 for sweatshop sandboxes
-    ../../modules/sweatshop-sandbox-host.nix
-    {
-      homelab.sweatshopSandboxHost.enable = true;
-    }
     # sagent + preview CLIs and sagent serve user unit on 10.10.0.6:7474
     ../../modules/sagent.nix
     {

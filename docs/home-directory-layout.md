@@ -9,7 +9,7 @@ Server home dirs are infrastructure runtime state, not personal workspaces. Ever
 3. **Rebuildable cache** — anything under `~/.cache`, `~/.npm`, etc. Safe to delete at any time; nobody may depend on its contents.
 4. **Trash** — `~/.local/share/trash`. Treat as deleted.
 
-Anything that fits none of these gets archived to trash or deleted. Dotfiles come from Nix (`modules/server-shell.nix`) or bubblebox (`hosts/server-bubblebox/`) only; a dotfile dir belonging to a retired tool is trash, not memorabilia. Interactive remote development runs through **Orca** (`~/orca/workspaces` git worktrees + optional Podman environments) on `bees` (primary) and `bee` (backup), alongside `sagent` sandboxes where isolated containers are wanted. **Sweatshop is deprecated/retired** and slated for removal; **T3 Code** (`~/.t3`) is being phased out in favor of Orca.
+Anything that fits none of these gets archived to trash or deleted. Dotfiles come from Nix (`modules/server-shell.nix`) or bubblebox (`hosts/server-bubblebox/`) only; a dotfile dir belonging to a retired tool is trash, not memorabilia. Interactive remote development runs through **Orca** (`~/orca/workspaces` git worktrees + optional Podman environments) on `bees` (primary) and `bee` (backup), alongside `sagent` sandboxes where isolated containers are wanted. **Sweatshop was retired 2026-12-12**; **T3 Code** (`~/.t3`) is being phased out in favor of Orca.
 
 ## Agent & Dev State Roots (`bee` and `bees`)
 
@@ -21,7 +21,7 @@ Anything that fits none of these gets archived to trash or deleted. Dotfiles com
 
 ## Inventory Snapshot (Updated 2026-12-11)
 
-- **bee:** `Code` (cn + repos), `orca` (Orca workspaces), `artifacts`, `filebrowser`, `personal`, `purlinens` (→ GitHub + Railway gitops, in progress), `sweatshop` / `sweatshop-data` (deprecated/retired, pending removal), `sweatshop-old` (retired app data, read-only), `tastyquant`, `comfylab-data`, `Gloo`.
+- **bee:** `Code` (cn + repos), `orca` (Orca workspaces), `artifacts`, `filebrowser`, `personal`, `purlinens` (→ GitHub + Railway gitops, in progress), `sweatshop` / `sweatshop-data` / `sweatshop-old` (retired 2026-12-12, awaiting deletion), `tastyquant`, `comfylab-data`, `Gloo`.
 - **bees:** `Code`, `orca` (Orca workspaces), `comfy-tools`, `noms`, `nsfw-suite`, `nsfw-suite-data`.
 
 This inventory is a snapshot, not live state — verify with `ls` before relying on it.

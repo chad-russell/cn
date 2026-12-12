@@ -25,14 +25,12 @@
     import /etc/caddy/imports/routes/internal/*.caddy
 }
 
-# sweatshop app previews — one subdomain per sandbox preview:
-# https://<slug>.preview.internal.crussell.io. Same upstream as
-# sweatshop.internal.crussell.io (bee @bee.nebula@:3330); sweatshop reads
-# the slug from the Host header (passed through untouched) and routes
-# to the right sandbox. The slug labels sit one level deeper than
-# *.internal.crussell.io, so this site needs its own wildcard cert —
-# same Route53 DNS challenge; DNS itself is already covered by the
-# zone's *.preview.internal wildcard (everything resolves to bees).
+# Preview environments — one subdomain per preview:
+# https://<slug>.preview.internal.crussell.io (served by routes/preview/*,
+# currently the `preview` CLI's `pv-*` prefix on @bees.nebula@:7080). The slug
+# labels sit one level deeper than *.internal.crussell.io, so this site needs
+# its own wildcard cert — same Route53 DNS challenge; DNS itself is already
+# covered by the zone's *.preview.internal wildcard (everything resolves to bees).
 *.preview.internal.crussell.io {
     tls {
         dns route53 {

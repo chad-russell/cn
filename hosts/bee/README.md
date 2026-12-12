@@ -25,8 +25,6 @@ Dev host running the local Nebula lighthouse, Hermes Agent, dsh web UI, and root
 | `hermes-serve.service` | system | `10.10.0.12:9119` | Hermes JSON-RPC/WebSocket API over Nebula for desktop/mobile remote clients (basic-auth plugin); since v1.0 it relays each client session to `hermes-agent.service` |
 | `dsh-web.service` + `dsh-web-proxy.socket` | system | `127.0.0.1:3080` → `10.10.0.12:3080` | DeepSeek Harness web UI (`dsh.internal.crussell.io`, relay `:3443`); default model `zai-coding/glm-5.3`; `DSH_HOME=/var/lib/dsh` is a local git repo (commit config edits in place; runtime state gitignored, restic-backed) |
 | `artifacts-server.service` | system | `10.10.0.12:8910` | Static artifact host (`artifacts.internal.crussell.io`); serves `~/artifacts` + catalog + `/-/delete`, `/-/reindex`, `/-/health`; keep-forever retention, restic-backed |
-| `sweatshop.service` | user (`crussell`) | `10.10.0.12:3330` | Sweatshop web app (`sweatshop.internal.crussell.io`) + Host-header sandbox previews (`*.preview.internal.crussell.io`); CI-built zot image `sweatshop/app:main`; state `~/sweatshop-data` with `23:05` `sweatshop-db-snapshot.timer` (`VACUUM INTO`) |
-| `sweatshop-podman-api.socket` | user (`crussell`) | `10.10.0.12:8750` | Socket-activated rootless Podman API for sweatshop sandboxes (Nebula firewall restricted to `10.10.0.12/32`) |
 | `hindsight.service` | user (`crussell`) | `10.10.0.12:8888` (API/MCP), `:9999` (UI) | Agent-memory server (`hindsight.internal.crussell.io`, `hindsight-ui.internal.crussell.io`); local BGE embeddings + MiniLM reranker, OpenRouter `deepseek/deepseek-v4-flash` extraction; embedded pg0 in volume `hindsight-data`; UI gated by `HINDSIGHT_CP_ACCESS_KEY`; policy `~/.hindsight/coding-agent.json` |
 | `filebrowser.service` | user (`crussell`) | `10.10.0.12:8093` | FileBrowser Quantum (`files.internal.crussell.io`); state `~/filebrowser/data` |
 | `comfylab.service` | user (`crussell`) | `10.10.0.12:3350` | Mobile ComfyUI front-end (`comfylab.internal.crussell.io`); CI-built zot image `comfylab/app:main`; state `~/comfylab-data` (incl. restricted SSH key for bees ComfyUI power toggle) |
@@ -47,7 +45,7 @@ Dev host running the local Nebula lighthouse, Hermes Agent, dsh web UI, and root
 
 ## Operations & Traps
 
-- **Rootless user quadlets:** `sweatshop`, `hindsight`, `filebrowser`, `comfylab`, and `tastyquant-*` run in `crussell`'s user manager (linger enabled). Operate them over root SSH with:
+- **Rootless user quadlets:** `hindsight`, `filebrowser`, `comfylab`, and `tastyquant-*` run in `crussell`'s user manager (linger enabled). Operate them over root SSH with:
   ```bash
   systemctl --machine=crussell@.host --user <status|restart|...> <unit>
   ```
@@ -67,10 +65,9 @@ All paths are relative to `hosts/bee/`; `configuration.nix` imports each host mo
 - `backup.nix` — Restic backup to NAS + S3
 - `tailscale.nix` — on-demand Tailscale
 - `bubblebox/` — bee-specific bubblebox overlay (inherits `hosts/server-bubblebox/`, adds `filebrowser`, `comfylab`, and `hindsight` rootless quadlets, `hindsight-env` tmpfs secret, coding-agent policy, and state dirs)
-- `sweatshop.nix` + `sweatshop/` — Sweatshop rootless quadlet + nightly SQLite `VACUUM INTO` snapshot
 - `artifacts.nix` + `artifacts-server.py` — static artifact server + catalog API
 - `tastyquant.nix` + `tastyquant-quadlets/` — tastyquant quadlets + weekday timers
 - `podman-auto-update.nix` — nightly rootless quadlet auto-update
 - `forgejo-runner.nix` — Forgejo Actions runner
 - `wol-watch.nix` — WoL watcher for `bees`/`nas`
-- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `forgery.nix`, `quadview.nix`, `dsh.nix`, `nebula-client.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `sweatshop-sandbox-host.nix`, `freshness-checks.nix`
+- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `forgery.nix`, `quadview.nix`, `dsh.nix`, `nebula-client.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `freshness-checks.nix`
