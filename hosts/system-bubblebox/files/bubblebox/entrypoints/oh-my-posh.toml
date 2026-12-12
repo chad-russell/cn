@@ -1,0 +1,5 @@
+# Direct-exec override: static Go ELF binary (zero PT_INTERP / DT_NEEDED).
+# Calls host-native git (/run/current-system/sw/bin/git) for prompt git segments.
+package = "oh-my-posh"
+binary = "/usr/bin/oh-my-posh"
+sandbox = "direct"

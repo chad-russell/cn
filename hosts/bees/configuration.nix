@@ -134,6 +134,12 @@
   # ── nix-ld — run dynamically-linked foreign binaries (npm/bun globals) ─
   programs.nix-ld.enable = true;
 
+  # ── System-scope bubblebox pilot (kernel composefs + direct-exec) ────
+  # Pilots `bubblebox --system` (`hosts/system-bubblebox/`) on bees with
+  # kernel-native `mount.composefs` mounts at /run/bubblebox/<pkg> and
+  # 0 ms direct-exec symlinks in /usr/local/bin for audited static Go binaries.
+  services.homelab-bubblebox.systemProfile.enable = true;
+
   # ── Cargo bin on PATH ─────────────────────────────────────────────
   programs.zsh.interactiveShellInit = ''
     path+=("$HOME/.cargo/bin")
