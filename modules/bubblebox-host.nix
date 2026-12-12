@@ -160,22 +160,6 @@ let
     "${repointScript}"
   '';
 
-  # Shared drift + update check script installed onto PATH on every bubblebox
-  # host (bee, bees, think) so server-bubblebox-check and thinkpad-bubblebox-check
-  # share one implementation of plan/summarize/fingerprint/ntfy logic.
-  bubbleboxCheck = pkgs.writeShellApplication {
-    name = "bubblebox-check";
-    runtimeInputs = [
-      bubblebox
-      pkgs.coreutils
-      pkgs.curl
-      pkgs.gnugrep
-      pkgs.gnused
-      pkgs.jq
-    ];
-    text = builtins.readFile ../scripts/bubblebox-check.sh;
-  };
-
   serverCheckScript = pkgs.writeShellScript "server-bubblebox-check" ''
     set -euo pipefail
 
@@ -186,8 +170,7 @@ let
       exit 0
     fi
 
-    exec "${bubbleboxCheck}/bin/bubblebox-check" \
-      --bubblebox "${bubblebox}/bin/bubblebox" \
+    exec "${bubblebox}/bin/bubblebox" check \
       --host "${hostname}" \
       --ntfy "''${BUBBLEBOX_NTFY:-${ntfyUrl}}" \
       --state-dir "''${BUBBLEBOX_STATE_DIR:-$HOME/.local/state/server-bubblebox-check}" \
@@ -216,7 +199,6 @@ in
 
         environment.systemPackages = [
           bubblebox
-          bubbleboxCheck
           pkgs.bubblewrap
           pkgs.fuse3
           pkgs.composefs
@@ -327,11 +309,7 @@ in
               bubblebox
               pkgs.bash
               pkgs.coreutils
-              pkgs.curl
               pkgs.git
-              pkgs.gnugrep
-              pkgs.gnused
-              pkgs.jq
               pkgs.bubblewrap
               pkgs.fuse3
               pkgs.composefs
