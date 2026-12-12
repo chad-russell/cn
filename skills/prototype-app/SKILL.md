@@ -70,9 +70,9 @@ Always start by copying `templates/do-app/` into `apps/<slug>/` rather than inve
    - Keep `"durable_objects"` and `"migrations"` (`"new_sqlite_classes"`) intact if using state.
 4. **Install, implement, and verify locally:**
    ```bash
-   pnpm install
-   pnpm run build
-   pnpm exec tsc --noEmit
+   npm install
+   npm run check
+   npm run build
    ```
    Test API routes locally with `wrangler dev` when non-trivial.
 5. **Deploy with stock `wrangler`:**
