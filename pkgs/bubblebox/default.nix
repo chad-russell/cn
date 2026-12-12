@@ -5,8 +5,7 @@
 # Packaged via autoPatchelfHook so it runs natively on NixOS without
 # relying on nix-ld or imperative ~/.local/bin installs.
 #
-# Bump: update `version` and `src.hash`, then refresh `bubblebox_version`
-# in hosts/think/Justfile.
+# Bump: update `version` and `src.hash`.
 
 {
   lib,
@@ -18,11 +17,11 @@
 
 stdenvNoCC.mkDerivation rec {
   pname = "bubblebox";
-  version = "0.5.0";
+  version = "0.6.0";
 
   src = fetchurl {
     url = "https://git.crussell.io/chad/bubblebox/releases/download/v${version}/bubblebox-v${version}-linux-x86_64.tar.gz";
-    hash = "sha256-7a5JJ8tqVprhbD55zEdHHtT57s++WWxKhmvqpArV51A=";
+    hash = "sha256-IXAdv+F8qBr7cs54VECpZUCmfwK7inbynt+ixwnOC1M=";
   };
 
   nativeBuildInputs = [ autoPatchelfHook ];
