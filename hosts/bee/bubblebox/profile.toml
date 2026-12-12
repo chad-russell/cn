@@ -1,0 +1,21 @@
+# bee host-specific bubblebox profile.
+#
+# Inherits shared server packages, dotfiles, and GC units from
+# ../../server-bubblebox/profile.toml (which includes
+# ../bubblebox-shared/profile.toml), and adds bee-only durable state
+# directories and rootless Podman quadlets (bubblebox >= 0.6.0).
+#
+# Refresh package digests against the bees cache and update profile.lock:
+#   bubblebox --profile ~/Code/cn/hosts/bee/bubblebox/profile.toml apply --refresh
+# Then review and commit hosts/bee/bubblebox/profile.lock.
+include = ["../../server-bubblebox/profile.toml"]
+
+# Durable state directory for FileBrowser Quantum (existing mode 0770 on bee).
+[[dirs]]
+path = "filebrowser/data"
+mode = 0o770
+
+# Rootless Podman quadlets managed declaratively by bubblebox (symlinked into
+# ~/.config/containers/systemd/, daemon-reload + trigger-aware try-restart).
+[[quadlets]]
+name = "filebrowser.container"

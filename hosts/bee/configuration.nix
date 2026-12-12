@@ -23,10 +23,11 @@ in
     ../../modules/dsh.nix
     # Hermes Agent gateway + hermes-serve API (pinned to v1.0.0 in flake.nix)
     ./hermes.nix
-    # filebrowser — nix-managed rootless quadlet (10.10.0.12:8093, D-017;
-    # replaces the manual container 2026-09-19). Buzz stack removed same
-    # day (D-014): buzz.nix, glen-buzz.nix, buzz-acp.nix deleted.
-    ./filebrowser.nix
+    # Per-host bubblebox overlay (inherits hosts/server-bubblebox/ and adds
+    # bee-only [[dirs]] + rootless [[quadlets]], starting with filebrowser).
+    {
+      services.homelab-bubblebox.hostProfileDir = "bee/bubblebox";
+    }
     # Static artifact host (artifacts.internal.crussell.io) — dsh skills
     # `artifacts` + `design` publish into ~/artifacts; this serves them
     ./artifacts.nix

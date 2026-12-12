@@ -26,7 +26,7 @@ Existing examples: `linkding.container`, `papra.container`, `caddy/caddy.contain
 
 ## Rootless Quadlet on bee
 
-bee's services run as rootless quadlets in crussell's user units rather than system units. Copy the pattern in `hosts/bee/tastyquant.nix` (the designated reference for a home-dir deployment checkout) or `hosts/bee/filebrowser.nix`, and keep to the [home directory layout](home-directory-layout.md). Operating notes are in [hosts/bee/README.md](../hosts/bee/README.md).
+bee's services run as rootless quadlets in crussell's user units rather than system units. Prefer declaring simple user quadlets under `hosts/bee/bubblebox/` (`[[dirs]]` + `[[quadlets]]`, see `hosts/bee/bubblebox/profile.toml` for `filebrowser.container`), or copy `hosts/bee/tastyquant.nix` for home-dir deployment checkouts with custom timers, and keep to the [home directory layout](home-directory-layout.md). Operating notes are in [hosts/bee/README.md](../hosts/bee/README.md).
 
 ## Caddy Route Change
 

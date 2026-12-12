@@ -66,7 +66,7 @@ All paths are relative to `hosts/bee/`; `configuration.nix` imports each host mo
 - `disk-config.nix` — NVMe disk layout
 - `backup.nix` — Restic backup to NAS + S3
 - `tailscale.nix` — on-demand Tailscale
-- `filebrowser.nix` + `filebrowser/` — FileBrowser Quantum rootless quadlet
+- `bubblebox/` — bee-specific bubblebox overlay (inherits `hosts/server-bubblebox/`, adds `filebrowser` rootless quadlet + state dir)
 - `sweatshop.nix` + `sweatshop/` — Sweatshop rootless quadlet + nightly SQLite `VACUUM INTO` snapshot
 - `hindsight.nix` + `hindsight/` — Hindsight agent-memory quadlet + coding-agent policy
 - `artifacts.nix` + `artifacts-server.py` — static artifact server + catalog API
