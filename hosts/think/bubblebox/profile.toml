@@ -161,100 +161,50 @@ dst = ".config/bubblebox/entrypoints/restic.toml"
 [[files]]
 dst = ".local/bin/zen-browser"
 
-# PhysCAD launcher / first-run installer. The AppImage itself is NOT a
-# dotfile — it lives version-named at ~/.local/opt/physcad/ and updates
-# itself (electron-updater against physcad.io/updates). This script only
-# bootstraps the download when missing and resolves the current file at
-# launch, so the menu entry never needs rewriting across self-updates.
+# Self-updating AppImage launchers (PhysCAD, T3 Code, Orca). The AppImage
+# payloads stay out of the bubblebox store under ~/.local/opt/ and update
+# themselves via electron-updater; these launchers bootstrap missing payloads
+# (manifest-verified sha512 + size) and keep menu Exec= paths stable.
 [[files]]
 dst = ".local/bin/physcad"
 
 [[files]]
-dst = ".local/share/applications/physcad.desktop"
-
-# PhysCAD icon, copied straight out of the AppImage's own
-# usr/share/icons/hicolor/1024x1024/apps/physcad.png — the brand mark, stable
-# across versions; re-extract only if PhysCAD ever changes it. It goes into
-# the 512x512 folder, not 1024x1024: an icon named in a .desktop file is
-# looked up by size folder, and only in folders the icon theme's index lists.
-# The stock index runs 16 to 512. In 1024x1024 it was never found, and the
-# launcher showed a generic icon. (The image keeps its 1024px; it is scaled.)
-[[files]]
-dst = ".local/share/icons/hicolor/512x512/apps/physcad.png"
-
-# PhysCAD's *.physcad MIME registration + document icon. Byte-identical to
-# what the app itself installs via its "linux integration" — which we DISABLE
-# (settings linuxIntegration.off=true) because it also plants a duplicate
-# version-pinned menu entry. Ours points at the launcher instead.
-[[files]]
-dst = ".local/share/mime/packages/physcad.xml"
-
-[[files]]
-dst = ".local/share/icons/hicolor/512x512/mimetypes/application-x-physcad.png"
-
-# T3 Code launcher / first-run installer — same model as physcad above.
-# The AppImage itself is NOT a dotfile: it lives version-free-named at
-# ~/.local/opt/t3code/T3-Code-x86_64.AppImage and updates itself
-# (electron-updater against the GitHub releases feed baked into the
-# AppImage — the same latest-linux.yml this script bootstraps from).
-# The script resolves the newest AppImage in that dir at launch (menu
-# entry and keybinds never need rewriting), exports
-# T3CODE_DESKTOP_LAUNCHER_PATH so the app's own hidden t3code:// URL
-# handler entry points at the launcher, and re-downloads (sha512-verified
-# against the feed) when the payload is missing.
-[[files]]
 dst = ".local/bin/t3code"
 
 [[files]]
-dst = ".local/share/applications/t3code.desktop"
-
-# T3 Code icon (512px hicolor), byte-identical to the official .deb's
-# usr/share/icons/hicolor/512x512/apps/t3code.png — the largest size
-# upstream ships, the brand mark, stable across versions; re-extract
-# only if T3 Code ever changes it.
-#
-# Icons here are found by name, so nothing may leave an icon-theme.cache in
-# ~/.local/share/icons/hicolor: the toolkit trusts such a cache for as long
-# as the folder's own date is not newer, and icons added beneath it since are
-# then invisible. One written there on 2026-12-08 hid this icon until it was
-# deleted. If you run gtk-update-icon-cache on that folder, run it again
-# after changing anything in it.
-[[files]]
-dst = ".local/share/icons/hicolor/512x512/apps/t3code.png"
-
-# Orca launcher / first-run installer — same model as t3code above.
-# The AppImage itself is NOT a dotfile: it lives version-free-named at
-# ~/.local/opt/orca/orca-linux.AppImage and updates itself (electron-updater
-# against stablyai/orca GitHub releases — the same latest-linux.yml this
-# script bootstraps from). The launcher is named `orca-desktop` (not `orca`
-# or `orca-ide`) so it neither shadows GNOME Orca nor collides with Orca's
-# own in-app CLI symlink (~/.local/bin/orca-ide).
-[[files]]
 dst = ".local/bin/orca-desktop"
 
+# Desktop integration for the self-updating AppImages above (kind = "dir"
+# creates per-file store symlinks and leaves app-owned files like
+# com.t3tools.T3Code.desktop and Flatpak exports untouched).
+#
+# Bubblebox-packaged GUI tools (ghostty, wezterm) no longer need entries here:
+# bubblebox >= 0.6.0 auto-exports their `<source>/<pkg>/desktop/*.desktop`
+# templates into ~/.local/share/applications/, rewrites Exec= to ~/.local/bin/,
+# and runs update-desktop-database (never writing a stale icon-theme.cache).
+#
+# Icon note: all hicolor PNGs live under 512x512 (never 1024x1024, which the
+# stock hicolor index ignores), and nothing may leave an icon-theme.cache in
+# ~/.local/share/icons/hicolor or newly added icons become invisible.
 [[files]]
-dst = ".local/share/applications/orca.desktop"
+dst = ".local/share/applications"
+kind = "dir"
 
-# Orca icon (512px hicolor), byte-identical to upstream's
-# usr/share/icons/hicolor/512x512/apps/orca-ide.png from the AppImage.
 [[files]]
-dst = ".local/share/icons/hicolor/512x512/apps/orca-ide.png"
+dst = ".local/share/icons/hicolor/512x512"
+kind = "dir"
 
-# bubblebox drift + update check (read-only `plan --json`; ntfy on drift or
-# new CI builds; never applies). Full story in the script header.
+[[files]]
+dst = ".local/share/mime/packages"
+kind = "dir"
+
+# bubblebox drift + update check (delegates to native `bubblebox check` + dconf).
 [[files]]
 dst = ".local/bin/thinkpad-bubblebox-check"
 # dconf declared-layer inspector: status (shadowed/overridden keys), adopt
 # (reset shadow copies so declared defaults show through), accept <key>.
 [[files]]
 dst = ".local/bin/dconf-bubblebox"
-
-# Application menu entries
-[[files]]
-dst = ".local/share/applications/wezterm.desktop"
-
-[[files]]
-dst = ".local/share/applications/ghostty.desktop"
 
 # vicinae settings: theme, providers, and launchPrefix = vicinae-launch (the
 # host-app escape). vicinae is the launcher under GNOME as well — its unit
