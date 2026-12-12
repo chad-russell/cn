@@ -167,22 +167,35 @@ if [ "$install_only" = 1 ]; then
   exit 0
 fi
 
-# Load provider + Forgejo tokens when launched from the desktop menu (no login
-# shell, so /etc/zshenv never ran). Reads NixOS agenix files in /run/agenix
-# (modules/agent-secrets.nix); pre-existing env vars are left untouched.
+# Load provider + Forgejo tokens per-process (think does not export them in
+# /etc/zshenv). Prefers bubblebox's tmpfs secrets dir (unlocking once on
+# demand if needed) with /run/agenix fallback; pre-existing env vars win.
+_orca_sec_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bubblebox/secrets"
+if [ ! -r "$_orca_sec_dir/gloo-api-key" ] && command -v bubblebox >/dev/null 2>&1; then
+  bubblebox secrets unlock >/dev/null 2>&1 || true
+fi
 _orca_load_secret() {
-  local var="$1" path="$2"
-  if [ -z "${!var:-}" ] && [ -r "$path" ]; then
+  local var="$1" name="$2"
+  if [ -n "${!var:-}" ]; then
+    return 0
+  fi
+  local path=""
+  if [ -r "$_orca_sec_dir/$name" ]; then
+    path="$_orca_sec_dir/$name"
+  elif [ -r "/run/agenix/$name" ]; then
+    path="/run/agenix/$name"
+  fi
+  if [ -n "$path" ]; then
     set -a
     # shellcheck disable=SC1090
     . "$path"
     set +a
   fi
 }
-_orca_load_secret ZHIPU_API_KEY /run/agenix/zai-api-key
-_orca_load_secret OPENROUTER_API_KEY /run/agenix/openrouter-api-key
-_orca_load_secret GLOO_API_KEY /run/agenix/gloo-api-key
-_orca_load_secret FORGEJO_TOKEN /run/agenix/forgejo-token
+_orca_load_secret ZHIPU_API_KEY zai-api-key
+_orca_load_secret OPENROUTER_API_KEY openrouter-api-key
+_orca_load_secret GLOO_API_KEY gloo-api-key
+_orca_load_secret FORGEJO_TOKEN forgejo-token
 
 # Run it. On NixOS, appimage-run extracts once into ~/.cache/appimage-run/<sha256>
 # and runs AppRun in a bwrap FHS env while exporting $APPIMAGE and $APPDIR.

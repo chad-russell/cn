@@ -29,18 +29,14 @@
 # no bubblebox [[files]] entry, and nothing to go stale in
 # ~/.local/share/icons/hicolor.
 #
-# WHAT THE LAUNCHER STRIPS. Until the app is pointed at bee it runs its
-# own LOCAL backend, and with nothing configured Hermes' provider ladder
-# falls through to OpenRouter and takes OPENROUTER_API_KEY from the
-# environment. /etc/zshenv exports the four shared agent secrets from
-# modules/agent-secrets.nix into every zsh invocation on this host, so
-# launched from a terminal the local backend would inherit
-# OPENROUTER_API_KEY and become a working, billable agent with its own
-# sessions, on a laptop that is supposed to have none. A menu launch has
-# no such env, which is why this is a rule and not a launch-time
-# convention: the wrapper unsets all four before Electron starts, and the
-# backend inherits the cleaned environment. bee's agent is untouched — it
-# runs on bee, from bee's own environment.
+# CLEAN ENVIRONMENT. Until the app is pointed at bee it runs its own LOCAL
+# backend, and with nothing configured Hermes' provider ladder falls through
+# to OpenRouter if OPENROUTER_API_KEY is in the environment. Because think
+# sets `homelab.agentSecrets.exportToZshenv = false` (injecting provider
+# tokens per-tool via bubblebox [[secrets]] instead of globally in
+# /etc/zshenv), terminal launches inherit a clean environment with no
+# OPENROUTER_API_KEY and no wrapper unset workaround is needed. bee's agent
+# is untouched — it runs on bee, from bee's own environment.
 #
 # WHAT IS DELIBERATELY NOT SET:
 #   - `hermes` on PATH. The app finds its backend by absolute path. (bee
@@ -60,11 +56,6 @@
 
 {
   environment.systemPackages = [
-    (hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.desktop.override {
-      # Keep in step with modules/agent-secrets.nix. `extraRun` (not
-      # `extraEnv`): makeWrapper runs each line in the wrapper shell at
-      # start, which is what an unset needs; --set would only add values.
-      extraRun = [ "unset OPENROUTER_API_KEY ZHIPU_API_KEY GLOO_API_KEY FORGEJO_TOKEN" ];
-    })
+    hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.desktop
   ];
 }
