@@ -20,7 +20,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | Unit | Type | Bind / Port | Purpose & Operational Notes |
 | --- | --- | --- | --- |
 | `nebula@homelab.service` | system | `10.10.0.6` (UDP `4242`) | Nebula overlay client |
-| `caddy.service` | quadlet (`systemd-caddy`) | `Network=host` (`:80`, `:443`, `:3443`; admin `127.0.0.1:2020`) | Internal Caddy with Route53 DNS-01 wildcard certs (`*.internal.crussell.io`, `*.preview.internal.crussell.io`, `*.podploy.internal.crussell.io`, `dsh.internal.crussell.io:3443`); also serves `/var/lib/bubblebox-cache` |
+| `caddy.service` | quadlet (`systemd-caddy`) | `Network=host` (`:80`, `:443`, `:3443`; admin `127.0.0.1:2020`) | Internal Caddy with Route53 DNS-01 wildcard certs (`*.internal.crussell.io`, `*.preview.internal.crussell.io`, `dsh.internal.crussell.io:3443`); also serves `/var/lib/bubblebox-cache` |
 | `ntfy-sh.service` | system | `0.0.0.0:8090` | Push notifications (`ntfy.internal.crussell.io`) |
 | `beszel.service` | system | `127.0.0.1:8091` | Beszel monitoring hub (`beszel.internal.crussell.io`; uses `8091` because `ntfy-sh` holds `8090`) |
 | `datenight.service` | system | `:7890` | Date Night restaurant picker (public via gateway `datenight.crussell.io`) |
@@ -56,7 +56,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `restic-backups-*.timer` | system | daily | Restic backups to NAS `/mnt/backups` + AWS S3 |
 | `podman-auto-update.timer` | system | nightly | Updates system quadlets labeled `AutoUpdate=registry` |
 
-> **Public ingress:** All `*.crussell.io` public routes terminate on **gateway** (`hosts/gateway/caddy.nix`) — bees handles only `*.internal.crussell.io` (plus `*.preview.internal.crussell.io` and `*.podploy.internal.crussell.io`).
+> **Public ingress:** All `*.crussell.io` public routes terminate on **gateway** (`hosts/gateway/caddy.nix`) — bees handles only `*.internal.crussell.io` (plus `*.preview.internal.crussell.io`).
 
 ## Operations & Traps
 
