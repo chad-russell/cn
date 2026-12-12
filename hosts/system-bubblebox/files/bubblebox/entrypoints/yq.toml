@@ -1,0 +1,4 @@
+# Direct-exec override: static Go ELF binary (zero PT_INTERP / DT_NEEDED).
+package = "yq"
+binary = "/usr/bin/yq"
+sandbox = "direct"

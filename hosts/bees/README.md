@@ -49,6 +49,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `quadview.service` | user (`crussell`) | `10.10.0.6:7476` | `quadview` Podman/Quadlet/systemd dashboard and HTTP/SSE API (`quadview.internal.crussell.io`, `quadview-bees.internal.crussell.io`, `modules/quadview.nix`) |
 | `forgejo-runner-bees.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`nix-host:host`, runs as `crussell` for CI & deploys) |
 | `server-bubblebox-apply.service` + `server-bubblebox-check.timer` | user (`crussell`) | on switch/boot + daily | Auto-applies deployed `hosts/server-bubblebox/` profile + lock and checks for drift/CI updates (`modules/bubblebox-host.nix`) |
+| `bubblebox-mount.service` + `bubblebox-system-apply.service` + `bubblebox-system-check.timer` | system | boot + on switch + daily | Pilots `bubblebox --system` (`hosts/system-bubblebox/`): kernel composefs mounts at `/run/bubblebox/<pkg>`, 0 ms direct-exec symlinks in `/usr/local/bin`, and daily drift/update checks (`modules/bubblebox-host.nix`) |
 | `e610-link-watchdog.timer` | system | timer every 2 min | Bounces `enp196s0f1` on 5 missed pings; single warm reboot per episode at 10 misses (Intel E610 firmware wedge mitigation) |
 | `forgejo-backup-pull.timer` | system | nightly | Pulls gateway Forgejo dumps into bees restic scope ([docs/forgejo-backup/](../../docs/forgejo-backup/README.md)) |
 | `beszel-agent.service` | system | outbound WebSocket | Local host metrics agent |

@@ -15,6 +15,15 @@
 # switch and boot (`server-bubblebox-apply.service`), and runs a daily
 # drift + update check with ntfy alerting (`server-bubblebox-check.timer`).
 #
+# Optional `systemProfile` mode (default-disabled; piloted on bees) enables
+# root/system-scope bubblebox (`bubblebox --system`) using kernel-native
+# composefs mounts (`mount.composefs` at `/run/bubblebox/<pkg>`) and the 0 ms
+# direct-exec fast path (`sandbox = "direct"` symlinks in `/usr/local/bin`).
+# Bundles hosts/system-bubblebox/ into the Nix store, links
+# `/etc/bubblebox/profile.toml`, preloads `erofs` + `overlay`, appends
+# `/usr/local/bin` to system PATH, and manages `bubblebox-mount.service`,
+# `bubblebox-system-apply.service`, and `bubblebox-system-check.{service,timer}`.
+#
 # Imported by modules/base-server.nix (default-enabled on bee and bees)
 # and hosts/think/configuration.nix (explicitly enabled).
 
@@ -51,6 +60,28 @@ let
   };
   serverProfileRel = if cfg.hostProfileDir != null then cfg.hostProfileDir else "server-bubblebox";
   serverProfileDir = "${serverProfilesRoot}/hosts/${serverProfileRel}";
+
+  # Bundle hosts/<systemProfile.profileDir>/ (default: hosts/system-bubblebox/)
+  # alongside hosts/bubblebox-shared/ and any extraFiles into the Nix store
+  # (excluding README.md so doc-only edits never drift host toplevels).
+  systemProfileSrc = ../hosts + "/${cfg.systemProfile.profileDir}";
+  systemProfileReadme = systemProfileSrc + "/README.md";
+  systemProfilesRoot = lib.fileset.toSource {
+    root = ../.;
+    fileset = lib.fileset.unions (
+      [
+        (
+          if builtins.pathExists systemProfileReadme then
+            lib.fileset.difference systemProfileSrc systemProfileReadme
+          else
+            systemProfileSrc
+        )
+        ../hosts/bubblebox-shared
+      ]
+      ++ cfg.systemProfile.extraFiles
+    );
+  };
+  systemProfileDir = "${systemProfilesRoot}/hosts/${cfg.systemProfile.profileDir}";
 
   # bubblebox >= 0.5.0 reads the committed profile.lock directly beside the
   # symlinked profile.toml, handles 0444 Nix-store source blobs atomically,
@@ -186,6 +217,121 @@ let
       --upgrade-hint "bubblebox source update personal && bubblebox --profile ~/Code/cn/hosts/server-bubblebox/profile.toml apply --refresh, then commit hosts/server-bubblebox/profile.lock" \
       "$@"
   '';
+
+  systemApplyScript = pkgs.writeShellScript "bubblebox-system-apply" ''
+        set -euo pipefail
+
+        BB="${bubblebox}/bin/bubblebox"
+        CACHE="https://bubblebox.internal.crussell.io"
+        LOCK_SRC="${systemProfileDir}/profile.lock"
+        LOCK_DST="/etc/bubblebox/profile.lock"
+
+        read_lock_id() {
+          [ -r "$1" ] || return 0
+          python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb")).get("id", ""))' "$1" 2>/dev/null || true
+        }
+
+        want_id="$(read_lock_id "$LOCK_SRC")"
+        have_id="$(read_lock_id "$LOCK_DST")"
+
+        if [ "$have_id" != "$want_id" ]; then
+          # Wait briefly for the signed bees cache (e.g. if Caddy restarted during
+          # the same NixOS switch).
+          reachable=false
+          for _ in 1 2 3 4 5; do
+            if curl -fsS --max-time 10 -o /dev/null "''${CACHE}/index/rg"; then
+              reachable=true
+              break
+            fi
+            sleep 3
+          done
+          if [ "$reachable" != true ]; then
+            echo "bubblebox-system-apply: cache ''${CACHE} unreachable; cannot realize generation ''${want_id:0:12}" >&2
+            exit 1
+          fi
+        fi
+
+        # Realize the committed system profile + lock from the Nix store.
+        "$BB" --system apply
+
+        # Reconcile /usr/local/bin exports after [[files]] has linked
+        # /etc/bubblebox/entrypoints/*.toml:
+        #   1. On a fresh host, `bubblebox --system apply` runs `sync_exports`
+        #      before `sync_files`, so newly linked `sandbox = "direct"` overrides
+        #      aren't visible until after `apply` — re-export any direct-exec root
+        #      that is still a regular wrapper file (or missing) into a direct
+        #      symlink.
+        #   2. Re-point any non-direct /usr/local/bin/* wrapper baked to an older
+        #      /nix/store/.../bubblebox engine path.
+        engine_real="$(readlink -f "$BB")"
+        bin_dir="/usr/local/bin"
+        ep_dir="/etc/bubblebox/entrypoints"
+        reexport=()
+
+        if [ -r "$LOCK_DST" ] && [ -d "$ep_dir" ]; then
+          while IFS= read -r root_name; do
+            [ -n "$root_name" ] || continue
+            ep="$ep_dir/$root_name.toml"
+            [ -r "$ep" ] || continue
+            is_direct="$(python3 -c '
+    import sys, tomllib
+    d = tomllib.load(open(sys.argv[1], "rb"))
+    sb = d.get("sandbox")
+    mode = sb if isinstance(sb, str) else (sb.get("mode") if isinstance(sb, dict) else None)
+    print("1" if mode in ("direct", "none") else "")
+    ' "$ep" 2>/dev/null || true)"
+            if [ -n "$is_direct" ] && [ ! -L "$bin_dir/$root_name" ]; then
+              reexport+=("$root_name")
+            fi
+          done < <(python3 -c 'import sys, tomllib; print("\n".join(tomllib.load(open(sys.argv[1], "rb")).get("roots", [])))' "$LOCK_DST" 2>/dev/null || true)
+        fi
+
+        if [ -d "$bin_dir" ]; then
+          shopt -s nullglob
+          for w in "$bin_dir"/*; do
+            [ ! -L "$w" ] && [ -f "$w" ] || continue
+            grep -Iq 'Auto-generated by `bubblebox export`' "$w" || continue
+            baked="$(sed -n "s/^[[:space:]]*exec[[:space:]]\{1,\}\(['\"]\)\(.*\)\1[[:space:]]\{1,\}--system[[:space:]]\{1,\}run[[:space:]].*/\2/p" "$w" | head -1)"
+            if [ -n "$baked" ] && {
+              [ "$baked" = "/run/current-system/sw/bin/bubblebox" ] \
+              || [ "$(readlink -f "$baked" 2>/dev/null || true)" = "$engine_real" ];
+            }; then
+              continue
+            fi
+            name="$(basename "$w")"
+            if [[ " ''${reexport[*]} " != *" $name "* ]]; then
+              reexport+=("$name")
+            fi
+          done
+        fi
+
+        if [ "''${#reexport[@]}" -gt 0 ]; then
+          "$BB" --system -q export "''${reexport[@]}" >/dev/null
+          echo "bubblebox-system-apply: reconciled ''${#reexport[@]} export(s): ''${reexport[*]}"
+        fi
+
+        # Ensure every direct-exec package is mounted (and remounted after digest
+        # upgrades) via kernel-native mount.composefs at /run/bubblebox/<pkg>.
+        "$BB" --system mount --all
+  '';
+
+  systemCheckScript = pkgs.writeShellScript "bubblebox-system-check" ''
+    set -euo pipefail
+
+    if [ ! -r /etc/bubblebox/profile.toml ]; then
+      echo "==> /etc/bubblebox/profile.toml not linked — skipping"
+      exit 0
+    fi
+
+    exec "${bubblebox}/bin/bubblebox" --system check \
+      --host "${hostname}" \
+      --ntfy "''${BUBBLEBOX_NTFY:-${ntfyUrl}}" \
+      --state-dir "''${BUBBLEBOX_STATE_DIR:-/var/lib/bubblebox/check-state}" \
+      --drift-source "deployed hosts/${cfg.systemProfile.profileDir} (profile.toml + lock)" \
+      --drift-fix "sudo systemctl start bubblebox-system-apply.service" \
+      --upgrade-hint "sudo bubblebox --system source update personal && sudo bubblebox --system --profile ~/Code/cn/hosts/${cfg.systemProfile.profileDir}/profile.toml apply --refresh, then commit hosts/${cfg.systemProfile.profileDir}/profile.lock" \
+      "$@"
+  '';
 in
 {
   options.services.homelab-bubblebox = {
@@ -204,6 +350,23 @@ in
       type = lib.types.listOf lib.types.path;
       default = [ ];
       description = "Additional repo files (e.g. encrypted secrets/*.age referenced by [[secrets]]) bundled into the Nix store beside the server profile.";
+    };
+
+    systemProfile = {
+      enable = lib.mkEnableOption "system-scope bubblebox (`bubblebox --system`) with kernel composefs mounts, direct-exec fast path, boot mount unit, apply service, and daily drift/update check";
+
+      profileDir = lib.mkOption {
+        type = lib.types.str;
+        default = "system-bubblebox";
+        example = "system-bubblebox";
+        description = "System-scope bubblebox profile directory relative to hosts/. Bundled into the Nix store and linked at /etc/bubblebox/profile.toml.";
+      };
+
+      extraFiles = lib.mkOption {
+        type = lib.types.listOf lib.types.path;
+        default = [ ];
+        description = "Additional repo files (e.g. encrypted secrets/*.age referenced by [[secrets]]) bundled into the Nix store beside the system profile.";
+      };
     };
   };
 
@@ -346,6 +509,148 @@ in
           description = "Daily server-bubblebox drift + update check";
           wantedBy = [ "timers.target" ];
           unitConfig.ConditionUser = "crussell";
+          timerConfig = {
+            OnCalendar = "daily";
+            Persistent = true;
+            RandomizedDelaySec = "30m";
+          };
+        };
+      })
+
+      (lib.mkIf cfg.systemProfile.enable {
+        # Ensure kernel composefs filesystem modules are loaded early at boot
+        # before bubblebox-mount.service mounts /run/bubblebox/<pkg>.
+        boot.kernelModules = [
+          "erofs"
+          "overlay"
+        ];
+
+        # Pin /etc/bubblebox/profile.toml to the deployed NixOS generation's
+        # bundled system profile; /etc/bubblebox itself stays writable for
+        # profile.lock and [[files]] entrypoints under /etc/bubblebox/entrypoints/.
+        environment.etc."bubblebox/profile.toml".source = "${systemProfileDir}/profile.toml";
+
+        # Expose system-scope direct-exec exports (/usr/local/bin) on PATH
+        # after /run/wrappers/bin, ~/.local/bin, and /run/current-system/sw/bin
+        # so setuid wrappers, user overrides, and NixOS packages keep precedence.
+        environment.extraInit = ''
+          case ":$PATH:" in
+            *:/usr/local/bin:*) ;;
+            *) export PATH="$PATH:/usr/local/bin" ;;
+          esac
+        '';
+
+        # Offline boot mount unit: mounts every direct-exec (`sandbox = "direct"`)
+        # package in /etc/bubblebox/profile.lock via kernel-native mount.composefs
+        # before multi-user.target so /usr/local/bin/* symlinks are live at boot
+        # with zero network access and 0 ms wrapper overhead.
+        systemd.services.bubblebox-mount = {
+          description = "Mount bubblebox system direct-exec composefs packages";
+          documentation = [ "https://git.crussell.io/chad/bubblebox/wiki" ];
+          wantedBy = [ "multi-user.target" ];
+          after = [ "local-fs.target" ];
+          before = [ "multi-user.target" ];
+          unitConfig.DefaultDependencies = false;
+          onFailure = lib.optionals (config.systemd.units ? "ntfy-failure@.service") [
+            "ntfy-failure@bubblebox-mount.service"
+          ];
+          path = [
+            bubblebox
+            pkgs.composefs
+            pkgs.util-linux
+            pkgs.coreutils
+          ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "${bubblebox}/bin/bubblebox --system mount --all";
+          };
+        };
+
+        # Realize the NixOS-bundled system profile + lock on boot and
+        # non-blockingly on every NixOS switch via the activation script below.
+        systemd.services.bubblebox-system-apply = {
+          description = "Apply deployed system-scope bubblebox profile and lock";
+          wantedBy = [ "multi-user.target" ];
+          wants = [ "network-online.target" ];
+          after = [
+            "network-online.target"
+            "bubblebox-mount.service"
+          ];
+          onFailure = lib.optionals (config.systemd.units ? "ntfy-failure@.service") [
+            "ntfy-failure@bubblebox-system-apply.service"
+          ];
+          unitConfig = {
+            StartLimitBurst = 3;
+            StartLimitIntervalSec = "5m";
+          };
+          environment.PATH = lib.mkForce "/run/wrappers/bin:${
+            lib.makeBinPath [
+              bubblebox
+              pkgs.bash
+              pkgs.coreutils
+              pkgs.curl
+              pkgs.git
+              pkgs.gnugrep
+              pkgs.gnused
+              pkgs.python3
+              pkgs.systemd
+              pkgs.bubblewrap
+              pkgs.fuse3
+              pkgs.composefs
+              pkgs.util-linux
+            ]
+          }:/run/current-system/sw/bin";
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${systemApplyScript}";
+            Restart = "on-failure";
+            RestartSec = "30s";
+          };
+        };
+
+        # Kick bubblebox-system-apply.service non-blockingly on every NixOS
+        # switch once /etc (including /etc/bubblebox/profile.toml and systemd
+        # units) is live, so switch-to-configuration never stalls if bees's
+        # Caddy is restarting concurrently.
+        system.activationScripts.bubblebox-system-apply = lib.stringAfter [ "etc" ] ''
+          if [ -S /run/systemd/private ]; then
+            ${pkgs.systemd}/bin/systemctl daemon-reload || true
+            ${pkgs.systemd}/bin/systemctl start --no-block bubblebox-system-apply.service || true
+          fi
+        '';
+
+        systemd.services.bubblebox-system-check = {
+          description = "System bubblebox drift + update check (read-only plan) with ntfy alert";
+          wants = [ "network-online.target" ];
+          after = [
+            "network-online.target"
+            "bubblebox-system-apply.service"
+          ];
+          onFailure = lib.optionals (config.systemd.units ? "ntfy-failure@.service") [
+            "ntfy-failure@bubblebox-system-check.service"
+          ];
+          environment.PATH = lib.mkForce "/run/wrappers/bin:${
+            lib.makeBinPath [
+              bubblebox
+              pkgs.bash
+              pkgs.coreutils
+              pkgs.git
+              pkgs.bubblewrap
+              pkgs.fuse3
+              pkgs.composefs
+              pkgs.util-linux
+            ]
+          }:/run/current-system/sw/bin";
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${systemCheckScript}";
+          };
+        };
+
+        systemd.timers.bubblebox-system-check = {
+          description = "Daily system bubblebox drift + update check";
+          wantedBy = [ "timers.target" ];
           timerConfig = {
             OnCalendar = "daily";
             Persistent = true;

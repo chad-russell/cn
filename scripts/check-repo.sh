@@ -111,6 +111,7 @@ required_bubblebox_dirs = [
     (root / "hosts" / "think" / "bubblebox", True),
     (root / "hosts" / "server-bubblebox", True),
     (root / "hosts" / "bee" / "bubblebox", True),
+    (root / "hosts" / "system-bubblebox", True),
 ]
 bubblebox_dirs = []
 for bdir, needs_lock in required_bubblebox_dirs:
