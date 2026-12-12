@@ -19,6 +19,6 @@ Shared NixOS modules. Each host's `configuration.nix` lists what it imports; ser
 - `dsh.nix` — DeepSeek Harness (dsh) web UI on bee
 - `sagent.nix` — `sagent` + `preview` CLIs and `sagent.service` lingering user service (`sagent serve` on `<nebula-ip>:7474`) for `bee` and `bees`
 - `forgery.nix` — `forgery` CLI (`bee`, `bees`) and optional `forgery.service` lingering user service (`forgery serve` on `10.10.0.6:7475` on `bees`)
-- `quadview.nix` — `quadview` CLI and `quadview.service` lingering user service (`quadview serve` on `<nebula-ip>:7476`) for `bee` and `bees`
+- `quadview.nix` — `quadview` CLI and `quadview.service` lingering user service (`quadview serve` on `<nebula-ip>:7476`; `bees` runs as the unified multi-host hub aggregating `bee` as an API-only peer)
 - `wol-enable.nix` — Wake-on-LAN enablement (shared)
 - `fzf-history-widget.zsh` — shared fzf Ctrl+R widget for zsh
