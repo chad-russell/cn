@@ -1,7 +1,7 @@
 [Unit]
 Description=hindsight (ghcr.io/vectorize-io/hindsight) - agent memory API+MCP on Nebula 10.10.0.12:8888, UI :9999
-After=network-online.target server-bubblebox-apply.service
-Wants=network-online.target server-bubblebox-apply.service
+After=network-online.target
+Wants=network-online.target
 
 [Container]
 Image=ghcr.io/vectorize-io/hindsight:latest
@@ -64,6 +64,10 @@ PublishPort=10.10.0.12:9999:9999
 Volume=hindsight-data:/home/hindsight/.pg0
 
 [Service]
+# Ensure tmpfs secret (%t/bubblebox/secrets/hindsight-env) is unlocked before
+# podman reads --env-file on boot or manual restart, without ordering After=
+# server-bubblebox-apply.service (which would deadlock `try-restart`).
+ExecStartPre=/run/current-system/sw/bin/bubblebox secrets unlock
 Restart=always
 RestartSec=5
 # First start pulls ~9 GB; the systemd default 90s would kill mid-pull.
