@@ -20,7 +20,7 @@
 include = ["../../bubblebox-shared/profile.toml"]
 
 packages = [
-  "bc", "fastfetch", "fd", "psql", "railway", "rg", "terraform",
+  "bc", "fastfetch", "fd", "psql", "railway", "restic", "rg", "terraform",
   "uv", "vicinae", "witr", "ghostty", "wezterm",
 ]
 
@@ -152,6 +152,11 @@ dst = ".config/wezterm/wezterm.lua"
 # .config/nvim, .config/oh-my-posh.json, and
 # .config/bubblebox/entrypoints/sops.toml are inherited from
 # ../../bubblebox-shared/profile.toml.
+
+# restic entrypoint override: per-sandbox secret_env + secret_files injection
+# from bubblebox [[secrets]] for ad-hoc S3 snapshot/restore without sudo.
+[[files]]
+dst = ".config/bubblebox/entrypoints/restic.toml"
 
 [[files]]
 dst = ".local/bin/zen-browser"
@@ -291,5 +296,45 @@ enable = true
 [[units]]
 name = "dconf-bubblebox-compile.path"
 enable = true
+
+# Re-decrypts [[secrets]] below into $XDG_RUNTIME_DIR/bubblebox/secrets/
+# (tmpfs) on login/boot so per-tool wrappers and restic find them immediately.
+[[units]]
+name = "bubblebox-secrets-unlock.service"
+enable = true
+
+# -- Age-encrypted secrets decrypted into tmpfs ($XDG_RUNTIME_DIR/bubblebox/secrets/) --
+# Uses the fleet identity at ~/.config/age/key.txt. Plaintext never touches the
+# CAS store or profile.lock; injected per-tool into coding harnesses, AppImage
+# launchers (t3code, orca-desktop), and restic instead of leaking via /etc/zshenv.
+[[secrets]]
+name = "zai-api-key"
+src = "../../../secrets/zai-api-key.age"
+mode = 0o400
+
+[[secrets]]
+name = "gloo-api-key"
+src = "../../../secrets/gloo-api-key.age"
+mode = 0o400
+
+[[secrets]]
+name = "openrouter-api-key"
+src = "../../../secrets/openrouter-api-key.age"
+mode = 0o400
+
+[[secrets]]
+name = "forgejo-token"
+src = "../../../secrets/forgejo-token.age"
+mode = 0o400
+
+[[secrets]]
+name = "restic-password-think"
+src = "../../../secrets/restic-password-think.age"
+mode = 0o400
+
+[[secrets]]
+name = "restic-s3-credentials"
+src = "../../../secrets/restic-s3-credentials.age"
+mode = 0o400
 
 # bubblebox-gc.{service,timer} are inherited from ../../bubblebox-shared/profile.toml.
