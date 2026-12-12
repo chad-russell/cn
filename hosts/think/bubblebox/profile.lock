@@ -1,4 +1,4 @@
-id = "85889c4d1f1366ec602f525932ffe50132b3070e3724fffc1e8376548ae423f7"
+id = "b934f3c68cfc82ecd5bf08f386797578e6bb95dbab3f931e4c5ae13204611057"
 created_at = 1797088880
 roots = [
     "age",
@@ -499,14 +499,6 @@ dst = ".local/bin/dconf-bubblebox"
 blob = "bf301232e9964791fa50b5cc23d444433942ad276c39e30a16e760a138cce6c4"
 
 [[file]]
-dst = ".local/share/applications/wezterm.desktop"
-blob = "609db11b40cfe0257fa56b847b04aa7cb3c8d37c42cb3da3e55c93fa1e3f4e2d"
-
-[[file]]
-dst = ".local/share/applications/ghostty.desktop"
-blob = "49ee1ca3b9a5ba098df7007359e8f11b9bd7c6e9e56899fe0e21bfb60518a041"
-
-[[file]]
 dst = ".config/vicinae/settings.json"
 blob = "9ad9db31be33340b71366771bf5abec0ecb99aa17a02de63f35e8f3b3adde9ac"
 
@@ -549,6 +541,14 @@ blob = "c6a0c8e90f6beb8c5a4e11db8cf3248b21902ece65140d9722fedd654b5de78d"
 name = "bubblebox-secrets-unlock.service"
 enabled = true
 blob = "5f50374df02d310fa0d69e6e18ba1b4914138e567277fcc1daefefd4b1454c60"
+
+[[desktop]]
+dst = "applications/ghostty.desktop"
+blob = "49ee1ca3b9a5ba098df7007359e8f11b9bd7c6e9e56899fe0e21bfb60518a041"
+
+[[desktop]]
+dst = "applications/wezterm.desktop"
+blob = "609db11b40cfe0257fa56b847b04aa7cb3c8d37c42cb3da3e55c93fa1e3f4e2d"
 
 [[secret]]
 name = "zai-api-key"
