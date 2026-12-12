@@ -47,11 +47,27 @@
     {
       services.forgery.enable = true;
     }
-    # quadview CLI and quadview serve user unit on 10.10.0.6:7476
+    # quadview CLI and unified multi-host fleet hub on 10.10.0.6:7476
+    # (aggregates local bees + peer bee over Nebula into one web UI)
     ../../modules/quadview.nix
-    {
-      services.quadview.enable = true;
-    }
+    (
+      let
+        fleet = import ../../lib/fleet.nix;
+      in
+      {
+        services.quadview = {
+          enable = true;
+          hostRole = "production";
+          peers = [
+            {
+              name = "bee";
+              url = "http://${fleet.hosts.bee.nebula}:7476";
+              role = "dev";
+            }
+          ];
+        };
+      }
+    )
     # Nightly podman auto-update for system quadlets that set
     # AutoUpdate=registry (linkding, papra, sonarr, radarr,
     # prowlarr, qbittorrent); unlabeled quadlets are never touched

@@ -28,7 +28,9 @@
   serviceDescription,
   defaultPort,
   package,
-  staticDir,
+  staticDir ? null,
+  extraArgs ? [ ],
+  extraOptions ? { },
   extraPackages ? [ ],
   extraPath ? [ ],
   environmentFiles ? [ ],
@@ -43,6 +45,17 @@ let
   hostMeta = import ./host-meta.nix;
   portStr = toString cfg.port;
   serverEnabled = if hasServerToggle then cfg.server.enable else true;
+  execArgs = [
+    "${package}/bin/${name}"
+    "serve"
+    "--bind"
+    "${cfg.bindAddress}:${portStr}"
+  ]
+  ++ lib.optionals (staticDir != null) [
+    "--static-dir"
+    (toString staticDir)
+  ]
+  ++ extraArgs;
 in
 {
   inherit imports;
@@ -62,6 +75,7 @@ in
       description = "IP address for ${name} serve to bind (defaults to this host's Nebula IP from lib/host-meta.nix).";
     };
   }
+  // extraOptions
   // lib.optionalAttrs hasServerToggle {
     server.enable = lib.mkOption {
       type = lib.types.bool;
@@ -94,7 +108,7 @@ in
           }:/run/current-system/sw/bin";
           serviceConfig = {
             WorkingDirectory = "%h";
-            ExecStart = "${package}/bin/${name} serve --bind ${cfg.bindAddress}:${portStr} --static-dir ${staticDir}";
+            ExecStart = lib.escapeShellArgs execArgs;
             Restart = "on-failure";
             RestartSec = "5s";
           }

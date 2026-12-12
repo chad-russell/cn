@@ -68,9 +68,16 @@ in
         server.enable = false;
       };
     }
-    # quadview CLI and quadview serve user unit on 10.10.0.12:7476
+    # quadview CLI and API-only peer unit on 10.10.0.12:7476
+    # (aggregated by the bees hub into https://quadview.internal.crussell.io)
     ../../modules/quadview.nix
-    { services.quadview.enable = true; }
+    {
+      services.quadview = {
+        enable = true;
+        hostRole = "dev";
+        serveUi = false;
+      };
+    }
     ./forgejo-runner.nix # Actions runner for git.crussell.io (Forgejo on gateway)
     ./backup.nix
     ./tailscale.nix
