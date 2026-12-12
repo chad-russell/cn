@@ -1,0 +1,17 @@
+# restic entrypoint override for think: injects S3 credentials via Command::env
+# (never bwrap --setenv argv) and binds the repo password read-only at
+# /run/secrets/restic-password from bubblebox's tmpfs secrets dir so ad-hoc
+# `restic snapshots` / `restic restore` works directly as crussell without sudo.
+package = "restic"
+
+[sandbox]
+writable_home = true
+secret_env = ["restic-s3-credentials"]
+
+[[sandbox.secret_files]]
+name = "restic-password-think"
+dst = "/run/secrets/restic-password"
+
+[sandbox.env]
+RESTIC_REPOSITORY = "s3:https://s3.us-east-2.amazonaws.com/crussell-restic-backups/think"
+RESTIC_PASSWORD_FILE = "/run/secrets/restic-password"

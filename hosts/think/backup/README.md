@@ -52,10 +52,19 @@ sudo journalctl -u restic-backups-think.service -f
 systemctl list-timers 'restic-*'
 ```
 
-Ad-hoc restic against the same repo. `restic` is not on the system `PATH`
-and the credentials are root-only, so this takes the binary from the backup
-unit, the credentials from the unit's own environment file, and the unit's
-cache directory (without the last, restic warns and runs slower):
+Ad-hoc restic against the same repo is available directly as `crussell` via
+bubblebox (`hosts/think/bubblebox/files/.config/bubblebox/entrypoints/restic.toml`
+injects `restic-s3-credentials` via `secret_env` and binds
+`restic-password-think` read-only from `$XDG_RUNTIME_DIR/bubblebox/secrets/`):
+
+```bash
+restic snapshots
+restic ls latest
+restic stats --mode raw-data
+```
+
+If you prefer to run the system unit's root-only binary and `/var/cache/restic-backups-think`
+cache directly:
 
 ```bash
 R=$(systemctl show -p ExecStart --value restic-backups-think.service \
