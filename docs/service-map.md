@@ -35,7 +35,7 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `hindsight.internal.crussell.io` | `bee` (`10.10.0.12:8888`) | `hindsight.service` (user quadlet) | `hosts/bees/caddy/routes/internal/hindsight.caddy`, `hosts/bee/bubblebox/profile.toml` |
 | `hindsight-ui.internal.crussell.io` | `bee` (`10.10.0.12:9999`) | `hindsight.service` (user quadlet) | `hosts/bees/caddy/routes/internal/hindsight.caddy`, `hosts/bee/bubblebox/profile.toml` |
 | `jellyfin.internal.crussell.io` | `bees` (`127.0.0.1:8096`) | `jellyfin.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
-| `linkding.internal.crussell.io` | `bees` (`127.0.0.1:30080`) | `linkding.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/services.nix` |
+| `linkding.internal.crussell.io` | `bees` (`127.0.0.1:30080`) | `linkding.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `logs.internal.crussell.io` | `bees` (`10.10.0.6:5080`) | `openobserve.service` (quadlet) | `hosts/bees/caddy/routes/internal/logs.caddy`, `hosts/bees/openobserve.nix` |
 | `nix-cache.internal.crussell.io` | `bees` (`127.0.0.1:5001`) | `harmonia.socket` + `harmonia.service` | `hosts/bees/caddy/routes/internal/nix-cache.caddy`, `hosts/bees/harmonia.nix` |
 | `nsfw.internal.crussell.io` | `bees` (`127.0.0.1:8097`) | `nsfw-suite.service` | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/nsfw-suite.nix` |

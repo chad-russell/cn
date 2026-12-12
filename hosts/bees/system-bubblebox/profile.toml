@@ -1,0 +1,22 @@
+# bees host-specific system-scope bubblebox profile (`bubblebox --system`).
+#
+# Inherits the shared verified static direct-exec binaries (fzf, oh-my-posh,
+# restic, sops, yq) and `/etc/bubblebox/entrypoints/*.toml` overrides from
+# ../../system-bubblebox/profile.toml, and adds bees-only durable state
+# directories and rootful Podman [[quadlets]] (`/etc/containers/systemd/`).
+#
+# Refresh package digests against the bees cache and update profile.lock:
+#   sudo bubblebox --system source update personal
+#   sudo bubblebox --system --profile ~/Code/cn/hosts/bees/system-bubblebox/profile.toml apply --refresh
+# Then review and commit hosts/bees/system-bubblebox/profile.lock.
+include = ["../../system-bubblebox/profile.toml"]
+
+# -- Durable state directories (created before units/quadlets; never deleted) --
+# Linkding bookmark manager data directory (existing mode 0755 on bees).
+[[dirs]]
+path = "/var/lib/linkding/data"
+mode = 0o755
+
+# -- Rootful Podman quadlets (/etc/containers/systemd/) -----------------------
+[[quadlets]]
+name = "linkding.container"
