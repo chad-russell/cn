@@ -53,6 +53,7 @@ import ../lib/mk-toolkit-service.nix {
     config.age.secrets.gloo-api-key.path
     config.age.secrets.openrouter-api-key.path
     config.age.secrets.forgejo-token.path
+    config.age.secrets.cloudflare-lab-token.path
   ];
 
   extraServiceConfig.KillMode = "process";

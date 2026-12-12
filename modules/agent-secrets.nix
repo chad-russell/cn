@@ -42,6 +42,7 @@ in
       openrouter-api-key = userSecret ../secrets/openrouter-api-key.age;
       forgejo-token = userSecret ../secrets/forgejo-token.age;
       forgejo-cli-keys = userSecret ../secrets/forgejo-cli-keys.age;
+      cloudflare-lab-token = userSecret ../secrets/cloudflare-lab-token.age;
     };
 
     # Materialize ~/.local/share/forgejo-cli/keys.json from agenix so T3 Code's
@@ -74,6 +75,7 @@ in
         [ -z "''${OPENROUTER_API_KEY:-}" ] && [ -r /run/agenix/openrouter-api-key ] && { set -a; . /run/agenix/openrouter-api-key; set +a; }
         [ -z "''${GLOO_API_KEY:-}" ]       && [ -r /run/agenix/gloo-api-key ]       && { set -a; . /run/agenix/gloo-api-key; set +a; }
         [ -z "''${FORGEJO_TOKEN:-}" ]      && [ -r /run/agenix/forgejo-token ]      && { set -a; . /run/agenix/forgejo-token; set +a; }
+        [ -z "''${CLOUDFLARE_API_TOKEN:-}" ] && [ -r /run/agenix/cloudflare-lab-token ] && { set -a; . /run/agenix/cloudflare-lab-token; set +a; }
       fi
     '';
   };

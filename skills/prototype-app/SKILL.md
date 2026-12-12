@@ -1,0 +1,103 @@
+---
+name: prototype-app
+description: Build, deploy, iterate, and tear down lightweight personal apps, stateful dashboards, interactive visuals, and micro-agents on Cloudflare Workers + SQLite Durable Objects via the chad/lab monorepo (crussell.dev). Use whenever Chad asks to prototype an app, build a quick web tool/tracker/dashboard, create a stateful artifact, or tear down a lab app.
+---
+
+# Prototype App (Cloudflare Workers + Durable Objects)
+
+Rapid-prototyping workflow for personal apps and experiments using the `chad/lab` monorepo and stock `wrangler`. No manual Forgejo repo setup and no `cn` NixOS PRs.
+
+## 1. Pick the Right Tier First
+
+Before building, confirm this belongs in `chad/lab`:
+
+| Tier | Where | Use When |
+| --- | --- | --- |
+| **Tier 0** | `artifacts.internal.crussell.io` (`artifacts` skill) | One-shot static HTML/SVG visual with zero backend/state |
+| **Tier 1 (this skill)** | **`chad/lab` → Cloudflare Workers + SQLite DO (`crussell.dev`)** | Stateful personal apps, trackers, interactive dashboards, scheduled micro-agents (Alarms/Cron), WebSocket tools, shareable family utilities |
+| **Tier 2** | `preview` CLI (`pv-*.preview.internal.crussell.io`) | Work previews or short-lived prototypes needing Python, native Linux binaries, GPU, or private Nebula backends |
+| **Tier 3** | `cn` NixOS + Podman quadlets (PR-reviewed) | Long-lived appliances (Jellyfin, Immich, *arr), GPU services, or apps holding high-stakes local-only secrets (e.g. live brokerage trading keys) or calling private Nebula IPs (`10.10.0.x`) |
+
+**Never deploy to Cloudflare** if the app needs direct Nebula access (`llama-server`, `comfyui`, `homeassistant`, `nas`) or holds high-stakes local-only secrets.
+
+## 2. Access Tiers (Fail-Closed Default)
+
+Cloudflare Access is already configured once for `*.auth.crussell.dev` (Chad-only). Agents have **no** Access permissions and cannot modify auth policies—access tier is controlled strictly by the Worker's custom domain:
+
+- **Default (`auth`):** `<slug>.auth.crussell.dev` — protected at Cloudflare's edge before the Worker runs. Always use this unless Chad explicitly asks for public access.
+- **Public (`pub`):** `<slug>.pub.crussell.dev` — open internet (use only when Chad asks for a public/shareable link or family utility).
+
+Never build username/password login screens inside lab apps. If an `.auth` app wants the signed-in user's email, read the `Cf-Access-Authenticated-User-Email` request header.
+
+## 3. Repository & Identity
+
+- **Repo:** `git.crussell.io/chad/lab` (local checkout: `~/Code/lab`, or clone if absent).
+- **`glen` has direct push access to `main`**—no PR required for lab prototypes.
+- **Commits:** author as `Glen <glen@noreply.git.crussell.io>`.
+- **Pushes:** use `FORGEJO_TOKEN` over HTTPS (`https://glen:${FORGEJO_TOKEN}@git.crussell.io/chad/lab.git`) or `glen`'s SSH key; never push as `chad` and never commit tokens into `.git/config`.
+- **Worker naming:** always prefix the Worker `name` in `wrangler.jsonc` with `lab-<slug>` (e.g. `lab-meal-tracker`).
+
+## 4. Golden Stack (`templates/do-app`)
+
+Always start by copying `templates/do-app/` into `apps/<slug>/` rather than inventing a new stack:
+
+- **Backend + State:** Cloudflare Workers + **Hono** + **SQLite Durable Object** (`new_sqlite_classes` migration in `wrangler.jsonc`). Use the DO's embedded SQLite (`ctx.storage.sql`) for persistence, `alarm()` for scheduled tasks, and Hibernatable WebSockets for live updates.
+- **Frontend:** **Vite + React + Tailwind CSS**, built to `dist/` and served by **Workers Static Assets** (`assets.directory = "./dist"` with `not_found_handling = "single-page-application"`) so backend + UI ship as one deploy unit.
+- **Design defaults:** clean, dark-friendly, mobile-first layout matching the template's styling unless Chad asks for a different aesthetic.
+
+## 5. Create & Deploy Workflow
+
+1. **Sync `chad/lab`:**
+   ```bash
+   mkdir -p ~/Code && cd ~/Code
+   [ -d lab/.git ] || git clone "https://glen:${FORGEJO_TOKEN}@git.crussell.io/chad/lab.git" lab
+   cd ~/Code/lab && git pull --ff-only
+   ```
+2. **Scaffold from template:**
+   ```bash
+   cp -r templates/do-app apps/<slug>
+   cd apps/<slug>
+   ```
+3. **Configure `wrangler.jsonc`:**
+   - Set `"name": "lab-<slug>"`
+   - Set custom domain route:
+     ```jsonc
+     "routes": [
+       { "pattern": "<slug>.auth.crussell.dev", "custom_domain": true }
+     ]
+     ```
+     *(Switch `.auth.` to `.pub.` only if Chad asked for public access.)*
+   - Keep `"durable_objects"` and `"migrations"` (`"new_sqlite_classes"`) intact if using state.
+4. **Install, implement, and verify locally:**
+   ```bash
+   npm install
+   npm run check
+   npm run build
+   ```
+   Test API routes locally with `wrangler dev` when non-trivial.
+5. **Deploy with stock `wrangler`:**
+   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are provided automatically by Nix/agenix (`secrets/cloudflare-lab-token.age`).
+   ```bash
+   wrangler deploy
+   ```
+6. **Verify live URL:**
+   - For `.auth.crussell.dev`: confirm unauthenticated `curl -sI https://<slug>.auth.crussell.dev` returns a `302` redirect to Cloudflare Access (proving the edge gate is active).
+   - For `.pub.crussell.dev`: confirm `curl -sf https://<slug>.pub.crussell.dev/api/health` returns `200`.
+7. **Update `APPS.md` and push to `main`:**
+   - Add/update the row in `~/Code/lab/APPS.md` (`slug`, `title`, `tier`, `url`, `created`, `description`).
+   - Commit as `Glen <glen@noreply.git.crussell.io>` and push to `main`.
+8. **Report back concisely:** live URL, access tier (`auth` or `pub`), what was built, and the one-liner to tear it down.
+
+## 6. Teardown Workflow
+
+When Chad asks to remove a prototype:
+
+```bash
+cd ~/Code/lab/apps/<slug>
+wrangler delete --force
+cd ~/Code/lab
+rm -rf apps/<slug>
+# Remove the row from APPS.md, commit as Glen, and push to main
+```
+
+Deleting the Worker via `wrangler delete` automatically removes its Custom Domain and Durable Object storage; git history in `chad/lab` preserves the source code if ever needed later.
