@@ -22,12 +22,12 @@ Before building, confirm this belongs in `chad/lab`:
 
 ## 2. Access Tiers (Fail-Closed Default)
 
-Cloudflare Access is already configured once for `*.auth.crussell.dev` (Chad-only). Agents have **no** Access permissions and cannot modify auth policies—access tier is controlled strictly by the Worker's custom domain:
+Cloudflare Access is configured once for `*.crussell.dev` (Chad-only), giving instant free TLS via Universal SSL. Agents have **no** Access permissions and cannot weaken auth policies:
 
-- **Default (`auth`):** `<slug>.auth.crussell.dev` — protected at Cloudflare's edge before the Worker runs. Always use this unless Chad explicitly asks for public access.
-- **Public (`pub`):** `<slug>.pub.crussell.dev` — open internet (use only when Chad asks for a public/shareable link or family utility).
+- **Default (`auth`):** `<slug>.crussell.dev` (`"workers_dev": false`) — protected at Cloudflare's edge before the Worker runs. Always use this unless Chad explicitly asks for public access.
+- **Public (`pub`):** set `"workers_dev": true` and omit `routes` to publish on `https://lab-<slug>.<account>.workers.dev` (instant public HTTPS, no Access gate). If a public keeper wants `<slug>.crussell.dev`, Chad adds a 1-time `Bypass: Everyone` rule in Cloudflare Access.
 
-Never build username/password login screens inside lab apps. If an `.auth` app wants the signed-in user's email, read the `Cf-Access-Authenticated-User-Email` request header.
+Never build username/password login screens inside lab apps. If a `*.crussell.dev` app wants the signed-in user's email, read the `Cf-Access-Authenticated-User-Email` request header.
 
 ## 3. Repository & Identity
 
@@ -60,13 +60,14 @@ Always start by copying `templates/do-app/` into `apps/<slug>/` rather than inve
    ```
 3. **Configure `wrangler.jsonc`:**
    - Set `"name": "lab-<slug>"`
-   - Set custom domain route:
+   - Default fail-closed route (behind `*.crussell.dev` Cloudflare Access):
      ```jsonc
+     "workers_dev": false,
      "routes": [
-       { "pattern": "<slug>.auth.crussell.dev", "custom_domain": true }
+       { "pattern": "<slug>.crussell.dev", "custom_domain": true }
      ]
      ```
-     *(Switch `.auth.` to `.pub.` only if Chad asked for public access.)*
+     *(If Chad explicitly asked for a public/shareable URL, omit `routes` and set `"workers_dev": true`.)*
    - Keep `"durable_objects"` and `"migrations"` (`"new_sqlite_classes"`) intact if using state.
 4. **Install, implement, and verify locally:**
    ```bash
@@ -81,8 +82,8 @@ Always start by copying `templates/do-app/` into `apps/<slug>/` rather than inve
    wrangler deploy
    ```
 6. **Verify live URL:**
-   - For `.auth.crussell.dev`: confirm unauthenticated `curl -sI https://<slug>.auth.crussell.dev` returns a `302` redirect to Cloudflare Access (proving the edge gate is active).
-   - For `.pub.crussell.dev`: confirm `curl -sf https://<slug>.pub.crussell.dev/api/health` returns `200`.
+   - For `<slug>.crussell.dev` (`auth`): confirm unauthenticated `curl -sI https://<slug>.crussell.dev` returns a `302` redirect to Cloudflare Access (proving the edge gate is active).
+   - For `*.workers.dev` (`pub`): confirm `curl -sf https://lab-<slug>.<account>.workers.dev/api/health` returns `200`.
 7. **Update `APPS.md` and push to `main`:**
    - Add/update the row in `~/Code/lab/APPS.md` (`slug`, `title`, `tier`, `url`, `created`, `description`).
    - Commit as `Glen <glen@noreply.git.crussell.io>` and push to `main`.
