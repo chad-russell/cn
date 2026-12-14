@@ -81,7 +81,6 @@
     {
       self,
       nixpkgs,
-      nixpkgs-unstable,
       disko,
       agenix,
       hermes-agent,
@@ -132,10 +131,6 @@
 
       # ── Shared args passed to all NixOS hosts ────────────────────
       specialArgs = {
-        unstable = import nixpkgs-unstable {
-          system = "x86_64-linux";
-          config.allowUnfree = true;
-        };
         dsh = dshPkg;
         bubblebox = bubbleboxPkg;
         inherit llm-agents;

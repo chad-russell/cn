@@ -8,6 +8,7 @@
 {
   imports = [
     ../../modules/restic-backup.nix
+    ../../modules/agent-backups.nix
     ../../modules/btrfs-snapshots.nix
   ];
 
@@ -56,39 +57,6 @@
       # copies of what ComfyUI still holds on bees, but the gallery metadata
       # and the ssh key are not recoverable from anywhere else.
       "/home/crussell/comfylab-data"
-
-      # T3 Code (modules/ai-harnesses.nix): durable user state only —
-      # statev2.sqlite (+ -wal/-shm siblings), settings, keybindings,
-      # attachments, signing secrets, and provider state. Multi-GB caches,
-      # runtimes, tools, and git worktrees under ~/.t3/{caches,runtime,tools,
-      # projects,worktrees} are excluded by targeting userdata directly;
-      # rotating logs and transient runtime dirs inside userdata are excluded
-      # below.
-      "/home/crussell/.t3/userdata"
-
-      # sagent (modules/sagent.nix): config.toml, SQLite ACP transcript DB
-      # (transcripts.db + any -wal/-shm siblings), and shared harness auth
-      # state. Ephemeral multi-GB sandbox workspaces (sessions/) are excluded
-      # below; modules/sagent.nix creates both dirs via tmpfiles so restic
-      # never fails with ENOENT before the first interactive sagent run.
-      "/home/crussell/.config/sagent"
-      "/home/crussell/.local/state/sagent"
-
-      # Orca remote daemon state (~/.orca): session/orchestration/profile/bot
-      # SQLite DBs (+ -wal/-shm siblings), custom bots/, mcp-servers/,
-      # attachments, and E2EE/authority keys. Transient runtime dirs, caches,
-      # live sockets, and rolling local DB copies are excluded below; the
-      # managed runtime (~/.orca-remote) and git worktrees (~/orca/workspaces)
-      # stay outside backup scope. Created via tmpfiles below so restic never
-      # fails with ENOENT on a fresh install before first Orca connect.
-      "/home/crussell/.orca"
-
-      # Paseo coding-agent daemon state (modules/paseo.nix): config.json,
-      # daemon keypair, and durable session metadata. Ephemeral git worktrees,
-      # rotating logs, PID/lock files, and local caches/models are excluded
-      # below; modules/paseo.nix creates ~/.paseo via tmpfiles so restic never
-      # fails with ENOENT before first start.
-      "/home/crussell/.paseo"
     ];
 
     exclude = [
@@ -121,66 +89,8 @@
       # growth; this stops the redundant offsite copies.
       "/var/lib/hermes/.hermes/checkpoints"
       "/var/lib/hermes/.hermes/state-snapshots"
-
-      # T3 Code userdata transient/rebuildable dirs: rotating ~120 MiB
-      # server.trace.ndjson logs, browser profile cache, ephemeral tmp/PID
-      # state, and antigravity's rebuildable cache/log/crash dirs.
-      "/home/crussell/.t3/userdata/logs"
-      "/home/crussell/.t3/userdata/server-browser"
-      "/home/crussell/.t3/userdata/antigravity-tmp"
-      "/home/crussell/.t3/userdata/opencode-servers"
-      "/home/crussell/.t3/userdata/provider-processes"
-      "/home/crussell/.t3/userdata/relay-clients"
-      "/home/crussell/.t3/userdata/usage-*-cache-*.json"
-      "/home/crussell/.t3/userdata/providers/**/cache"
-      "/home/crussell/.t3/userdata/providers/**/log"
-      "/home/crussell/.t3/userdata/providers/**/crashes"
-
-      # sagent ephemeral sandbox workspaces (multi-GB git worktrees/build
-      # artifacts under sessions/) and per-harness caches/logs; keeps
-      # transcripts.db (+ WAL) and harness auth/config under harnesses/.
-      "/home/crussell/.local/state/sagent/sessions"
-      "/home/crussell/.local/state/sagent/harnesses/*/cache"
-      "/home/crussell/.local/state/sagent/harnesses/*/log"
-      "/home/crussell/.local/state/sagent/harnesses/*/shell-snapshots"
-      "/home/crussell/.local/state/sagent/harnesses/*/shell_snapshots"
-
-      # Orca transient/rebuildable runtime dirs, refreshable caches, live
-      # sockets/locks, and rolling local profile-state backups (live
-      # profile-state.db + WAL are already captured above).
-      "/home/crussell/.orca/logs"
-      "/home/crussell/.orca/daemon"
-      "/home/crussell/.orca/provider-processes"
-      "/home/crussell/.orca/agent-session-runtimes"
-      "/home/crussell/.orca/acp-listing-sessions"
-      "/home/crussell/.orca/agy-discovery"
-      "/home/crussell/.orca/chat-scratch"
-      "/home/crussell/.orca/terminal-history"
-      "/home/crussell/.orca/rate-limit-pty-cwd"
-      "/home/crussell/.orca/.profile-state-access"
-      "/home/crussell/.orca/codex-runtime-home"
-      "/home/crussell/.orca/agent-model-catalog.db*"
-      "/home/crussell/.orca/profiles/*/orca-github-cache.db*"
-      "/home/crussell/.orca/profiles/*/profile-state.db.backup.*"
-      "/home/crussell/.orca/orcad.lock"
-      "/home/crussell/.orca/o-*.sock"
-
-      # Paseo ephemeral git worktrees, rotating logs, runtime locks/PIDs, and
-      # rebuildable caches/speech models under ~/.paseo.
-      "/home/crussell/.paseo/worktrees"
-      "/home/crussell/.paseo/daemon.log*"
-      "/home/crussell/.paseo/*.pid"
-      "/home/crussell/.paseo/*.lock"
-      "/home/crussell/.paseo/*.sock"
-      "/home/crussell/.paseo/cache"
-      "/home/crussell/.paseo/logs"
-      "/home/crussell/.paseo/models"
     ];
   };
-
-  systemd.tmpfiles.rules = [
-    "d /home/crussell/.orca 0700 crussell users -"
-  ];
 
   # ── Btrfs snapshots ────────────────────────────────────────────
   services.btrfs-snapshots = {
