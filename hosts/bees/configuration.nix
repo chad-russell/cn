@@ -83,6 +83,16 @@
         mode = "system";
       };
     }
+    # Automatic daemon-reload + try-restart of NixOS-declared system quadlets
+    # on switch (caddy is excluded because hosts/bees/caddy.nix owns its own
+    # image-build-before-restart activation script)
+    ../../modules/quadlet-reload.nix
+    {
+      services.homelab-quadlet-reload = {
+        enable = true;
+        exclude = [ "caddy" ];
+      };
+    }
     # Lane (Plane CE) retired 2026-09-08 (13 lane-* containers
     # decommissioned, archive on NAS); its kanban successor was retired
     # in turn 2026-11-06 with the hermes fresh-start wipe.

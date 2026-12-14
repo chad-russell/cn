@@ -27,6 +27,10 @@ in
   # hosts systemd reads it for the vector unit before dropping privileges.
   age.secrets.openobserve-env.file = ../../secrets/openobserve-env.age;
 
+  services.homelab-quadlet-reload.extraWatchFiles.openobserve = [
+    config.age.secrets.openobserve-env.path
+  ];
+
   # Crash-loop alerting lives in the .container [Unit] (OnFailure →
   # ntfy-failure@) — a systemd.services override here would write a stub
   # unit shadowing the podman-system-generator output (caddy trap).
