@@ -13,20 +13,13 @@ let
   t3code = agents.t3code.override { providerPackages = [ ]; };
   t3Port = "3773";
 
-  # Keep the two command names provided by Cursor's installer.
-  cursor = agents.cursor-agent.overrideAttrs (old: {
-    postInstall = (old.postInstall or "") + ''
-      ln -s cursor-agent "$out/bin/agent"
+  # Add the installer alias without rebuilding Numtide's cached package.
+  cursor = pkgs.symlinkJoin {
+    name = "cursor-agent-${agents.cursor-agent.version}";
+    paths = [ agents.cursor-agent ];
+    postBuild = ''
+      ln -s "${agents.cursor-agent}/bin/cursor-agent" "$out/bin/agent"
     '';
-  });
-
-  # Anthropic promotes releases to a separate stable channel.
-  claudeCode = agents.claude-code.overrideAttrs {
-    version = "2.1.332";
-    src = pkgs.fetchurl {
-      url = "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.332/linux-x64/claude";
-      hash = "sha256-ot8fQbsAJQmSkmQg0AY/ibEny4Gr3ShNvvuAxQ/x0CY=";
-    };
   };
 
   # Use the official bundle until Numtide ships this release.
@@ -105,7 +98,7 @@ in
     # so T3 Code recognizes git.crussell.io as Forgejo and can browse/sync PRs.
     environment.systemPackages = [
       (wrapWithAgentSecrets codex)
-      (wrapWithAgentSecrets claudeCode)
+      (wrapWithAgentSecrets agents.claude-code)
       (wrapWithAgentSecrets opencode)
       (wrapWithAgentSecrets agents.antigravity-cli)
       (wrapWithAgentSecrets cursor)
