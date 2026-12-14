@@ -185,21 +185,57 @@
   # resolves to 10.10.0.6); no inbound port required.
   # (enabled by default in modules/beszel-agent.nix)
 
-  # ── Monitoring: alert if the public cert isn't renewing ─────────
-  # If Let's Encrypt renewal silently fails, all public routes break when
-  # the cert expires. Check the live cert served by Caddy on localhost.
-  homelab.freshnessChecks.gateway-cert = {
-    description = "gateway public TLS cert";
-    extraPath = [ pkgs.openssl ];
-    checkCommand = ''
-      host=homeassistant.crussell.io
-      end=$(echo | openssl s_client -connect localhost:443 -servername "$host" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
-      [ -n "$end" ] || { echo "could not read cert for $host"; exit 1; }
-      days=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
-      echo "$host cert valid ''${days}d"
-      [ "$days" -gt 14 ]
-    '';
-  };
+  # ── Monitoring: alert if any public cert isn't renewing ────────
+  # Gateway provisions an individual HTTP-01 cert per virtualHost. If Let's
+  # Encrypt renewal silently fails on any single host, that route breaks when
+  # its cert expires. Probe every configured virtualHost against localhost.
+  homelab.freshnessChecks.gateway-cert =
+    let
+      # Derive hostnames from Caddy's virtualHosts, keeping real domain names
+      # (strip any scheme/port/wildcard-free non-domain keys if ever added).
+      caddyHosts = builtins.sort builtins.lessThan (
+        builtins.filter (h: builtins.match "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$" h != null) (
+          builtins.attrNames config.services.caddy.virtualHosts
+        )
+      );
+    in
+    {
+      description = "gateway public TLS certs";
+      extraPath = [ pkgs.openssl ];
+      checkCommand = ''
+        hosts=(${lib.concatMapStringsSep " " lib.escapeShellArg caddyHosts})
+        if [ "''${#hosts[@]}" -eq 0 ]; then
+          echo "no Caddy virtualHosts configured to probe"
+          exit 1
+        fi
+        now=$(date +%s)
+        min_days=""
+        min_host=""
+        failures=()
+        for host in "''${hosts[@]}"; do
+          end=$(openssl s_client -connect localhost:443 -servername "$host" </dev/null 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+          end_ts=$([ -n "$end" ] && date -d "$end" +%s 2>/dev/null || true)
+          if [ -z "$end_ts" ]; then
+            failures+=("$host: unreadable")
+            continue
+          fi
+          days=$(( (end_ts - now) / 86400 ))
+          if [ -z "$min_days" ] || [ "$days" -lt "$min_days" ]; then
+            min_days="$days"
+            min_host="$host"
+          fi
+          if [ "$days" -le 14 ]; then
+            failures+=("$host: ''${days}d")
+          fi
+        done
+        if [ "''${#failures[@]}" -gt 0 ]; then
+          printf -v fail_list '%s, ' "''${failures[@]}"
+          echo "failing/expiring certs (''${#failures[@]}/''${#hosts[@]}): ''${fail_list%, }"
+          exit 1
+        fi
+        echo "all ''${#hosts[@]} gateway certs valid (min ''${min_days}d: $min_host)"
+      '';
+    };
 
   # Alert if the public ingress stops serving (prolonged failure only —
   # native NixOS Caddy auto-restarts, so this fires on restart-limit exhaustion).

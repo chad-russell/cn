@@ -4,17 +4,20 @@
 # the WireGuard tunnel): comfylab/app and tastyquant/app, pulled and run as
 # quadlets on bee (hosts/bee/).
 #
-# zot retention (zot/zot-config.json): per-repo policies, last N tags per
-# pattern. PATTERNS ARE UNANCHORED GO REGEX (retention/matcher.go), NOT
-# globs: the original ["44"]/["44-*"] kept EVERYTHING — "44" substring-
-# matches every "44-…" tag, first-match-wins bound them all to the
-# rule-less policy (observed 2026-09-17: 39 tags accumulating, 31G).
-# Always anchor: "^stable$" / "^[0-9a-f]{7,40}$".
+# zot retention (zot/zot-config.json): catch-all `**` policy with a 24h
+# delete delay and `deleteUntagged: true`. PATTERNS ARE UNANCHORED GO REGEX
+# (retention/matcher.go), NOT globs: the original ["44"]/["44-*"] kept
+# EVERYTHING — "44" substring-matches every "44-…" tag, first-match-wins
+# bound them all to the rule-less policy (observed 2026-09-17: 39 tags
+# accumulating, 31G). Always anchor: "^(main|latest|stable)$" /
+# "^[0-9a-f]{7,40}$".
 #
-# No per-repo retention policies are currently configured (cn/* went away
-# 2026-12-10 with the Bluefin host image; sweatshop/* went away 2026-12-12
-# when sweatshop was retired), so comfylab/app and tastyquant/app tags are
-# kept until a policy is added.
+# Active policy keeps:
+#   - `main`, `latest`, `stable` indefinitely
+#   - the 5 most recently pushed commit-SHA tags (7–40 hex chars, covering
+#     both tastyquant's 7-char SHAs and comfylab's 40-char SHAs)
+#   - the 5 most recently pushed tags overall as a fallback for any future
+#     semver or timestamped tag format
 
 { config, lib, ... }:
 
@@ -30,18 +33,13 @@ in
     source = ./zot/zot-config.json;
     mode = "0644";
   };
-  # Quadlet units don't restart when a bind-mounted config file changes;
-  # without this a retention-policy edit only applies on the next reboot.
-  # overrideStrategy = "asDropin" is REQUIRED: a bare option here would make
-  # NixOS write a top-level zot.service that SHADOWS the podman quadlet
-  # generator's unit (/etc/systemd/system beats /run/systemd/generator) —
-  # an ExecStart-less stub systemd refuses to start. That is exactly what
-  # took zot down at the 2026-11-12 switch (first trigger-fired restart in a
-  # month). As a drop-in it merges into the generated unit instead.
-  systemd.services.zot = {
-    overrideStrategy = "asDropin";
-    restartTriggers = [ config.environment.etc."zot/config.json".source ];
-  };
+
+  # Restart zot.service on switch whenever /etc/zot/config.json changes
+  # (handled alongside zot.container by modules/quadlet-reload.nix — NixOS's
+  # switch-to-configuration-ng skips generator-created quadlet units even with
+  # overrideStrategy = "asDropin" + restartTriggers).
+  services.homelab-quadlet-reload.extraWatchFiles.zot = [ "/etc/zot/config.json" ];
+
   system.activationScripts.zot-dirs = lib.stringAfter [ "users" ] ''
     mkdir -p /var/lib/zot
   '';

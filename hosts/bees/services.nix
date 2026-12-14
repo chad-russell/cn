@@ -16,6 +16,10 @@
     mode = "0644";
   };
 
+  services.homelab-quadlet-reload.extraWatchFiles.papra = [
+    config.age.secrets.papra-env.path
+  ];
+
   system.activationScripts.services-dirs = lib.stringAfter [ "users" ] ''
     mkdir -p /var/lib/papra/data
   '';

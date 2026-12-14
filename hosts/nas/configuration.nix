@@ -48,6 +48,12 @@
     ../../modules/beszel-agent.nix
     ../../modules/vector-log-shipper.nix
     ../../modules/wol-enable.nix
+    # Automatic daemon-reload + try-restart of NixOS-declared system quadlets
+    # (rustfs.container) on switch
+    ../../modules/quadlet-reload.nix
+    {
+      services.homelab-quadlet-reload.enable = true;
+    }
   ];
 
   # Arm both I226-V ports for WoL (target half of hosts/bee/wol-watch.nix).
