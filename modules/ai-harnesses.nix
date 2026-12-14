@@ -22,13 +22,6 @@ let
     '';
   };
 
-  # Use the official bundle until Numtide ships this release.
-  codex =
-    if lib.versionAtLeast agents.codex.version "0.177.4" then
-      agents.codex
-    else
-      pkgs.callPackage ../pkgs/codex-release { };
-
   # numtide ships OpenCode 2.x as `opencode2` (the `opencode` package stays on
   # 1.x, which T3 Code flags as "Limited support"). T3 looks up `opencode` on
   # PATH, and 2.x converts the shared database on first run, so 1.x and 2.x
@@ -97,7 +90,7 @@ in
     # alongside ~/.local/share/forgejo-cli/keys.json (modules/agent-secrets.nix)
     # so T3 Code recognizes git.crussell.io as Forgejo and can browse/sync PRs.
     environment.systemPackages = [
-      (wrapWithAgentSecrets codex)
+      (wrapWithAgentSecrets agents.codex)
       (wrapWithAgentSecrets agents.claude-code)
       (wrapWithAgentSecrets opencode)
       (wrapWithAgentSecrets agents.antigravity-cli)
