@@ -1,7 +1,8 @@
 # ── Media Services (bees) ──────────────────────────────────────────
 #
-# Jellyfin runs as a podman quadlet (portable); the *arr stack runs as
-# native NixOS systemd services. Shared `media` group (GID 2000) for NFS access.
+# Jellyfin, Sonarr, Radarr, Prowlarr, and qBittorrent all run as Podman
+# quadlets (hosts/bees/media/*.container). Shared `media` group (GID 2000)
+# for NFS access.
 
 {
   config,

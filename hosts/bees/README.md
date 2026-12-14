@@ -63,10 +63,9 @@ Production host and NixOS deploy origin running shared, media, observability, an
 
 ### Updating Caddy Routes
 
-Edit `hosts/bees/caddy/Caddyfile` or snippets under `hosts/bees/caddy/routes/` and deploy `bees`. Backends are written as `@<host>.nebula@:<port>`; `caddy.nix` renders them from `lib/host-meta.nix` (see `lib/fleet.nix`). The `caddy-restart-on-config-change` activation script (`hosts/bees/caddy.nix`) tracks the resolved `/etc/caddy/routes` store path plus SHA-256 hashes of `/etc/caddy/Caddyfile` and `/etc/caddy/Dockerfile` in `/var/lib/caddy-config-generation`, so a deploy **automatically** rebuilds `localhost/caddy-route53:latest` (if the Dockerfile changed), runs `systemctl daemon-reload`, and runs `systemctl try-restart caddy.service`.
+Edit `hosts/bees/caddy/Caddyfile`, `hosts/bees/caddy/caddy.container`, or snippets under `hosts/bees/caddy/routes/` and deploy `bees`. Backends are written as `@<host>.nebula@:<port>`; `caddy.nix` renders them from `lib/host-meta.nix` (see `lib/fleet.nix`). The `caddy-restart-on-config-change` activation script (`hosts/bees/caddy.nix`) tracks the resolved `/etc/caddy/routes` store path plus SHA-256 hashes of `/etc/caddy/Caddyfile`, `/etc/caddy/Dockerfile`, and `/etc/containers/systemd/caddy.container` in `/var/lib/caddy-config-generation`, so a deploy **automatically** rebuilds `localhost/caddy-route53:latest` (if the Dockerfile changed), runs `systemctl daemon-reload`, and runs `systemctl try-restart caddy.service`.
 
 A bare `caddy reload` inside the container is **never enough** because the container bind-mounts `/etc/caddy` symlinks at start and retains the old store path until recreated. Manual restart/validation is still needed when:
-- Only `hosts/bees/caddy/caddy.container` changed (not tracked by the generation marker — run `daemon-reload` + `restart`).
 - `secrets/aws-env.age` rotated (Route53 DNS-01 credentials at `/run/agenix/aws-env`).
 - `caddy.service` was stopped (`try-restart` skips stopped units), or you want to verify config syntax explicitly:
 
@@ -123,5 +122,5 @@ All paths are relative to `hosts/bees/`; `configuration.nix` imports each host m
 - `e610-watchdog.nix` — Intel E610 NIC link watchdog
 - `forgejo-runner.nix` — `nix-host` Forgejo Actions runner
 - `forgejo-backup-pull.nix` — nightly rsync pull of gateway Forgejo dumps
-- `podman-auto-update.nix`, `backup.nix` — quadlet auto-updates and Restic backup
-- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `paseo.nix`, `forgery.nix`, `quadview.nix`, `nebula-client.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `wol-enable.nix`, `freshness-checks.nix`
+- `backup.nix` — Restic backup to NAS + S3
+- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `paseo.nix`, `forgery.nix`, `quadview.nix`, `nebula-client.nix`, `podman-auto-update.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `wol-enable.nix`, `freshness-checks.nix`
