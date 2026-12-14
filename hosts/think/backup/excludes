@@ -94,6 +94,31 @@ _build
 /home/crussell/.orca/o-*.sock
 /home/crussell/.orca-remote
 
+# ── Paseo Desktop & daemon (modules/paseo.nix, hosts/think/paseo-desktop.nix) ─
+# ~/.paseo config/keypair/session metadata and Desktop saved host connections
+# stay INCLUDED; Electron Chromium caches and ephemeral git worktrees, rotating
+# logs, runtime locks/PIDs, and rebuildable caches/speech models are skipped.
+/home/crussell/.config/Paseo/Cache
+/home/crussell/.config/Paseo/Code Cache
+/home/crussell/.config/Paseo/GPUCache
+/home/crussell/.config/Paseo/GPUPersistentCache
+/home/crussell/.config/Paseo/DawnGraphiteCache
+/home/crussell/.config/Paseo/DawnWebGPUCache
+/home/crussell/.config/paseo-desktop/Cache
+/home/crussell/.config/paseo-desktop/Code Cache
+/home/crussell/.config/paseo-desktop/GPUCache
+/home/crussell/.config/paseo-desktop/GPUPersistentCache
+/home/crussell/.config/paseo-desktop/DawnGraphiteCache
+/home/crussell/.config/paseo-desktop/DawnWebGPUCache
+/home/crussell/.paseo/worktrees
+/home/crussell/.paseo/daemon.log*
+/home/crussell/.paseo/*.pid
+/home/crussell/.paseo/*.lock
+/home/crussell/.paseo/*.sock
+/home/crussell/.paseo/cache
+/home/crussell/.paseo/logs
+/home/crussell/.paseo/models
+
 /home/crussell/Downloads
 
 # ── Logs, temps, VM / disk images (basename glob) ──

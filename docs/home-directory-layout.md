@@ -17,7 +17,7 @@ Anything that fits none of these gets archived to trash or deleted. Dotfiles com
 - `~/.orca-remote` — Orca-managed `orcad` + Node runtime auto-deployed over SSH; rebuildable cache, not backed up.
 - `~/orca/workspaces` — Orca git worktrees for active branches; ephemeral dev workspaces, not backed up.
 - `~/.config/sagent`, `~/.local/state/sagent` — declared `sagent` config, harness auth, and transcript DB; covered by restic (`sessions/` excluded).
-- `~/.paseo` — declared Paseo daemon state (`config.json`, daemon identity keypair, session metadata; `modules/paseo.nix`); covered by restic on `bees` (`worktrees/`, logs, locks, caches, and speech models excluded).
+- `~/.paseo` — declared Paseo daemon state (`config.json`, daemon identity keypair, session metadata; `modules/paseo.nix`); covered by restic on `bee` and `bees` (`worktrees/`, logs, locks, caches, and speech models excluded).
 - `~/.t3/userdata` — T3 Code state (phasing out; still backed up while in use).
 
 ## Inventory Snapshot (Updated 2026-12-11)

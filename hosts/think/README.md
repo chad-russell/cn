@@ -13,6 +13,7 @@ NixOS system configuration and bubblebox user layer for `think` (Intel Core Ultr
 | Backup | `restic-backups-think.timer` (daily S3) + `restic-backups-think-check.timer` (weekly) |
 | Coding agents | local CLIs via `modules/ai-harnesses.nix` (`codex`, `claude-code`, `opencode`, `antigravity-cli`, `cursor-cli`, `forgejo-cli`) + `/run/agenix/*` secrets (`~/.local/share/forgejo-cli/keys.json` included); T3 Code and Orca desktop via self-updating AppImages |
 | Hermes Desktop | upstream v1.0 Electron app, Nix-packaged from the `hermes-agent` flake input ([`hermes-desktop.nix`](hermes-desktop.nix)) — a client for the agent on `bee` ([Hermes Desktop](#hermes-desktop)) |
+| Paseo | local lingering user daemon (`paseo.service`, `127.0.0.1:6767` + `10.10.0.10:6767`, Nebula-only, relay off, `modules/paseo.nix`) + Nix-packaged Paseo Desktop Electron app ([`paseo-desktop.nix`](paseo-desktop.nix)) pinned to the same `paseo` flake rev as `bees` and `bee` |
 | User layer | [`bubblebox/`](bubblebox/profile.toml) (tools, dotfiles, dconf defaults, user units, Flatpaks) + [`Justfile`](Justfile) (`cjust`) |
 | Reinstall | not scripted (see [Reinstall](#reinstall)) |
 
@@ -50,7 +51,7 @@ One owner per layer. `home-manager` is not a flake input, so NixOS and bubblebox
 | GDM, GNOME, portals, audio, Flatpak daemon | per-user Flatpak app set (`[flatpak]`) |
 | podman, bubblebox engine (`pkgs/bubblebox`) + runtime deps (`bwrap`, `fuse3`, `composefs`), `nix-ld`, `appimage-run` | weekly store GC (`bubblebox-gc.timer`) + drift/update checks (`thinkpad-bubblebox-check.timer`) |
 | coding-agent CLIs + `~/.local/share/forgejo-cli/keys.json` (`modules/ai-harnesses.nix`, `modules/agent-secrets.nix`) | user-scope `[[secrets]]` in tmpfs (`$XDG_RUNTIME_DIR/bubblebox/secrets/`, `bubblebox-secrets-unlock.service`), per-sandbox `restic`, and T3 Code / Orca / PhysCAD AppImage launchers (`~/.local/bin/{t3code,orca-desktop,physcad}`) |
-| Hermes Desktop (`hermes-desktop.nix`) — a store path, so it updates with the system | |
+| Hermes Desktop (`hermes-desktop.nix`) & Paseo Desktop + daemon (`paseo-desktop.nix`, `modules/paseo.nix`) — store paths, so they update with the system | |
 
 `services.t3code-nix.enable = false` and `homelab.agentSecrets.exportToZshenv = false` in `configuration.nix` opt out of the headless server unit (`t3code-nix.service`) and global `/etc/zshenv` secret exports. Instead, `hosts/think/bubblebox/profile.toml` decrypts the provider, Forgejo, and restic secrets into `$XDG_RUNTIME_DIR/bubblebox/secrets/` (tmpfs only), and only coding harnesses (`modules/ai-harnesses.nix` wrappers), AppImage launchers (`t3code`, `orca-desktop`), and bubblebox `restic` load them per-process.
 
@@ -190,6 +191,7 @@ hosts/think/
 ├── configuration.nix    # core OS: boot, hardware, network, Nebula, Tailscale, user, ssh, host packages
 ├── desktop.nix          # GDM + GNOME, PipeWire, Wayland utilities, fonts, Flatpak daemon
 ├── hermes-desktop.nix   # Hermes Desktop app (upstream v1.0 Electron shell; client for bee's agent)
+├── paseo-desktop.nix    # Paseo Desktop app (Electron shell; attaches to local paseo.service + bees/bee)
 ├── backup.nix           # native restic → S3 systemd units + ntfy failure alerts
 ├── disk-config.nix      # disk/subvolume description (UUID-pinned)
 ├── Justfile             # `cjust` task runner (setup, bubblebox, AppImages, zen-memlimit, ssh, status, llama)
