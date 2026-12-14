@@ -1,10 +1,10 @@
 # Weekly flake input bump — keeps the fleet's security delta bounded.
 #
 # Updates all non-pinned flake inputs (nixpkgs, nixpkgs-unstable, disko,
-# agenix, llm-agents) while leaving pinned/private inputs (hermes-agent,
+# agenix, llm-agents, paseo) while leaving pinned/private inputs (hermes-agent,
 # preview, sagent, forgery, quadview, toolkit-ui) untouched:
 #
-#   1. `nix flake update nixpkgs nixpkgs-unstable disko agenix llm-agents`
+#   1. `nix flake update nixpkgs nixpkgs-unstable disko agenix llm-agents paseo`
 #      on current main
 #   2. `nix flake check` — the same real build gate as PR CI (builds
 #      every host toplevel, incremental on bees's store), so the bump
@@ -46,16 +46,17 @@ jobs:
         id: bump
         run: |
           set -eu
-          INPUTS="nixpkgs nixpkgs-unstable disko agenix llm-agents"
+          INPUTS="nixpkgs nixpkgs-unstable disko agenix llm-agents paseo"
           OLD_JSON="$(jq '{
             "nixpkgs": (.nodes[.nodes.root.inputs.nixpkgs].locked.rev // "" | .[0:12]),
             "nixpkgs-unstable": (.nodes[.nodes.root.inputs["nixpkgs-unstable"]].locked.rev // "" | .[0:12]),
             "disko": (.nodes[.nodes.root.inputs.disko].locked.rev // "" | .[0:12]),
             "agenix": (.nodes[.nodes.root.inputs.agenix].locked.rev // "" | .[0:12]),
-            "llm-agents": (.nodes[.nodes.root.inputs["llm-agents"]].locked.rev // "" | .[0:12])
+            "llm-agents": (.nodes[.nodes.root.inputs["llm-agents"]].locked.rev // "" | .[0:12]),
+            "paseo": (.nodes[.nodes.root.inputs.paseo].locked.rev // "" | .[0:12])
           }' flake.lock)"
 
-          nix flake update nixpkgs nixpkgs-unstable disko agenix llm-agents
+          nix flake update nixpkgs nixpkgs-unstable disko agenix llm-agents paseo
 
           if git diff --quiet flake.lock; then
             echo "All tracked flake inputs already current — nothing to do"
@@ -68,7 +69,8 @@ jobs:
             "nixpkgs-unstable": (.nodes[.nodes.root.inputs["nixpkgs-unstable"]].locked.rev // "" | .[0:12]),
             "disko": (.nodes[.nodes.root.inputs.disko].locked.rev // "" | .[0:12]),
             "agenix": (.nodes[.nodes.root.inputs.agenix].locked.rev // "" | .[0:12]),
-            "llm-agents": (.nodes[.nodes.root.inputs["llm-agents"]].locked.rev // "" | .[0:12])
+            "llm-agents": (.nodes[.nodes.root.inputs["llm-agents"]].locked.rev // "" | .[0:12]),
+            "paseo": (.nodes[.nodes.root.inputs.paseo].locked.rev // "" | .[0:12])
           }' flake.lock)"
 
           NL="$(printf '\n_')"

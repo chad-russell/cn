@@ -561,20 +561,23 @@ check_toolkit_drift() {
   done
 }
 
-# Parse [[package]] entries from a bubblebox profile.lock into:
+# Parse cache-origin [[package]] entries from a bubblebox profile.lock into:
 #   <name>\t<digest>\t<cache_url>
+# Skips non-cache origins (e.g. kind = "import" OCI imports), which are not
+# indexed under ${cache_url}/index/<pkg>.
 extract_profile_lock_packages() {
   local file="$1"
   local default_url="$2"
   awk -v default_url="$default_url" '
     function flush() {
-      if (in_pkg && name != "" && digest != "") {
+      if (in_pkg && name != "" && digest != "" && (kind == "" || kind == "cache")) {
         u = (url != "" ? url : default_url)
         sub(/\/+$/, "", u)
         print name "\t" digest "\t" u
       }
       name = ""
       digest = ""
+      kind = ""
       url = ""
     }
     /^[[:space:]]*\[\[package\]\][[:space:]]*$/ {
@@ -595,6 +598,8 @@ extract_profile_lock_packages() {
         name = m[1]
       } else if (match($0, /^[[:space:]]*digest[[:space:]]*=[[:space:]]*"([^"]+)"/, m)) {
         digest = m[1]
+      } else if (match($0, /^[[:space:]]*kind[[:space:]]*=[[:space:]]*"([^"]+)"/, m)) {
+        kind = m[1]
       } else if (match($0, /^[[:space:]]*url[[:space:]]*=[[:space:]]*"([^"]+)"/, m)) {
         url = m[1]
       }
@@ -633,7 +638,10 @@ check_bubblebox_locks() {
   local default_cache="https://bubblebox.internal.crussell.io"
   local -a lock_files=(
     "hosts/server-bubblebox/profile.lock"
+    "hosts/bee/bubblebox/profile.lock"
     "hosts/think/bubblebox/profile.lock"
+    "hosts/system-bubblebox/profile.lock"
+    "hosts/bees/system-bubblebox/profile.lock"
   )
 
   if ! curl -sS --connect-timeout 5 --max-time 10 -o /dev/null "${default_cache}/" 2>/dev/null; then
