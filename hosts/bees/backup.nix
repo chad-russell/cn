@@ -3,16 +3,12 @@
 # Backs up application state and the Immich photo library.
 # Immich photos live on the NAS at /mnt/photos (NFS mount).
 
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+{ ... }:
 
 {
   imports = [
     ../../modules/restic-backup.nix
+    ../../modules/agent-backups.nix
     ../../modules/btrfs-snapshots.nix
   ];
 
@@ -21,9 +17,13 @@
     enable = true;
 
     paths = [
-      # Application state
+      # Application state.
+      # Native Postgres (/var/lib/postgresql, Immich only) is deliberately
+      # omitted: Immich is backed up via nightly `pg_dump` into
+      # /mnt/photos/backups (covered by /mnt/photos below, guarded by
+      # freshness-immich-db), so raw live PG files are crash-inconsistent and
+      # redundant churn.
       "/var/lib/jellyfin"
-      "/var/lib/postgresql"
       "/var/lib/sonarr"
       "/var/lib/radarr"
       "/var/lib/prowlarr"
@@ -34,7 +34,7 @@
       # without this a bees rebuild loses the whole monitoring setup.
       "/var/lib/beszel"
 
-      # Container volumes (Caddy certs, etc.)
+      # Container volumes (Caddy certs, etc.; live Kaneo Postgres excluded below)
       "/var/lib/containers/storage/volumes"
 
       # Caddy configuration (installed by nix but includes TLS certs)
@@ -44,8 +44,9 @@
       "/var/lib/papra"
       "/var/lib/linkding"
 
-      # Kaneo (kaneo.crussell.io): db dumps + config; postgres lives in
-      # a named podman volume, covered via /var/lib/containers/storage/volumes above.
+      # Kaneo (kaneo.crussell.io): nightly `pg_dump` archives under
+      # /var/lib/kaneo/db-dumps (guarded by freshness-kaneo-db) + local config;
+      # the live kaneo_postgres_data podman volume is excluded below.
       "/var/lib/kaneo"
 
       # Wankbank (wankbank.internal.crussell.io): sqlite reviews DB under the
@@ -66,38 +67,6 @@
       # has no restic/S3 credentials (secret-free by design).
       "/var/lib/forgejo-dumps"
 
-      # T3 Code (modules/ai-harnesses.nix): durable user state only —
-      # statev2.sqlite (+ -wal/-shm siblings), settings, keybindings,
-      # attachments, signing secrets, and provider state. Multi-GB caches,
-      # runtimes, tools, projects, and git worktrees under ~/.t3 are skipped
-      # by targeting userdata directly; rotating logs and transient runtime
-      # dirs inside userdata are excluded below.
-      "/home/crussell/.t3/userdata"
-
-      # sagent (modules/sagent.nix): config.toml, SQLite ACP transcript DB
-      # (transcripts.db + any -wal/-shm siblings), and shared harness auth
-      # state. Ephemeral multi-GB sandbox workspaces (sessions/) are excluded
-      # below; modules/sagent.nix creates both dirs via tmpfiles so restic
-      # never fails with ENOENT before the first interactive sagent run.
-      "/home/crussell/.config/sagent"
-      "/home/crussell/.local/state/sagent"
-
-      # Orca remote daemon state (~/.orca): session/orchestration/profile/bot
-      # SQLite DBs (+ -wal/-shm siblings), custom bots/, mcp-servers/,
-      # attachments, and E2EE/authority keys. Transient runtime dirs, caches,
-      # live sockets, and rolling local DB copies are excluded below; the
-      # managed runtime (~/.orca-remote) and git worktrees (~/orca/workspaces)
-      # stay outside backup scope. Created via tmpfiles below so restic never
-      # fails with ENOENT on a fresh install before first Orca connect.
-      "/home/crussell/.orca"
-
-      # Paseo coding-agent daemon state (modules/paseo.nix): config.json,
-      # daemon keypair, and durable session metadata. Ephemeral git worktrees,
-      # rotating logs, PID/lock files, and local caches/models are excluded
-      # below; modules/paseo.nix creates ~/.paseo via tmpfiles so restic never
-      # fails with ENOENT before first start.
-      "/home/crussell/.paseo"
-
       # Immich photo library (on NAS via NFS)
       "/mnt/photos"
     ];
@@ -109,6 +78,11 @@
       "/var/lib/containers/storage/overlay-layers"
       "/var/lib/containers/storage/imagemanifest"
       "/var/lib/containers/storage/rocm"
+
+      # Kaneo live Postgres volume: backed up via nightly logical `pg_dump`
+      # in /var/lib/kaneo/db-dumps (guarded by freshness-kaneo-db), so raw
+      # live PG files are crash-inconsistent and redundant churn.
+      "/var/lib/containers/storage/volumes/kaneo_postgres_data"
 
       # Jellyfin transcodes and cache
       "/var/lib/jellyfin/transcodes"
@@ -127,66 +101,8 @@
       "*.log"
       "*.tmp"
       "*.cache"
-
-      # T3 Code userdata transient/rebuildable dirs: rotating ~125 MiB
-      # server.trace.ndjson logs, browser profile cache, ephemeral tmp/PID
-      # state, cached usage scans, and provider cache/log/crash dirs.
-      "/home/crussell/.t3/userdata/logs"
-      "/home/crussell/.t3/userdata/server-browser"
-      "/home/crussell/.t3/userdata/antigravity-tmp"
-      "/home/crussell/.t3/userdata/opencode-servers"
-      "/home/crussell/.t3/userdata/provider-processes"
-      "/home/crussell/.t3/userdata/relay-clients"
-      "/home/crussell/.t3/userdata/usage-*-cache-*.json"
-      "/home/crussell/.t3/userdata/providers/**/cache"
-      "/home/crussell/.t3/userdata/providers/**/log"
-      "/home/crussell/.t3/userdata/providers/**/crashes"
-
-      # sagent ephemeral sandbox workspaces (multi-GB git worktrees/build
-      # artifacts under sessions/) and per-harness caches/logs; keeps
-      # transcripts.db (+ WAL) and harness auth/config under harnesses/.
-      "/home/crussell/.local/state/sagent/sessions"
-      "/home/crussell/.local/state/sagent/harnesses/*/cache"
-      "/home/crussell/.local/state/sagent/harnesses/*/log"
-      "/home/crussell/.local/state/sagent/harnesses/*/shell-snapshots"
-      "/home/crussell/.local/state/sagent/harnesses/*/shell_snapshots"
-
-      # Orca transient/rebuildable runtime dirs, refreshable caches, live
-      # sockets/locks, and rolling local profile-state backups (live
-      # profile-state.db + WAL are already captured above).
-      "/home/crussell/.orca/logs"
-      "/home/crussell/.orca/daemon"
-      "/home/crussell/.orca/provider-processes"
-      "/home/crussell/.orca/agent-session-runtimes"
-      "/home/crussell/.orca/acp-listing-sessions"
-      "/home/crussell/.orca/agy-discovery"
-      "/home/crussell/.orca/chat-scratch"
-      "/home/crussell/.orca/terminal-history"
-      "/home/crussell/.orca/rate-limit-pty-cwd"
-      "/home/crussell/.orca/.profile-state-access"
-      "/home/crussell/.orca/codex-runtime-home"
-      "/home/crussell/.orca/agent-model-catalog.db*"
-      "/home/crussell/.orca/profiles/*/orca-github-cache.db*"
-      "/home/crussell/.orca/profiles/*/profile-state.db.backup.*"
-      "/home/crussell/.orca/orcad.lock"
-      "/home/crussell/.orca/o-*.sock"
-
-      # Paseo ephemeral git worktrees, rotating logs, runtime locks/PIDs, and
-      # rebuildable caches/speech models under ~/.paseo.
-      "/home/crussell/.paseo/worktrees"
-      "/home/crussell/.paseo/daemon.log*"
-      "/home/crussell/.paseo/*.pid"
-      "/home/crussell/.paseo/*.lock"
-      "/home/crussell/.paseo/*.sock"
-      "/home/crussell/.paseo/cache"
-      "/home/crussell/.paseo/logs"
-      "/home/crussell/.paseo/models"
     ];
   };
-
-  systemd.tmpfiles.rules = [
-    "d /home/crussell/.orca 0700 crussell users -"
-  ];
 
   # ── Btrfs snapshots ────────────────────────────────────────────
   services.btrfs-snapshots = {

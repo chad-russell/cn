@@ -111,9 +111,21 @@ in
 
       ts="$(date -u +%Y%m%dT%H%M%SZ)"
       out="${dumpDir}/immich-pgdump-$ts.sql.gz"
+      trap 'rm -f "$out.tmp"' EXIT
       runuser -u postgres -- ${pg}/bin/pg_dump immich | ${pkgs.gzip}/bin/gzip -c > "$out.tmp"
+
+      # Verify archive integrity and non-empty payload (>100 B, well above an
+      # empty ~20 B gzip stream) before promoting so a truncated/corrupt dump
+      # never replaces good dumps and triggers ntfy-failure@.
+      ${pkgs.gzip}/bin/gzip -t "$out.tmp"
+      size="$(stat -c%s "$out.tmp")"
+      if [ "$size" -le 100 ]; then
+        echo "dump suspiciously small: $out.tmp is ''${size} bytes" >&2
+        exit 1
+      fi
+
+      chmod 600 "$out.tmp"
       mv "$out.tmp" "$out"
-      chmod 600 "$out"
 
       # Keep the newest 14 dumps; drop anything older.
       ls -1t ${dumpDir}/immich-pgdump-*.sql.gz 2>/dev/null | tail -n +15 | xargs -r rm -f --

@@ -10,6 +10,7 @@ Shared NixOS modules. Each host's `configuration.nix` lists what it imports; ser
 - `nebula-hosts.nix` — `/etc/hosts` entries for overlay names, generated from `lib/host-meta.nix` (imported by `base-server.nix`)
 - `podman-auto-update.nix` — unified nightly `podman auto-update` for quadlets with `AutoUpdate=registry` (`mode = "system"` or `"user"`)
 - `restic-backup.nix` — shared restic backup job builder (optional NAS + S3, optional `excludeFile`, weekly integrity checks, automatic daily S3 freshness check)
+- `agent-backups.nix` — shared server restic backup paths, excludes, and `~/.orca` tmpfiles rule for coding-agent state (T3 Code, `sagent`, Orca, Paseo) on `bee` and `bees`
 - `btrfs-snapshots.nix` — Btrfs snapshot management
 - `freshness-checks.nix` — periodic health checks + system and user `ntfy-failure@` alerting templates
 - `beszel-agent.nix` — Beszel agent (default-on for importers; imported by bees, bee, nas, gateway)
