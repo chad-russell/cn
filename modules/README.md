@@ -18,7 +18,7 @@ Shared NixOS modules. Each host's `configuration.nix` lists what it imports; ser
 - `ai-harnesses.nix` — shared agent harness CLIs (`codex`, `claude-code`, OpenCode 2.x, `cursor-cli`, `antigravity-cli`, `forgejo-cli`, plus Numtide cache) for `bee`, `bees`, and `think`, and the `t3code-nix` user service (enabled on servers, disabled on `think`)
 - `dsh.nix` — DeepSeek Harness (dsh) web UI on bee
 - `sagent.nix` — `sagent` + `preview` CLIs and `sagent.service` lingering user service (`sagent serve` on `<nebula-ip>:7474`) for `bee` and `bees`
-- `paseo.nix` — `paseo` CLI and `paseo.service` lingering user service (`paseo-server` on `127.0.0.1:6767` + `<nebula-ip>:6767`, bundled web UI, Nebula-only, relay off) for multi-host coding-agent orchestration (`bees`, `bee`, and `think`)
+- `paseo.nix` — `paseo` CLI and `paseo.service` lingering user service (`paseo-server` on `127.0.0.1:6767` + `<nebula-ip>:6767`, Nebula-only, relay off, CORS configured for `https://paseo.internal.crussell.io`): bundled web UI on `bees`, headless peer daemons on `bee` and `think`
 - `forgery.nix` — `forgery` CLI (`bee`, `bees`) and optional `forgery.service` lingering user service (`forgery serve` on `10.10.0.6:7475` on `bees`)
 - `quadview.nix` — `quadview` CLI and `quadview.service` lingering user service (`quadview serve` on `<nebula-ip>:7476`; `bees` runs as the unified multi-host hub aggregating `bee` as an API-only peer)
 - `wol-enable.nix` — Wake-on-LAN enablement (shared)

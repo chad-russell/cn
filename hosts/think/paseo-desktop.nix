@@ -13,6 +13,13 @@
 # local agents survive closing the app and think stays reachable over
 # Nebula from mobile and other hosts.
 #
+# Electron override: upstream's `paseo` flake pins an older nixpkgs whose
+# glibc (2.42) is too old to dlopen think's host Mesa drivers in
+# `/run/opengl-driver/lib/gbm` (built against glibc >= 2.43 on NixOS 26.11),
+# which crashes Electron's GPU process and leaves the window invisible.
+# Passing `electron = pkgs.electron` links the Electron shell against think's
+# host glibc/Mesa while keeping Paseo's own pinned npmDeps and daemon intact.
+#
 # Ships its own XDG launcher (`paseo-desktop.desktop`, `Name=Paseo`) and
 # 512px hicolor icon from the Nix store, so GNOME picks it up directly
 # with no bubblebox [[files]] entries or stale icon-theme.cache.
@@ -21,6 +28,8 @@
 
 {
   environment.systemPackages = [
-    paseo.packages.${pkgs.stdenv.hostPlatform.system}.desktop
+    (paseo.packages.${pkgs.stdenv.hostPlatform.system}.desktop.override {
+      electron = pkgs.electron;
+    })
   ];
 }

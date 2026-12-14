@@ -62,11 +62,15 @@ in
     {
       services.sagent.enable = true;
     }
-    # Paseo coding-agent daemon, CLI, and bundled web UI on 127.0.0.1:6767 +
-    # 10.10.0.12:6767 (Nebula-only, relay off, no password)
+    # Paseo headless coding-agent daemon + CLI on 127.0.0.1:6767 +
+    # 10.10.0.12:6767 (Nebula-only, relay off, no password; controlled from
+    # bees's single web UI at paseo.internal.crussell.io, Desktop, or Mobile)
     ../../modules/paseo.nix
     {
-      services.paseo.enable = true;
+      services.paseo = {
+        enable = true;
+        webUi.enable = false;
+      };
     }
     # forgery CLI (server runs on bees:7475)
     ../../modules/forgery.nix

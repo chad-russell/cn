@@ -13,7 +13,7 @@ NixOS system configuration and bubblebox user layer for `think` (Intel Core Ultr
 | Backup | `restic-backups-think.timer` (daily S3) + `restic-backups-think-check.timer` (weekly) |
 | Coding agents | local CLIs via `modules/ai-harnesses.nix` (`codex`, `claude-code`, `opencode`, `antigravity-cli`, `cursor-cli`, `forgejo-cli`) + `/run/agenix/*` secrets (`~/.local/share/forgejo-cli/keys.json` included); T3 Code and Orca desktop via self-updating AppImages |
 | Hermes Desktop | upstream v1.0 Electron app, Nix-packaged from the `hermes-agent` flake input ([`hermes-desktop.nix`](hermes-desktop.nix)) — a client for the agent on `bee` ([Hermes Desktop](#hermes-desktop)) |
-| Paseo | local lingering user daemon (`paseo.service`, `127.0.0.1:6767` + `10.10.0.10:6767`, Nebula-only, relay off, `modules/paseo.nix`) + Nix-packaged Paseo Desktop Electron app ([`paseo-desktop.nix`](paseo-desktop.nix)) pinned to the same `paseo` flake rev as `bees` and `bee` |
+| Paseo | local headless lingering user daemon (`paseo.service`, `127.0.0.1:6767` + `10.10.0.10:6767`, API/WSS at `paseo-think.internal.crussell.io`, Nebula-only, relay off, `modules/paseo.nix`) + Nix-packaged Paseo Desktop Electron app ([`paseo-desktop.nix`](paseo-desktop.nix)) pinned to the same `paseo` flake rev as `bees` and `bee` |
 | User layer | [`bubblebox/`](bubblebox/profile.toml) (tools, dotfiles, dconf defaults, user units, Flatpaks) + [`Justfile`](Justfile) (`cjust`) |
 | Reinstall | not scripted (see [Reinstall](#reinstall)) |
 

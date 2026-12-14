@@ -66,6 +66,15 @@ in
       description = "Additional Host header entries allowed by Paseo's DNS-rebinding check (PASEO_HOSTNAMES).";
     };
 
+    corsOrigins = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [
+        "https://paseo.internal.crussell.io"
+        "https://paseo-bees.internal.crussell.io"
+      ];
+      description = "Additional browser origins allowed to connect cross-origin to this daemon (PASEO_CORS_ORIGINS), so the single web UI on bees can control headless peer daemons on bee and think.";
+    };
+
     trustedProxies = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [
@@ -122,6 +131,9 @@ in
       }
       // lib.optionalAttrs (cfg.hostnames != [ ]) {
         PASEO_HOSTNAMES = lib.concatStringsSep "," cfg.hostnames;
+      }
+      // lib.optionalAttrs (cfg.corsOrigins != [ ]) {
+        PASEO_CORS_ORIGINS = lib.concatStringsSep "," cfg.corsOrigins;
       }
       // lib.optionalAttrs (cfg.trustedProxies != [ ]) {
         PASEO_TRUSTED_PROXIES = lib.concatStringsSep "," cfg.trustedProxies;
