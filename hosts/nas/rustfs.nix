@@ -45,6 +45,10 @@ in
   # rotate both files together.
   age.secrets.rustfs-env.file = ../../secrets/rustfs-env.age;
 
+  services.homelab-quadlet-reload.extraWatchFiles.rustfs = [
+    config.age.secrets.rustfs-env.path
+  ];
+
   # Idempotent bucket bootstrap — OpenObserve does not create its bucket.
   # Retries until rustfs answers, then no-ops on every boot/redeploy.
   systemd.services.rustfs-bucket-init = {

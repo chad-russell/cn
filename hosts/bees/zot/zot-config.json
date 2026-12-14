@@ -5,7 +5,29 @@
     "dedupe": true,
     "gc": true,
     "gcDelay": "2h",
-    "gcInterval": "1h"
+    "gcInterval": "1h",
+    "retention": {
+      "dryRun": false,
+      "delay": "24h",
+      "policies": [
+        {
+          "repositories": ["**"],
+          "deleteUntagged": true,
+          "keepTags": [
+            {
+              "patterns": ["^(main|latest|stable)$"]
+            },
+            {
+              "patterns": ["^[0-9a-f]{7,40}$"],
+              "mostRecentlyPushedCount": 5
+            },
+            {
+              "mostRecentlyPushedCount": 5
+            }
+          ]
+        }
+      ]
+    }
   },
   "http": {
     "address": "0.0.0.0",
