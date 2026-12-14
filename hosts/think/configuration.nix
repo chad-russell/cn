@@ -32,10 +32,14 @@
     ./hermes-desktop.nix
     ../../modules/paseo.nix
     {
-      # Local Paseo daemon (127.0.0.1:6767 + 10.10.0.10:6767, Nebula-only,
-      # relay off, no password) so think's local agents survive closing
-      # Paseo Desktop and remain reachable over Nebula from mobile/other hosts.
-      services.paseo.enable = true;
+      # Local headless Paseo daemon (127.0.0.1:6767 + 10.10.0.10:6767,
+      # Nebula-only, relay off, no password) so think's local agents survive
+      # closing Paseo Desktop and remain reachable from bees's single web UI
+      # (paseo.internal.crussell.io) and mobile over Nebula.
+      services.paseo = {
+        enable = true;
+        webUi.enable = false;
+      };
     }
     ./paseo-desktop.nix
   ];
