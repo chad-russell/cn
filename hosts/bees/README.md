@@ -43,6 +43,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `comfyui.service` | system (on-demand) | `:8188` (`10.10.0.6:8188`) | Strix Halo ROCm ComfyUI (also remotely toggled by bee's ComfyLab via restricted SSH key; **do not run concurrently with `llama-server`**) |
 | `t3code-nix.service` | user (`crussell`) | `127.0.0.1:3773` | Headless T3 Code server (`modules/ai-harnesses.nix`) |
 | `sagent.service` | user (`crussell`) | `10.10.0.6:7474` | `sagent` HTTP/SSE API server and web UI (`sagent.internal.crussell.io`, `sagent-bees.internal.crussell.io`, `modules/sagent.nix`) |
+| `paseo.service` | user (`crussell`) | `127.0.0.1:6767`, `10.10.0.6:6767` | Paseo coding-agent daemon and bundled web UI (`paseo.internal.crussell.io`, `paseo-bees.internal.crussell.io`, Nebula-only, relay off, no password, `modules/paseo.nix`) |
 | `forgery.service` | user (`crussell`) | `10.10.0.6:7475` | `forgery` unified GitHub/Forgejo PR inbox and web UI (`forgery.internal.crussell.io`, `modules/forgery.nix`) |
 | `quadview.service` | user (`crussell`) | `10.10.0.6:7476` | `quadview` unified multi-host Podman/Quadlet/systemd fleet hub and HTTP/SSE API (`quadview.internal.crussell.io`, aggregates `bee`, `modules/quadview.nix`) |
 | `forgejo-runner-bees.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`nix-host:host`, runs as `crussell` for CI & deploys) |
@@ -122,4 +123,4 @@ All paths are relative to `hosts/bees/`; `configuration.nix` imports each host m
 - `forgejo-runner.nix` — `nix-host` Forgejo Actions runner
 - `forgejo-backup-pull.nix` — nightly rsync pull of gateway Forgejo dumps
 - `podman-auto-update.nix`, `backup.nix` — quadlet auto-updates and Restic backup
-- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `forgery.nix`, `quadview.nix`, `nebula-client.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `wol-enable.nix`, `freshness-checks.nix`
+- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `paseo.nix`, `forgery.nix`, `quadview.nix`, `nebula-client.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `wol-enable.nix`, `freshness-checks.nix`

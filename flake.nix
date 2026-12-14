@@ -66,6 +66,15 @@
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
+    # ── Paseo (self-hosted coding-agent daemon & bundled web UI) ────
+    # Does NOT follow our nixpkgs: upstream nix/package.nix pins npmDepsHash
+    # against upstream's nixpkgs revision, and upstream CI keeps
+    # nix/npm-deps.hash in sync. Only forced by hosts that import
+    # modules/paseo.nix (via extraSpecialArgs), so other hosts never drift.
+    paseo = {
+      url = "github:getpaseo/paseo";
+    };
+
   };
 
   outputs =
@@ -82,6 +91,7 @@
       forgery,
       quadview,
       toolkit-ui,
+      paseo,
       ...
     }:
     let
@@ -186,6 +196,7 @@
             forgery
             quadview
             toolkit-ui
+            paseo
             ;
         };
       };

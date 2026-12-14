@@ -1,0 +1,12 @@
+# Paseo self-hosted coding-agent daemon and bundled web UI (modules/paseo.nix).
+# Runs `paseo-server` as crussell's lingering systemd user unit on loopback +
+# the host's Nebula IP, port 6767 (relay disabled, no password). Streamed agent
+# output and terminal traffic ride WebSockets — flush immediately. LAN/Nebula
+# only, never route publicly.
+
+@paseo-bees host paseo.internal.crussell.io paseo-bees.internal.crussell.io
+handle @paseo-bees {
+    reverse_proxy @bees.nebula@:6767 {
+        flush_interval -1
+    }
+}

@@ -262,6 +262,40 @@
         "type": "github"
       }
     },
+    "nixpkgs_4": {
+      "locked": {
+        "lastModified": 1772963539,
+        "narHash": "sha256-9jVDGZnvCckTGdYT53d/EfznygLskyLQXYwJLKMPsZs=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "9dcb002ca1690658be4a04645215baea8b95f31d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "paseo": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_4"
+      },
+      "locked": {
+        "lastModified": 1797212548,
+        "narHash": "sha256-3RIqdkt45tAmHDfwb7GGRlcv7RAoYb6FszLjuWeAwVw=",
+        "owner": "getpaseo",
+        "repo": "paseo",
+        "rev": "57b308ca539af41df2f9434142419dd9f2d42d47",
+        "type": "github"
+      },
+      "original": {
+        "owner": "getpaseo",
+        "repo": "paseo",
+        "type": "github"
+      }
+    },
     "preview": {
       "inputs": {
         "nixpkgs": [
@@ -363,6 +397,7 @@
         "llm-agents": "llm-agents",
         "nixpkgs": "nixpkgs_3",
         "nixpkgs-unstable": "nixpkgs-unstable",
+        "paseo": "paseo",
         "preview": "preview",
         "quadview": "quadview",
         "sagent": "sagent",
