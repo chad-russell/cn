@@ -2,7 +2,6 @@
   config,
   lib,
   pkgs,
-  unstable,
   llm-agents,
   ...
 }:
@@ -10,9 +9,19 @@
 let
   cfg = config.services.t3code-nix;
   agents = llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
-  # Resolve harnesses from the host profile, including Cursor's nixpkgs build.
+  # Resolve harnesses from the host profile.
   t3code = agents.t3code.override { providerPackages = [ ]; };
   t3Port = "3773";
+
+  # Add the installer alias without rebuilding Numtide's cached package.
+  cursor = pkgs.symlinkJoin {
+    name = "cursor-agent-${agents.cursor-agent.version}";
+    paths = [ agents.cursor-agent ];
+    postBuild = ''
+      ln -s "${agents.cursor-agent}/bin/cursor-agent" "$out/bin/agent"
+    '';
+  };
+
   # numtide ships OpenCode 2.x as `opencode2` (the `opencode` package stays on
   # 1.x, which T3 Code flags as "Limited support"). T3 looks up `opencode` on
   # PATH, and 2.x converts the shared database on first run, so 1.x and 2.x
@@ -85,7 +94,7 @@ in
       (wrapWithAgentSecrets agents.claude-code)
       (wrapWithAgentSecrets opencode)
       (wrapWithAgentSecrets agents.antigravity-cli)
-      (wrapWithAgentSecrets unstable.cursor-cli)
+      (wrapWithAgentSecrets cursor)
       (wrapWithAgentSecrets pkgs.wrangler)
       pkgs.nodejs_22
       pkgs.forgejo-cli
