@@ -1,7 +1,7 @@
 # ── bees: AMD Ryzen AI MAX+ 395 Production Server ──────────────────
 #
 # AMD Ryzen AI MAX+ 395 w/ Radeon 8060S, 16C/32T
-# 128 GB RAM (shared with iGPU; ~32 GB visible to OS)
+# 128 GB RAM (shared with iGPU: 64 GB VRAM BIOS-reserved, ~62 GB visible to OS)
 # 2 TB NVMe (Crucial P310), dual Intel E610 10GbE
 # Active NIC: enp196s0f1 (second port; enp196s0f0 is unplugged)
 
@@ -26,7 +26,7 @@
     ./nsfw-suite.nix
     ./caddy.nix
     ./services.nix
-    # Kaneo PM (kaneo.crussell.io) — 2.49.0-pinned quadlet stack +
+    # Kaneo PM (kaneo.crussell.io) — version-pinned quadlet stack +
     # containerized Postgres 16 + nightly pg_dump (docs/kaneo/README.md)
     ./kaneo.nix
     # Chex Mix Timer holiday PWA (chex-mix-timer.crussell.io) — GHCR
@@ -74,8 +74,9 @@
       }
     )
     # Nightly podman auto-update for system quadlets that set
-    # AutoUpdate=registry (linkding, papra, sonarr, radarr,
-    # prowlarr, qbittorrent); unlabeled quadlets are never touched
+    # AutoUpdate=registry (linkding, papra, sonarr, radarr, prowlarr,
+    # qbittorrent, chex-mix-timer-{frontend,backend}); unlabeled quadlets
+    # are never touched
     ../../modules/podman-auto-update.nix
     {
       services.homelab-podman-auto-update = {
@@ -143,8 +144,8 @@
   boot.initrd.kernelModules = [ "ixgbe" ];
   boot.kernelModules = [ "kvm-amd" ];
 
-  # Use latest kernel (7.0.x) — the default 6.12 ixgbe module doesn't
-  # recognize the Intel E610 (8086:57b0) NIC on this machine.
+  # Use latest kernel (linuxPackages_latest) — the default 6.12 LTS ixgbe
+  # module doesn't recognize the Intel E610 (8086:57b0) NIC on this machine.
   boot.kernelPackages = pkgs.linuxPackages_latest;
 
   # ── Hardware ─────────────────────────────────────────────────────

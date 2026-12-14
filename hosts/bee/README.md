@@ -60,14 +60,14 @@ Dev host running the local Nebula lighthouse, Hermes Agent, dsh web UI, and root
 
 All paths are relative to `hosts/bee/`; `configuration.nix` imports each host module.
 
-- `configuration.nix` — host config, local Nebula lighthouse, Hermes Agent (`hermes-agent`, `hermes-serve`, checkpoint prune), `bubblebox-pkgs-nightly`
+- `configuration.nix` — host config, local Nebula lighthouse
+- `hermes.nix` — Hermes Agent (`hermes-agent`, `hermes-serve`, checkpoint prune)
 - `disk-config.nix` — NVMe disk layout
 - `backup.nix` — Restic backup to NAS + S3
 - `tailscale.nix` — on-demand Tailscale
 - `bubblebox/` — bee-specific bubblebox overlay (inherits `hosts/server-bubblebox/`, adds `filebrowser`, `comfylab`, and `hindsight` rootless quadlets, `hindsight-env` tmpfs secret, coding-agent policy, and state dirs)
 - `artifacts.nix` + `artifacts-server.py` — static artifact server + catalog API
 - `tastyquant.nix` + `tastyquant-quadlets/` — tastyquant quadlets + weekday timers
-- `podman-auto-update.nix` — nightly rootless quadlet auto-update
 - `forgejo-runner.nix` — Forgejo Actions runner
 - `wol-watch.nix` — WoL watcher for `bees`/`nas`
-- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `paseo.nix`, `forgery.nix`, `quadview.nix`, `dsh.nix`, `nebula-client.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `freshness-checks.nix`
+- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `paseo.nix`, `forgery.nix`, `quadview.nix`, `dsh.nix`, `nebula-client.nix`, `podman-auto-update.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `freshness-checks.nix`

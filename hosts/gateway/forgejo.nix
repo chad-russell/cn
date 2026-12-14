@@ -1,12 +1,12 @@
 # ── gateway: Forgejo (git.crussell.io) ──────────────────────────────
 #
 # Self-hosted git forge — single-admin MVP (2026-09-08 plan).
-#  - SQLite, no Postgres (single user; daily `forgejo dump` to stateDir/dump).
+#  - SQLite, no Postgres (low-traffic personal forge; nightly bounded dump to stateDir/dump-temp/).
 #  - HTTPS via the gateway Caddy (git.crussell.io → 127.0.0.1:3000).
 #  - Git-over-SSH via Forgejo's BUILT-IN ssh server on :2222 — gateway's
 #    real sshd keeps :22 (pubkey-only, fail2ban). Forgejo's internal SSH
 #    server is public-key-only by design, no extra hardening needed.
-#  - Registration disabled; Chad is the only account (TOTP 2FA is a UI step).
+#  - Registration disabled; accounts are Chad (admin) and Glen (agent) (TOTP 2FA is a UI step).
 #  - No secrets on the VPS: INSTALL_LOCK + module-generated SECRET_KEY /
 #    INTERNAL_TOKEN / JWT_SECRET live under /var/lib/forgejo (state, not config).
 #
@@ -59,7 +59,7 @@
 
       session.COOKIE_SECURE = true; # served over HTTPS only
 
-      actions.ENABLED = true; # execution needs a runner (separate card)
+      actions.ENABLED = true; # served by bees (nix-host) and bee (ubuntu-latest / seddit-rust) runners
       # Push to a nonexistent <user>/<repo>.git to create it. Lets CI jobs
       # clone cn (and future repos) over SSH without the admin API.
       repository.ENABLE_PUSH_CREATE_USER = true;
