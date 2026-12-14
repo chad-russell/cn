@@ -59,7 +59,7 @@ import ../lib/mk-toolkit-service.nix {
   extraServiceConfig.KillMode = "process";
 
   # Ensure config + durable state dirs exist on every host where sagent is
-  # enabled so nightly restic backups (hosts/{bee,bees}/backup.nix) never
+  # enabled so nightly restic backups (modules/agent-backups.nix) never
   # fail with ENOENT before the first interactive sagent run.
   extraConfig.systemd.tmpfiles.rules = [
     "d /home/crussell/.config/sagent 0755 crussell users -"

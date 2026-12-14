@@ -35,8 +35,9 @@ separate migrate unit.
 ### State on disk
 
 - `/var/lib/containers/storage/volumes/kaneo_postgres_data/_data` — the
-  Postgres data dir (named podman volume, restic-covered via the
-  `/var/lib/containers/storage/volumes` backup path).
+  Postgres data dir (named podman volume, excluded from restic because live
+  Postgres files are crash-inconsistent; logical dumps below are backed up
+  instead).
 - `/var/lib/kaneo/db-dumps/` — nightly logical dumps (restic-covered).
   `/var/lib/kaneo` is otherwise just dumps + any future local config.
 

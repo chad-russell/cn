@@ -39,7 +39,7 @@ in
     ./artifacts.nix
     # Sweatshop retired 2026-12-12 (superseded by Orca + sagent).
     # Nightly podman auto-update for rootless quadlets that set
-    # AutoUpdate=registry (hindsight, filebrowser)
+    # AutoUpdate=registry (hindsight, filebrowser, comfylab, tastyquant-*)
     ../../modules/podman-auto-update.nix
     {
       services.homelab-podman-auto-update = {

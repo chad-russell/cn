@@ -46,6 +46,7 @@ in
       pkgs.coreutils
       pkgs.findutils
       pkgs.gnused
+      pkgs.unzip
     ];
     script = ''
       set -euo pipefail
@@ -60,13 +61,19 @@ in
       # --file/-f (there is no --output).
       ${config.services.forgejo.package}/bin/forgejo dump --type zip --file "$out"
 
-      # Atomic size sanity gate: a dump must be meaningfully bigger than the
-      # SQLite journal (repos alone are ~9 MiB even before the DB) — guards
-      # against an empty/partial zip silently becoming "the newest dump".
+      # Atomic size + archive integrity gate: a dump must be meaningfully
+      # bigger than the SQLite journal (repos alone are ~9 MiB even before
+      # the DB) and pass zip CRC verification — guards against an empty,
+      # truncated, or corrupt zip silently becoming "the newest dump".
       minBytes=1000000   # 1 MB
       size=$(stat -c%s "$out")
       if [ "$size" -lt "$minBytes" ]; then
         echo "dump suspiciously small: $out is ''${size} bytes (< $minBytes) — removing" >&2
+        rm -f "$out"
+        exit 1
+      fi
+      if ! unzip -tq "$out"; then
+        echo "dump failed zip integrity check: $out — removing" >&2
         rm -f "$out"
         exit 1
       fi

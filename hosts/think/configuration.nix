@@ -1,10 +1,10 @@
 # ── think: ThinkPad laptop (Intel Core Ultra 7 258V, Lunar Lake) ─────
 #
 # `nix flake check` evaluates and builds this toplevel on every PR, but
-# nothing deploys it: think has no `deployUser` in lib/host-meta.nix (so
-# the deploy/install apps refuse it) and .forgejo/workflows/deploy.yml
-# hardcodes the server host list. It is applied on the laptop with
-# `nixos-rebuild`.
+# nothing deploys it: think has no `deployUser` in lib/host-meta.nix, so
+# the deploy/install apps refuse it and `.#deployTargets` (read by
+# .forgejo/workflows/deploy.yml) omits it. It is applied on the laptop
+# with `nixos-rebuild`.
 #
 # OWNERSHIP BOUNDARY — one owner per thing:
 #   NixOS (this dir)  kernel, boot, firmware, networking, Nebula,

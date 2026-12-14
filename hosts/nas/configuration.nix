@@ -30,7 +30,6 @@
   config,
   lib,
   pkgs,
-  unstable,
   ...
 }:
 
@@ -175,7 +174,6 @@
     tree
     pciutils
     usbutils
-    unstable.cursor-cli
   ];
 
   # ── SMART monitoring ─────────────────────────────────────────────
