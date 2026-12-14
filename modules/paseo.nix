@@ -1,17 +1,16 @@
 # ── Paseo: self-hosted coding-agent daemon & bundled web UI ─────────
 #
-# Shared NixOS module designed for multi-host expansion (starting on bees;
-# enabling on bee later is `services.paseo.enable = true;` plus a Caddy handle):
+# Shared NixOS module for bees, bee, and think:
 #   - Installs the `paseo` CLI and `paseo-server` daemon onto system PATH.
 #   - Runs `paseo-server` as a lingering systemd user service (`paseo.service`)
 #     for crussell, loading shared agenix provider/Forgejo tokens via
 #     EnvironmentFile and putting bubblebox + Nix harness CLIs on PATH.
 #   - Listens on loopback (`127.0.0.1:6767`) as the primary listener (so boot
 #     never races `nebula@homelab.service`, and local CLI + `ssh://` remote
-#     connections work out of the box) plus the host's Nebula IP as an extra
-#     listener (auto-retried by Paseo until Nebula is up) for direct overlay
-#     access and cross-host proxying behind bees's internal Caddy
-#     (`hosts/bees/caddy/routes/internal/paseo.caddy`).
+#     connections + Paseo Desktop auto-attach work out of the box) plus the
+#     host's Nebula IP as an extra listener (auto-retried by Paseo until Nebula
+#     is up) for direct overlay access and cross-host proxying behind bees's
+#     internal Caddy (`hosts/bees/caddy/routes/internal/paseo.caddy`).
 #   - Keeps `~/.paseo/config.json` unmanaged by Nix so interactive UI/CLI
 #     settings persist across restarts; network/security posture is pinned via
 #     PASEO_* deployment env vars.
@@ -32,6 +31,11 @@ let
   portStr = toString cfg.port;
   crussellHome = config.users.users.crussell.home;
   crussellGroup = config.users.users.crussell.group;
+  nebulaInterface =
+    let
+      dev = config.services.nebula.networks.homelab.tun.device or null;
+    in
+    if dev != null && dev != "" then dev else "nebula.homelab";
   listenAddresses =
     if cfg.bindAddress == "127.0.0.1" then
       "127.0.0.1:${portStr}"
@@ -100,8 +104,11 @@ in
       description = "Paseo coding-agent daemon (${listenAddresses})";
       after = [ "network-online.target" ];
       wantedBy = [ "default.target" ];
-      # User-manager ntfy-failure@ template from modules/freshness-checks.nix.
-      onFailure = [ "ntfy-failure@paseo.service" ];
+      # User-manager ntfy-failure@ template from modules/freshness-checks.nix
+      # (present on servers; omitted on hosts that don't import it, e.g. think).
+      onFailure = lib.optionals (config.systemd.user.services ? "ntfy-failure@") [
+        "ntfy-failure@paseo.service"
+      ];
       unitConfig.ConditionUser = "crussell";
       environment = {
         PASEO_HOME = "${crussellHome}/.paseo";
@@ -138,9 +145,9 @@ in
       };
     };
 
-    # Keep the Nebula firewall port declared in case the host firewall is ever
-    # re-enabled (mirrors lib/mk-toolkit-service.nix).
-    networking.firewall.interfaces."nebula.homelab".allowedTCPPorts = lib.mkIf (
+    # Keep the Nebula firewall port declared in case the host firewall is
+    # enabled (mirrors lib/mk-toolkit-service.nix; follows tun.device on think).
+    networking.firewall.interfaces.${nebulaInterface}.allowedTCPPorts = lib.mkIf (
       cfg.bindAddress != "127.0.0.1"
     ) [ cfg.port ];
   };

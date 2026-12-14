@@ -183,6 +183,7 @@
             forgery
             quadview
             toolkit-ui
+            paseo
             ;
         };
         extraModules = [ hermes-agent.nixosModules.default ];
@@ -208,10 +209,12 @@
       # it is applied on the laptop itself (hosts/think/README.md).
       nixosConfigurations.think = mkHost {
         hostname = "think";
-        # Hermes Desktop (hosts/think/hermes-desktop.nix) installs this
-        # input's `desktop` package. bee takes the same input as a module;
-        # think only needs the package, so it arrives as a plain argument.
-        extraSpecialArgs = { inherit hermes-agent; };
+        # Hermes Desktop (hosts/think/hermes-desktop.nix) and Paseo
+        # (modules/paseo.nix + hosts/think/paseo-desktop.nix) pull their
+        # packages from the same fleet-pinned flake inputs as bee/bees.
+        extraSpecialArgs = {
+          inherit hermes-agent paseo;
+        };
       };
 
       # ── Deploy targets (JSON-evaluable; consumed by deploy.yml) ──

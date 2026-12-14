@@ -62,6 +62,12 @@ in
     {
       services.sagent.enable = true;
     }
+    # Paseo coding-agent daemon, CLI, and bundled web UI on 127.0.0.1:6767 +
+    # 10.10.0.12:6767 (Nebula-only, relay off, no password)
+    ../../modules/paseo.nix
+    {
+      services.paseo.enable = true;
+    }
     # forgery CLI (server runs on bees:7475)
     ../../modules/forgery.nix
     {
