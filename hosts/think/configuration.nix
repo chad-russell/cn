@@ -30,6 +30,14 @@
     ./desktop.nix
     ./disk-config.nix
     ./hermes-desktop.nix
+    ../../modules/paseo.nix
+    {
+      # Local Paseo daemon (127.0.0.1:6767 + 10.10.0.10:6767, Nebula-only,
+      # relay off, no password) so think's local agents survive closing
+      # Paseo Desktop and remain reachable over Nebula from mobile/other hosts.
+      services.paseo.enable = true;
+    }
+    ./paseo-desktop.nix
   ];
 
   # Nix-packaged bubblebox engine + rootless runtime deps (bubblewrap, fuse3,

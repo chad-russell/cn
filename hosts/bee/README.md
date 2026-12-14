@@ -31,6 +31,7 @@ Dev host running the local Nebula lighthouse, Hermes Agent, dsh web UI, and root
 | `tastyquant-{desk,site,gateway,market}.service` | user (`crussell`) | `:3320` (desk), `:8808` (site), `127.0.0.1:8810` (gw), `:8811` (mkt) | Options quant desk (`trades.internal.crussell.io`); CI-built zot image `tastyquant/app:main`; state `~/tastyquant-data`; weekday timers `tastyquant-{scan,capture,sweep}` (`10:15`, `17:10`, `17:35` ET) |
 | `t3code-nix.service` | user (`crussell`) | `127.0.0.1:3773` | Headless T3 Code server (`modules/ai-harnesses.nix`); skips start if `:3773` is already bound |
 | `sagent.service` | user (`crussell`) | `10.10.0.12:7474` | `sagent` HTTP/SSE API server and web UI (`sagent-bee.internal.crussell.io`, `modules/sagent.nix`) |
+| `paseo.service` | user (`crussell`) | `127.0.0.1:6767`, `10.10.0.12:6767` | Paseo coding-agent daemon and bundled web UI (`paseo-bee.internal.crussell.io`, Nebula-only, relay off, no password, `modules/paseo.nix`) |
 | `quadview.service` | user (`crussell`) | `10.10.0.12:7476` | `quadview` API-only peer for `bees`'s unified fleet dashboard (`quadview.internal.crussell.io/?host=bee`, `modules/quadview.nix`) |
 | `forgejo-runner-bee.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`seddit-rust:host`, `ubuntu-latest:host`; supplementary `podman` group) |
 | `server-bubblebox-apply.service` + `server-bubblebox-check.timer` | user (`crussell`) | on switch/boot + daily | Auto-applies deployed `hosts/server-bubblebox/` profile + lock and checks for drift/CI updates (`modules/bubblebox-host.nix`) |
@@ -69,4 +70,4 @@ All paths are relative to `hosts/bee/`; `configuration.nix` imports each host mo
 - `podman-auto-update.nix` — nightly rootless quadlet auto-update
 - `forgejo-runner.nix` — Forgejo Actions runner
 - `wol-watch.nix` — WoL watcher for `bees`/`nas`
-- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `forgery.nix`, `quadview.nix`, `dsh.nix`, `nebula-client.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `freshness-checks.nix`
+- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `paseo.nix`, `forgery.nix`, `quadview.nix`, `dsh.nix`, `nebula-client.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `freshness-checks.nix`

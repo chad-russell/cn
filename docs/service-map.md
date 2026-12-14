@@ -39,6 +39,8 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `ntfy.internal.crussell.io` | `bees` (`127.0.0.1:8090`) | `ntfy-sh.service` | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/ntfy.nix` |
 | `papra.internal.crussell.io` | `bees` (`127.0.0.1:30083`) | `papra.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/services.nix` |
 | `paseo.internal.crussell.io`, `paseo-bees.internal.crussell.io` | `bees` (`10.10.0.6:6767`) | `paseo.service` (user) | `hosts/bees/caddy/routes/internal/paseo.caddy`, `modules/paseo.nix` |
+| `paseo-bee.internal.crussell.io` | `bee` (`10.10.0.12:6767`) | `paseo.service` (user) | `hosts/bees/caddy/routes/internal/paseo.caddy`, `modules/paseo.nix` |
+| `paseo-think.internal.crussell.io` | `think` (`10.10.0.10:6767`) | `paseo.service` (user) | `hosts/bees/caddy/routes/internal/paseo.caddy`, `modules/paseo.nix` |
 | `prowlarr.internal.crussell.io` | `bees` (`127.0.0.1:9696`) | `prowlarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
 | `qbittorrent.internal.crussell.io` | `bees` (`127.0.0.1:8080`) | `qbittorrent.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
 | `quadview.internal.crussell.io` (redirects: `quadview-bees.internal.crussell.io`, `quadview-bee.internal.crussell.io`) | `bees` (`10.10.0.6:7476`, aggregates `bee` `10.10.0.12:7476`) | `quadview.service` (user) | `hosts/bees/caddy/routes/internal/quadview.caddy`, `modules/quadview.nix` |
