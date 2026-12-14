@@ -84,6 +84,16 @@
         mode = "system";
       };
     }
+    # Automatic daemon-reload + try-restart of NixOS-declared system quadlets
+    # on switch (caddy is excluded because hosts/bees/caddy.nix owns its own
+    # image-build-before-restart activation script)
+    ../../modules/quadlet-reload.nix
+    {
+      services.homelab-quadlet-reload = {
+        enable = true;
+        exclude = [ "caddy" ];
+      };
+    }
     # Lane (Plane CE) retired 2026-09-08 (13 lane-* containers
     # decommissioned, archive on NAS); its kanban successor was retired
     # in turn 2026-11-06 with the hermes fresh-start wipe.
@@ -209,18 +219,42 @@
   boot.kernel.sysctl."net.ipv4.conf.all.forwarding" = true;
 
   # ── Monitoring ───────────────────────────────────────────────────
-  # Alert if the internal wildcard cert stops renewing (Route53 DNS challenge
-  # via Caddy in a container). Check the live cert on localhost.
+  # Alert if either internal wildcard cert stops renewing (Route53 DNS
+  # challenge via Caddy in a container):
+  #   - *.internal.crussell.io          (probed via linkding.internal.crussell.io)
+  #   - *.preview.internal.crussell.io  (probed via probe.preview.internal.crussell.io;
+  #     Caddy serves the preview wildcard on TLS SNI even without a matching HTTP route)
   homelab.freshnessChecks.bees-cert = {
-    description = "bees internal TLS cert";
+    description = "bees internal TLS certs";
     extraPath = [ pkgs.openssl ];
     checkCommand = ''
-      host=linkding.internal.crussell.io
-      end=$(echo | openssl s_client -connect localhost:443 -servername "$host" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
-      [ -n "$end" ] || { echo "could not read cert for $host"; exit 1; }
-      days=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
-      echo "$host cert valid ''${days}d"
-      [ "$days" -gt 14 ]
+      hosts=(
+        linkding.internal.crussell.io
+        probe.preview.internal.crussell.io
+      )
+      now=$(date +%s)
+      summary=()
+      failures=()
+      for host in "''${hosts[@]}"; do
+        end=$(openssl s_client -connect localhost:443 -servername "$host" </dev/null 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+        end_ts=$([ -n "$end" ] && date -d "$end" +%s 2>/dev/null || true)
+        if [ -z "$end_ts" ]; then
+          failures+=("$host: unreadable")
+          continue
+        fi
+        days=$(( (end_ts - now) / 86400 ))
+        summary+=("$host: ''${days}d")
+        if [ "$days" -le 14 ]; then
+          failures+=("$host: ''${days}d")
+        fi
+      done
+      if [ "''${#failures[@]}" -gt 0 ]; then
+        printf -v fail_list '%s, ' "''${failures[@]}"
+        echo "failing/expiring certs: ''${fail_list%, }"
+        exit 1
+      fi
+      printf -v summary_list '%s, ' "''${summary[@]}"
+      echo "internal certs valid (''${summary_list%, })"
     '';
   };
 

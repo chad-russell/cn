@@ -49,6 +49,11 @@ in
     mode = "0644";
   };
 
+  services.homelab-quadlet-reload.extraWatchFiles = {
+    kaneo = [ config.age.secrets.kaneo-env.path ];
+    kaneo-postgres = [ config.age.secrets.kaneo-env.path ];
+  };
+
   # Nightly logical dump of the kaneo DB (podman exec into the postgres
   # container; gzip'd into /var/lib/kaneo/db-dumps, newest 14 kept).
   systemd.services.kaneo-db-dump = {

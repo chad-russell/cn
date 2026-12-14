@@ -26,6 +26,117 @@ let
   cfg = config.homelab.freshnessChecks;
   hostname = config.networking.hostName;
 
+  # Enabled Nebula networks on this host with a configured cert path.
+  # Auto-registers `homelab.freshnessChecks.nebula-certs` so every host
+  # running Nebula (clients, lighthouses, multi-instance hosts like bee)
+  # gets daily expiry alerting without per-host boilerplate.
+  enabledNebulaNetworks = lib.filterAttrs (
+    _: net: net.enable && net.cert != null && toString net.cert != ""
+  ) config.services.nebula.networks;
+
+  nebulaCertCheckEntries = lib.concatStringsSep "\n" (
+    lib.mapAttrsToList (
+      netName: net:
+      ''
+        check_cert ${lib.escapeShellArg "${netName} host"} ${lib.escapeShellArg (toString net.cert)} 45 min
+      ''
+      + lib.optionalString (net.ca != null && toString net.ca != "") ''
+        check_cert ${lib.escapeShellArg "${netName} ca"} ${lib.escapeShellArg (toString net.ca)} 90 max
+      ''
+    ) enabledNebulaNetworks
+  );
+
+  nebulaCertCheckScript = pkgs.writeShellScript "check-nebula-certs" ''
+    set -uo pipefail
+
+    NEBULA_CERT="${pkgs.nebula}/bin/nebula-cert"
+    JQ="${pkgs.jq}/bin/jq"
+    DATE="${pkgs.coreutils}/bin/date"
+
+    now=$("$DATE" +%s)
+    fail=0
+    out=""
+
+    append_line() {
+      if [ -n "$out" ]; then
+        out="$out; $1"
+      else
+        out="$1"
+      fi
+    }
+
+    check_cert() {
+      local label="$1" path="$2" warn_days="$3" mode="$4"
+      if [ ! -r "$path" ]; then
+        append_line "ERROR $label ($path): unreadable or missing"
+        fail=1
+        return
+      fi
+
+      local json rows
+      if ! json=$("$NEBULA_CERT" print -json -path "$path" 2>/dev/null); then
+        append_line "ERROR $label ($path): nebula-cert print failed"
+        fail=1
+        return
+      fi
+
+      if ! rows=$(printf '%s\n' "$json" | "$JQ" -r '(if type == "array" then . else [.] end)[] | [(.details.name // "unknown"), (.details.notAfter // "")] | @tsv' 2>/dev/null); then
+        append_line "ERROR $label ($path): failed to parse cert JSON"
+        fail=1
+        return
+      fi
+
+      if [ -z "$rows" ]; then
+        append_line "ERROR $label ($path): no certificate entries found"
+        fail=1
+        return
+      fi
+
+      local chosen_name="" chosen_exp="" name not_after exp
+      while IFS=$'\t' read -r name not_after; do
+        [ -n "$not_after" ] || continue
+        if ! exp=$("$DATE" -d "$not_after" +%s 2>/dev/null); then
+          append_line "ERROR $label ($path): invalid notAfter '$not_after'"
+          fail=1
+          return
+        fi
+        if [ -z "$chosen_exp" ]; then
+          chosen_exp="$exp"
+          chosen_name="$name"
+        elif [ "$mode" = "max" ] && [ "$exp" -gt "$chosen_exp" ]; then
+          chosen_exp="$exp"
+          chosen_name="$name"
+        elif [ "$mode" != "max" ] && [ "$exp" -lt "$chosen_exp" ]; then
+          chosen_exp="$exp"
+          chosen_name="$name"
+        fi
+      done <<< "$rows"
+
+      if [ -z "$chosen_exp" ]; then
+        append_line "ERROR $label ($path): missing notAfter timestamp"
+        fail=1
+        return
+      fi
+
+      local days exp_date
+      days=$(( (chosen_exp - now) / 86400 ))
+      exp_date=$("$DATE" -d "@$chosen_exp" +%Y-%m-%d)
+      if [ "$chosen_exp" -le "$now" ]; then
+        append_line "EXPIRED $label ($chosen_name): expired $exp_date (''${days}d)"
+        fail=1
+      elif [ "$days" -lt "$warn_days" ]; then
+        append_line "EXPIRING $label ($chosen_name): ''${days}d left (expires $exp_date, threshold ''${warn_days}d)"
+        fail=1
+      else
+        append_line "$label ($chosen_name): ''${days}d left (expires $exp_date)"
+      fi
+    }
+
+    ${nebulaCertCheckEntries}
+    printf '%s\n' "$out"
+    exit "$fail"
+  '';
+
   # Build the per-check script. Generating one script per check (rather than
   # a shared helper + env vars) avoids systemd Environment= newline issues
   # and lets `checkCommand` be arbitrary multi-line bash.
@@ -143,6 +254,18 @@ in
   };
 
   config = {
+    # Auto-register Nebula certificate expiry monitoring whenever this host
+    # has one or more enabled Nebula networks (homelab client, local
+    # lighthouse on bee, Hetzner lighthouse on gateway, think laptop).
+    # Alerts via ntfy if any host cert has <45 days remaining, any CA cert
+    # has <90 days remaining, or any configured cert is missing/unreadable.
+    homelab.freshnessChecks = lib.mkIf (enabledNebulaNetworks != { }) {
+      nebula-certs = lib.mkDefault {
+        description = "Nebula certificate expiry";
+        checkCommand = "${nebulaCertCheckScript}";
+      };
+    };
+
     assertions = [
       {
         assertion = lib.all (c: (c.path != null && c.glob != null) != (c.checkCommand != null)) (

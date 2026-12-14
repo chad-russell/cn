@@ -55,6 +55,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `vector.service` | system | outbound (`10.10.0.6:5080`) | Journald → OpenObserve log shipper |
 | `restic-backups-*.timer` | system | daily | Restic backups to NAS `/mnt/backups` + AWS S3 |
 | `podman-auto-update.timer` | system | nightly | Updates system quadlets labeled `AutoUpdate=registry` |
+| `caddy-image-refresh.timer` | system | monthly | Rebuilds `localhost/caddy-route53:latest` with `--pull=newer` and restarts `caddy.service` only if the image ID changed |
 
 > **Public ingress:** All `*.crussell.io` public routes terminate on **gateway** (`hosts/gateway/caddy.nix`) — bees handles only `*.internal.crussell.io` (plus `*.preview.internal.crussell.io`).
 

@@ -76,6 +76,58 @@ in
     '';
   };
 
+  # Monthly base image refresh: caddy-image-build above only rebuilds when
+  # /etc/caddy/Dockerfile changes or the image is missing, so upstream
+  # caddy:2 / caddy:builder security patches would never land otherwise.
+  # Pull newer base layers on a monthly cadence, compare the built image ID
+  # before and after, and restart caddy.service only when the image actually
+  # changed (also keeping /var/lib/caddy-image-dockerfile-hash in sync).
+  systemd.services.caddy-image-refresh = {
+    description = "Refresh localhost/caddy-route53 base image layers";
+    after = [
+      "network-online.target"
+      "caddy-image-build.service"
+    ];
+    wants = [ "network-online.target" ];
+    path = with pkgs; [
+      podman
+      coreutils
+      systemd
+    ];
+    onFailure = [ "ntfy-failure@caddy-image-refresh.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      # A background rebuild must never compete with real load.
+      Nice = 10;
+      IOSchedulingClass = "idle";
+    };
+    script = ''
+      set -euo pipefail
+      MARKER=/var/lib/caddy-image-dockerfile-hash
+      OLD_ID="$(podman image inspect --format '{{.Id}}' localhost/caddy-route53:latest 2>/dev/null || true)"
+      podman build --pull=newer -t localhost/caddy-route53:latest /etc/caddy/
+      NEW_ID="$(podman image inspect --format '{{.Id}}' localhost/caddy-route53:latest)"
+      HASH="$(sha256sum /etc/caddy/Dockerfile | cut -d' ' -f1)"
+      printf '%s' "$HASH" > "$MARKER"
+      if [ "$NEW_ID" != "$OLD_ID" ]; then
+        echo "caddy image updated (''${OLD_ID:-none} -> ''${NEW_ID}), restarting caddy.service"
+        systemctl try-restart caddy.service
+      else
+        echo "caddy image unchanged (''${NEW_ID}), skipping restart"
+      fi
+    '';
+  };
+
+  systemd.timers.caddy-image-refresh = {
+    description = "Monthly refresh of localhost/caddy-route53 base image";
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnCalendar = "monthly";
+      Persistent = true;
+      RandomizedDelaySec = "6h";
+    };
+  };
+
   system.activationScripts.caddy-volumes = lib.stringAfter [ "users" ] ''
     ${pkgs.podman}/bin/podman volume create caddy_data 2>/dev/null || true
     ${pkgs.podman}/bin/podman volume create caddy_config 2>/dev/null || true
