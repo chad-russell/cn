@@ -91,6 +91,13 @@
       # fails with ENOENT on a fresh install before first Orca connect.
       "/home/crussell/.orca"
 
+      # Paseo coding-agent daemon state (modules/paseo.nix): config.json,
+      # daemon keypair, and durable session metadata. Ephemeral git worktrees,
+      # rotating logs, PID/lock files, and local caches/models are excluded
+      # below; modules/paseo.nix creates ~/.paseo via tmpfiles so restic never
+      # fails with ENOENT before first start.
+      "/home/crussell/.paseo"
+
       # Immich photo library (on NAS via NFS)
       "/mnt/photos"
     ];
@@ -163,6 +170,17 @@
       "/home/crussell/.orca/profiles/*/profile-state.db.backup.*"
       "/home/crussell/.orca/orcad.lock"
       "/home/crussell/.orca/o-*.sock"
+
+      # Paseo ephemeral git worktrees, rotating logs, runtime locks/PIDs, and
+      # rebuildable caches/speech models under ~/.paseo.
+      "/home/crussell/.paseo/worktrees"
+      "/home/crussell/.paseo/daemon.log*"
+      "/home/crussell/.paseo/*.pid"
+      "/home/crussell/.paseo/*.lock"
+      "/home/crussell/.paseo/*.sock"
+      "/home/crussell/.paseo/cache"
+      "/home/crussell/.paseo/logs"
+      "/home/crussell/.paseo/models"
     ];
   };
 
