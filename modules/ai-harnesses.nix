@@ -2,7 +2,6 @@
   config,
   lib,
   pkgs,
-  unstable,
   llm-agents,
   ...
 }:
@@ -10,9 +9,33 @@
 let
   cfg = config.services.t3code-nix;
   agents = llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
-  # Resolve harnesses from the host profile, including Cursor's nixpkgs build.
+  # Resolve harnesses from the host profile.
   t3code = agents.t3code.override { providerPackages = [ ]; };
   t3Port = "3773";
+
+  # Keep the two command names provided by Cursor's installer.
+  cursor = agents.cursor-agent.overrideAttrs (old: {
+    postInstall = (old.postInstall or "") + ''
+      ln -s cursor-agent "$out/bin/agent"
+    '';
+  });
+
+  # Anthropic promotes releases to a separate stable channel.
+  claudeCode = agents.claude-code.overrideAttrs {
+    version = "2.1.332";
+    src = pkgs.fetchurl {
+      url = "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.332/linux-x64/claude";
+      hash = "sha256-ot8fQbsAJQmSkmQg0AY/ibEny4Gr3ShNvvuAxQ/x0CY=";
+    };
+  };
+
+  # Use the official bundle until Numtide ships this release.
+  codex =
+    if lib.versionAtLeast agents.codex.version "0.177.4" then
+      agents.codex
+    else
+      pkgs.callPackage ../pkgs/codex-release { };
+
   # numtide ships OpenCode 2.x as `opencode2` (the `opencode` package stays on
   # 1.x, which T3 Code flags as "Limited support"). T3 looks up `opencode` on
   # PATH, and 2.x converts the shared database on first run, so 1.x and 2.x
@@ -81,11 +104,11 @@ in
     # alongside ~/.local/share/forgejo-cli/keys.json (modules/agent-secrets.nix)
     # so T3 Code recognizes git.crussell.io as Forgejo and can browse/sync PRs.
     environment.systemPackages = [
-      (wrapWithAgentSecrets agents.codex)
-      (wrapWithAgentSecrets agents.claude-code)
+      (wrapWithAgentSecrets codex)
+      (wrapWithAgentSecrets claudeCode)
       (wrapWithAgentSecrets opencode)
       (wrapWithAgentSecrets agents.antigravity-cli)
-      (wrapWithAgentSecrets unstable.cursor-cli)
+      (wrapWithAgentSecrets cursor)
       (wrapWithAgentSecrets pkgs.wrangler)
       pkgs.nodejs_22
       pkgs.forgejo-cli
