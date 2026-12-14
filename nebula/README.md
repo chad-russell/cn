@@ -2,7 +2,7 @@
 
 This document describes the current Nebula overlay. The live NixOS host configuration in `hosts/*/configuration.nix` and `modules/nebula-client.nix` is the source of truth for Nix-managed machines; `nebula/configs/phone.yaml.age` holds the encrypted mobile config.
 
-Last reviewed: 2026-12-10.
+Last reviewed: 2026-12-14.
 
 ## Goals
 
@@ -105,7 +105,7 @@ PKI, mobile config, and helper scripts:
 
 - `nebula/configs/phone.yaml.age` - encrypted phone config with embedded key.
 - `nebula/pki/` - CA, certs, and encrypted private keys.
-- `nebula/scripts/init-ca.sh` and `nebula/scripts/gen-certs.sh` - CA/cert helper scripts (invoke inside `nix shell nixpkgs#nebula` or `nix develop`).
+- `nebula/scripts/init-ca.sh`, `nebula/scripts/gen-certs.sh`, and `nebula/scripts/check-certs.sh` - CA/cert generation and expiry-audit helper scripts (invoke inside `nix shell nixpkgs#nebula` or `nix develop`).
 
 ## Live Services
 
@@ -162,6 +162,29 @@ Encrypt new private keys before committing:
 age -e -R <(printf '%s\n' 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOpNEpdHo8X0L9rgsJ+8fuXA4DodZftJaCd3Q6eCrVsw crussell@fedora') \
   -o new-host.key.age new-host.key
 ```
+
+## Certificate Expiry & Renewal
+
+**Automated host monitoring (`freshness-nebula-certs`):** `modules/freshness-checks.nix` automatically registers a daily `freshness-nebula-certs.timer` / `freshness-nebula-certs.service` on every NixOS host with an enabled `services.nebula.networks` entry (`bee` — both `homelab` and `lighthouse`, `bees`, `nas`, `gateway`, and `think`). It inspects each network's live `cert` and `ca` files with `nebula-cert print -json` and alerts via `ntfy` if:
+
+- any host certificate has fewer than **45 days** remaining (or is expired/unreadable), or
+- any CA certificate has fewer than **90 days** remaining.
+
+**Fleet-wide PKI audit (`nebula/scripts/check-certs.sh`):** Because `phone` and `homeassistant` are not NixOS hosts, audit the full PKI directory (including non-NixOS devices) at any time with:
+
+```bash
+nix develop -c ./nebula/scripts/check-certs.sh
+# Override the host warning threshold (default 45 days):
+nix develop -c ./nebula/scripts/check-certs.sh --warn-days 60
+```
+
+**Current renewal window:**
+
+- **2027-05-04:** `bee-host`, `bees`, `crussell-lh-local`, `hetzner-lighthouse`, `nas`, `phone`, and `thinkpad` (alerts start ~2027-03-20). Note that `bees`'s live `10.10.0.6` cert is checked directly on disk by `bees`'s `freshness-nebula-certs` unit in addition to the repo PKI entry.
+- **2027-06-09:** `homeassistant` (HAOS add-on — renew alongside the May wave so all host certs stay aligned).
+- **2036-05-01:** `ca.crt` (`Crussell Nebula CA`).
+
+When renewing, decrypt `nebula/pki/ca.key.age` into a temporary location, re-sign each host cert with `nebula-cert sign` (matching its existing IP and groups), re-encrypt any rotated keys to `*.key.age`, update `nebula/configs/phone.yaml.age` and the HAOS add-on config, copy the new certs to `/etc/nebula/` (and `/etc/nebula-lh/` on `bee`), and restart `nebula@homelab.service` (and `nebula@lighthouse.service` on `bee`). Always confirm out-of-band / LAN access before restarting Nebula on remote hosts (`gateway`).
 
 ## NixOS Deployment Notes
 

@@ -14,15 +14,20 @@ Never hard-code a Nebula IP or the registry address. In Nix code, use `fleet = i
 4. Deploy with `nix run .#deploy -- <host>`.
 5. Verify with `systemctl status`, `journalctl`, `podman compose logs`, and HTTP checks.
 
-## System Podman Quadlet on bees
+## System Podman Quadlet on bees (and nas)
 
-Existing examples: `hosts/bees/system-bubblebox/quadlets/linkding.container` (managed by `bubblebox --system` via `hosts/bees/system-bubblebox/profile.toml`), `hosts/bees/services/papra.container`, `hosts/bees/caddy/caddy.container`.
+Existing examples: `hosts/bees/system-bubblebox/quadlets/linkding.container` (managed by `bubblebox --system` via `hosts/bees/system-bubblebox/profile.toml`), `hosts/bees/services/papra.container`, `hosts/bees/caddy/caddy.container`, `hosts/nas/rustfs.container`.
 
-1. Add a `.container` file under `hosts/bees/` or `hosts/bees/caddy/`.
+1. Add a `.container` (and optional `.network` / `.volume`) file under `hosts/<host>/`.
 2. Add an `environment.etc."containers/systemd/<name>.container"` entry in a Nix module.
-3. Ensure data directories/volumes in activation scripts if needed.
-4. Deploy `bees` and start/restart `<name>.service`.
-5. Add Caddy route if externally reachable.
+3. If the container reads a bind-mounted config file or an agenix `EnvironmentFile`, register it with `services.homelab-quadlet-reload.extraWatchFiles.<name> = [ "/etc/..." ];` (e.g. `zot` watching `/etc/zot/config.json` in `hosts/bees/zot-registry.nix`).
+4. Ensure data directories/volumes in activation scripts or `systemd.tmpfiles.rules` if needed.
+5. Deploy the host. `modules/quadlet-reload.nix` (`services.homelab-quadlet-reload`, enabled on `bees` and `nas`) automatically hashes every NixOS-declared `/etc/containers/systemd/*.{container,network,volume}` plus `extraWatchFiles`, runs `systemctl daemon-reload`, and calls `systemctl try-restart` on changed units (and `systemctl start` on newly added `[Install]` containers).
+6. Add a Caddy route if externally reachable.
+
+**Quadlet reload traps (do not bypass `modules/quadlet-reload.nix`):**
+- **Never declare a bare `systemd.services.<quadlet>`** for a Podman quadlet — NixOS writes an `ExecStart`-less stub in `/etc/systemd/system/<quadlet>.service` that shadows `/run/systemd/generator/<quadlet>.service` and breaks the unit.
+- **Do not rely on `systemd.services.<quadlet> = { overrideStrategy = "asDropin"; restartTriggers = [ ... ]; };`** — NixOS's `switch-to-configuration-ng` skips every unit whose `FragmentPath` is not under `/etc/systemd/system`, so drop-in `X-Restart-Triggers` on generator-created quadlet units are silently ignored. Put `[Unit]` settings like `OnFailure=` directly in the `.container` file, and use `services.homelab-quadlet-reload.extraWatchFiles` for config/secret-triggered restarts.
 
 ## Rootless Quadlet on bee
 
