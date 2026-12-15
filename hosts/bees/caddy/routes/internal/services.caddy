@@ -20,10 +20,9 @@ handle @dsh {
     reverse_proxy @bee.nebula@:3080
 }
 
-# trades.internal -> tastyquant chat desk (apps/desk, Next.js on bee :3320,
-# 2026-10-16 D-021; declarative since 2026-10-23 via hosts/bee/tastyquant.nix).
-# Chat streams over SSE — flush immediately. Nebula/LAN only, never public.
-# tasty.internal (v1 site on :8808) removed 2026-10-23.
+# trades.internal -> tastyquant v3 (single container on bee :3320,
+# declarative via hosts/bee/tastyquant.nix; replaced v2 4-container stack 2026-12-15).
+# Nebula/LAN only, never public.
 @trades host trades.internal.crussell.io
 handle @trades {
     reverse_proxy @bee.nebula@:3320 {
