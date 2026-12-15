@@ -13,7 +13,7 @@ Before building, confirm this belongs in `chad/lab`:
 
 | Tier | Where | Use When |
 | --- | --- | --- |
-| **Tier 0** | `artifacts.internal.crussell.io` (`artifacts` skill) | One-shot static HTML/SVG visual with zero backend/state |
+| **Tier 0** | `artifacts.internal.crussell.io` — run `publish-artifact <file-or-dir> [slug] --title … --lane glen\|gloo` (on PATH on bee, bees, think; prints the URL) | One-shot static HTML/SVG visual with zero backend/state |
 | **Tier 1 (this skill)** | **`chad/lab` → Cloudflare Workers + SQLite DO (`crussell.dev`)** | Stateful personal apps, trackers, interactive dashboards, scheduled micro-agents (Alarms/Cron), WebSocket tools, shareable family utilities |
 | **Tier 2** | `preview` CLI (`pv-*.preview.internal.crussell.io`) | Work previews or short-lived prototypes needing Python, native Linux binaries, GPU, or private Nebula backends |
 | **Tier 3** | `cn` NixOS + Podman quadlets (PR-reviewed) | Long-lived appliances (Jellyfin, Immich, *arr), GPU services, or apps holding high-stakes local-only secrets (e.g. live brokerage trading keys) or calling private Nebula IPs (`10.10.0.x`) |

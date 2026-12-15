@@ -5,9 +5,11 @@
 # (route: hosts/bees/caddy/routes/internal/artifacts.caddy).
 #
 # Serves ~/artifacts (restic-covered) + a tiny JSON API:
-#   POST /-/delete, POST /-/reindex, GET /-/health
+#   POST /-/publish, POST /-/delete, POST /-/reindex, GET /-/health
 # consumed by the catalog page (~/artifacts/index.html) and the
-# publish-artifact script (dsh skill: skills/artifacts).
+# fleet-wide `publish-artifact` CLI (pkgs/publish-artifact, installed on
+# bee/bees/think by modules/ai-harnesses.nix), which uploads to /-/publish
+# so any Nebula host can publish.
 #
 # Replaces the hermes-era off-repo `python -m http.server` user unit
 # (2026-09-07, ~/.config/systemd/user/artifacts-server.service — FBQ
