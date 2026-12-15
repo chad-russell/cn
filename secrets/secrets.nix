@@ -67,6 +67,13 @@ in
   # crussell) can source it directly without sudo.
   "proton-pass-env.age".publicKeys = [ crussell ];
 
+  # ── Monarch Money session (read-only `monarch` CLI) ─────────────
+  # The monarch-mcp-server token JSON (auth_mode=cookie, cookies, device_uuid)
+  # from `monarch-login`. Decrypted on bee, bees, and think by
+  # modules/monarch.nix (owner crussell, 0400). Cookies expire after a few
+  # months: re-login and re-encrypt with `monarch-session-encrypt`.
+  "monarch-session.age".publicKeys = [ crussell ];
+
   # ── Forgejo CLI credentials (fj, git.crussell.io) ──────────────
   # JSON credential store (`hosts."git.crussell.io"` Application token for
   # `glen` + `aliases."git.crussell.io:2222" = "git.crussell.io"`). Required

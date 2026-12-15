@@ -57,7 +57,7 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 ├── lib/host-meta.nix         # Single source of truth: host → IPs + deploy metadata
 ├── lib/fleet.nix             # Addresses for Nix code + `@bees.nebula@`/`@registry@` placeholders in quadlets and Caddy routes
 ├── nebula/                   # Overlay network: PKI, config templates, scripts, README
-├── pkgs/                     # In-repo packages (dsh, bubblebox, publish-artifact)
+├── pkgs/                     # In-repo packages (dsh, bubblebox, publish-artifact, monarch)
 ├── scripts/                  # deploy.sh, ci-log.sh, check-repo.sh, check-updates.sh, verify-immich.sh
 ├── docs/                     # change-workflow, adding-a-service, home-directory-layout, service-map, agent-skills; topic runbooks
 ├── secrets/                  # Agenix-encrypted secrets, secrets.nix, README

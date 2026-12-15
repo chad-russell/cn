@@ -55,19 +55,9 @@ restart_triggers = ["secret:hindsight-env"]
 
 # -- bee-only agent skills ----------------------------------------------------
 # Need bee-only state: pass-cli + /run/agenix/proton-pass-env (proton-pass,
-# smart-home-control) and ~/Code/monarch-mcp-server (monarch). One entry per
+# smart-home-control). One entry per
 # skill and root: reusing the shared dst (".agents/skills") would replace the
 # shared entry from ../../bubblebox-shared/profile.toml (merging is keyed by dst).
-[[files]]
-src = "agent-skills/monarch"
-dst = ".agents/skills/monarch"
-kind = "dir"
-
-[[files]]
-src = "agent-skills/monarch"
-dst = ".claude/skills/monarch"
-kind = "dir"
-
 [[files]]
 src = "agent-skills/proton-pass"
 dst = ".agents/skills/proton-pass"
