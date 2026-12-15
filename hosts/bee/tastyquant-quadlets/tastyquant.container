@@ -1,0 +1,35 @@
+# tastyquant v3 — single-container portfolio analytics, review queue & executor
+# Serves https://trades.internal.crussell.io (via bees Caddy → 10.10.0.12:3320).
+# Read-only OAuth (.env) and Trade-scoped OAuth (.env.production) are mounted
+# separately; Agent CLI calls use TQ_AGENT_TOKEN (read + propose ONLY; human
+# approval routes reject bearer tokens with HTTP 403).
+[Unit]
+Description=tastyquant v3 (10.10.0.12:3320 → trades.internal.crussell.io)
+After=network-online.target
+
+[Container]
+Image=10.10.0.6:5000/tastyquant/app:main
+ContainerName=tastyquant
+AutoUpdate=registry
+Network=host
+WorkingDir=/work
+Environment=NODE_ENV=production
+Environment=TZ=UTC
+Environment=HOST=10.10.0.12
+Environment=PORT=3320
+Environment=DATA_DIR=/work/data
+Environment=TQ_ENV_FILE=/run/secrets/read.env
+Environment=TQ_TRADE_ENV_FILE=/run/secrets/trade.env
+EnvironmentFile=%h/tastyquant-v3-data/env/agent.env
+Volume=%h/tastyquant-v3-data:/work/data
+Volume=%h/tastyquant-v3-data/env/.env:/run/secrets/read.env:ro
+Volume=%h/tastyquant-v3-data/env/.env.production:/run/secrets/trade.env:ro
+Exec=node apps/server/dist/server.js
+
+[Service]
+Restart=always
+RestartSec=5
+TimeoutStartSec=120
+
+[Install]
+WantedBy=default.target

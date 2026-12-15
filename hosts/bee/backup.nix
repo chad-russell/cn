@@ -43,10 +43,12 @@
 
       "/home/crussell/.local/share/containers"
 
-      # tastyquant (hosts/bee/tastyquant.nix): v2 portfolio db + WAL, the
-      # executor audit chain (order safety record — irreplaceable), kill
-      # switch, scan/capture logs, backtests. Moved out of the checkout
-      # 2026-10-24 (image-deploy pilot).
+      # tastyquant v3 (hosts/bee/tastyquant.nix): SQLite WAL (daily snapshots,
+      # proposals, immutable audit log, trade journal, kill switch) + agent token.
+      "/home/crussell/tastyquant-v3-data"
+
+      # tastyquant v2 archive (retired 2026-12-15): preserved read-only historical
+      # v2 portfolio.db and executor audit chain.
       "/home/crussell/tastyquant-data"
 
       # Sweatshop retired 2026-12-12 (superseded by Orca + sagent);
