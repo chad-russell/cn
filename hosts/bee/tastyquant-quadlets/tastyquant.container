@@ -8,7 +8,7 @@ Description=tastyquant v3 (10.10.0.12:3320 → trades.internal.crussell.io)
 After=network-online.target
 
 [Container]
-Image=10.10.0.6:5000/tastyquant/app:v3
+Image=10.10.0.6:5000/tastyquant/app:main
 ContainerName=tastyquant
 AutoUpdate=registry
 Network=host
