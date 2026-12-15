@@ -98,6 +98,9 @@ in
       (wrapWithAgentSecrets pkgs.wrangler)
       pkgs.nodejs_22
       pkgs.forgejo-cli
+      # Publish HTML/diagrams to artifacts.internal.crussell.io from any host
+      # (uploads to bee's artifacts-server; see hosts/bee/artifacts.nix).
+      (pkgs.callPackage ../pkgs/publish-artifact { })
     ]
     ++ lib.optional cfg.enable t3code;
 
