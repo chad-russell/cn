@@ -32,6 +32,7 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 | Nebula overlay, certs, lighthouses, adding a machine | [nebula/README.md](nebula/README.md) |
 | Adding or rotating a secret, or placing the age identity on a reinstalled host | [secrets/README.md](secrets/README.md) |
 | Anything under `modules/`: a shared module | [modules/README.md](modules/README.md) |
+| Adding or changing an agent skill (`SKILL.md`) | [docs/agent-skills.md](docs/agent-skills.md) |
 | Opening a PR, pushing as the agent, reading CI, manual deploy, rollback, install | [docs/change-workflow.md](docs/change-workflow.md) |
 | Adding or updating a service (NixOS module, quadlet, Caddy route) | [docs/adding-a-service.md](docs/adding-a-service.md) |
 | Creating or deleting anything under `~crussell` on bee/bees | [docs/home-directory-layout.md](docs/home-directory-layout.md) |
@@ -56,9 +57,9 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 ├── lib/host-meta.nix         # Single source of truth: host → IPs + deploy metadata
 ├── lib/fleet.nix             # Addresses for Nix code + `@bees.nebula@`/`@registry@` placeholders in quadlets and Caddy routes
 ├── nebula/                   # Overlay network: PKI, config templates, scripts, README
-├── pkgs/                     # In-repo packages (dsh, bubblebox)
+├── pkgs/                     # In-repo packages (dsh, bubblebox, publish-artifact)
 ├── scripts/                  # deploy.sh, ci-log.sh, check-repo.sh, check-updates.sh, verify-immich.sh
-├── docs/                     # change-workflow, adding-a-service, home-directory-layout, service-map; topic runbooks
+├── docs/                     # change-workflow, adding-a-service, home-directory-layout, service-map, agent-skills; topic runbooks
 ├── secrets/                  # Agenix-encrypted secrets, secrets.nix, README
 └── .forgejo/workflows/       # ci.yml (PR checks), deploy.yml (merge → auto-deploy), update-flake.yml, check-updates.yml, pr-autoupdate.yml (keeps open PRs current with main)
 ```
@@ -198,6 +199,6 @@ Inventory, key placement, and rotation: [secrets/README.md](secrets/README.md).
 
 ## Skills
 
-OpenCode and dsh sessions also load global skills from the `chad/skills` repo (`~/.agents/skills`), among them `homelab-ops`, `forgejo-pr`, `proton-pass`, `logs`, `outage-triage`, and `homelab-health-monitoring`. Not every harness loads them, so this repo's own docs stay self-sufficient; the skills add procedure detail.
+Agent skills are vendored in this repo and linked into `~/.agents/skills` and `~/.claude/skills` on bee, bees, and think: our own through bubblebox (`hosts/bubblebox-shared/files/agent-skills/`, host-only ones in a host profile), tool-bundled ones (forgery, quadview, sagent, preview) through `modules/agent-skills.nix`. Among them: `homelab-ops`, `forgejo-pr`, `logs`, `outage-triage`, `homelab-health-monitoring`, `artifacts`, `design`, and on bee `proton-pass`. Adding or changing one, and the rules for skill content: [docs/agent-skills.md](docs/agent-skills.md). This repo's own docs stay self-sufficient; skills add procedure detail.
 
-For lightweight personal apps, stateful dashboards, and prototypes (Cloudflare Workers + SQLite Durable Objects on `crussell.dev` via the `chad/lab` monorepo, rather than opening `cn` PRs), see [skills/prototype-app/SKILL.md](skills/prototype-app/SKILL.md) (installed declaratively into all harness skill dirs by `modules/ai-harnesses.nix`).
+For lightweight personal apps, stateful dashboards, and prototypes (Cloudflare Workers + SQLite Durable Objects on `crussell.dev` via the `chad/lab` monorepo, rather than opening `cn` PRs), see the [`prototype-app` skill](hosts/bubblebox-shared/files/agent-skills/prototype-app/SKILL.md). One-shot static pages go to `artifacts.internal.crussell.io` with `publish-artifact` (on PATH on bee, bees, and think).

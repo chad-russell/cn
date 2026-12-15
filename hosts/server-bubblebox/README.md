@@ -16,6 +16,10 @@ With `services.homelab-bubblebox.serverProfile = true` (default on `bee` and `be
 4. **Daily drift & update checks (`server-bubblebox-check.timer`):** Runs native `bubblebox check` (read-only drift against the deployed lock + newer CI builds in `https://bubblebox.internal.crussell.io`) daily, pinging `config.homelab.ntfyUrl` once per distinct fingerprint (and via `ntfy-failure@server-bubblebox-check.service` on unit failure).
 5. **Weekly store GC (`bubblebox-gc.timer`, declared via `[[units]]`):** Keeps the last 5 generations and runs `bubblebox gc --apply` weekly (mirroring `nix.gc`).
 
+## Agent skills
+
+The shared base profile links every skill in `../bubblebox-shared/files/agent-skills/` into `~/.agents/skills` and `~/.claude/skills`; bee adds its host-only skills in `../bee/bubblebox/profile.toml`. See [docs/agent-skills.md](../../docs/agent-skills.md).
+
 ## Updating & Refreshing the Profile
 
 Changes flow through `cn` PRs just like NixOS changes — once merged, `deploy.yml` switches `bee` and `bees` and `server-bubblebox-apply.service` converges both hosts automatically:

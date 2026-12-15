@@ -27,6 +27,8 @@ cd ~/Code/cn && git pull && sudo nixos-rebuild switch --flake .#think
 
 CI builds on `bees` warm closures for the laptop: `modules/common.nix` configures `bees`'s signed Harmonia binary cache (`https://nix-cache.internal.crussell.io`) on every non-`bees` host, so `nixos-rebuild` fetches pre-built store paths over Nebula (and falls through cleanly via `connect-timeout = 5` when away from Nebula). Roll back with `sudo nixos-rebuild switch --rollback` or by picking an older generation in systemd-boot.
 
+Agent skills are split across both layers ([docs/agent-skills.md](../../docs/agent-skills.md)): run the OS switch **before** `cjust bubblebox-apply` when a pull touches skills, so the switch clears old Nix-made skill links before bubblebox creates directories at the same paths.
+
 **User layer** — via `cjust` (defined in `bubblebox/files/.zshrc`, pointing at `hosts/think/Justfile`):
 
 ```bash

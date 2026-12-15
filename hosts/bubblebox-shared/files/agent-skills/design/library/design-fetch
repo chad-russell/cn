@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# design-fetch — vendor a DESIGN.md from VoltAgent/awesome-design-md (MIT) into
+# this skill's library/ in the cn repo checkout (~/Code/cn), NOT the installed
+# copy: bubblebox links ~/.agents/skills/design/library/* file-by-file into its
+# content store, so writing beside this script would edit store blobs. Commit
+# the fetched file and open a PR; deploy links it everywhere. Override the
+# library root with DESIGN_FETCH_LIB=/path/to/dir to fetch somewhere else.
+#
+# Source repo: https://github.com/VoltAgent/awesome-design-md (MIT)
+# Fetch path:  raw.githubusercontent.com/VoltAgent/awesome-design-md/main/design-md/<name>/DESIGN.md
+# Catalog (hosted service over the same repo; NOT a dependency of ours):
+#   https://getdesign.md  — we vendor from the git repo, never from the service.
+#
+# SPDX-License-Identifier: MIT (the fetched content's license; script itself
+# is household glue, part of the design skill).
+
+set -euo pipefail
+
+REPO_LIB_DIR="$HOME/Code/cn/hosts/bubblebox-shared/files/agent-skills/design/library"
+LIB_DIR="${DESIGN_FETCH_LIB:-$REPO_LIB_DIR}"   # documented override; default = cn checkout
+if [ ! -d "$LIB_DIR" ]; then
+  echo "design-fetch: library dir $LIB_DIR not found — clone cn to ~/Code/cn or set DESIGN_FETCH_LIB" >&2
+  exit 1
+fi
+REPO_RAW_BASE="https://raw.githubusercontent.com/VoltAgent/awesome-design-md/main/design-md"
+REPO_API_LIST="https://api.github.com/repos/VoltAgent/awesome-design-md/contents/design-md"
+INDEX_FILE="$LIB_DIR/README.md"
+INDEX_HEADING="## Fetched via design-fetch"
+
+usage() {
+  cat <<'EOF'
+design-fetch — vendor DESIGN.md files from VoltAgent/awesome-design-md (MIT)
+
+Usage:
+  design-fetch <name> [--note "one-line characterization"] [--force]
+  design-fetch --list
+  design-fetch --help
+
+Arguments:
+  <name>            Entry name in the repo's design-md/ directory
+                    (e.g. binance, clickhouse, linear.app — see --list).
+  --note "text"     One-line characterization for the README index entry.
+                    Default: first sentence of the file's YAML `description:`.
+  --force           Overwrite library/<name>/DESIGN.md if it already exists.
+
+Modes:
+  --list            List all available names via the GitHub contents API.
+  --help            Show this help.
+
+Behaviour:
+  - Writes to <script-dir>/<name>/DESIGN.md (self-located; override the
+    root with DESIGN_FETCH_LIB=/some/dir — the only supported path override).
+  - Refuses to overwrite an existing DESIGN.md unless --force is given.
+  - Appends (idempotently) an index line under "## Fetched via design-fetch"
+    in library/README.md, creating that section if needed.
+
+Requires: curl. Network: raw.githubusercontent.com + api.github.com.
+EOF
+}
+
+die() { printf 'design-fetch: %s\n' "$*" >&2; exit 1; }
+
+valid_name() {
+  [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]
+}
+
+# Derive a one-line summary from a DESIGN.md: prefer YAML front-matter
+# `description:`; fall back to a marker so a human fills it in.
+summarize() {
+  local f="$1" desc
+  desc="$(awk '/^---$/{c++; next} c==1 && /^description:/{sub(/^description:[ ]*/,""); print; exit}' "$f")"
+  if [[ -n "$desc" ]]; then
+    # first sentence, capped at a word boundary
+    desc="${desc%%.*}"
+    if (( ${#desc} > 110 )); then
+      desc="${desc:0:110}"
+      desc="${desc%[[:space:]]*}…"
+    fi
+    printf '%s' "$desc"
+  else
+    printf '(no YAML description — add a one-line characterization manually)'
+  fi
+}
+
+# Insert/refresh the index entry under the marker heading (idempotent per name:
+# an existing line for this name is replaced, entries are newest-first).
+index_update() {
+  local name="$1" note="$2" line
+  line="- \`${name}/DESIGN.md\` — ${note}"
+  touch "$INDEX_FILE"
+  local tmp; tmp="$(mktemp)"
+  if grep -qF "$INDEX_HEADING" "$INDEX_FILE"; then
+    # drop any existing line for this name, re-insert right after the heading
+    grep -v -F "\`${name}/DESIGN.md\`" "$INDEX_FILE" | awk -v heading="$INDEX_HEADING" -v line="$line" '
+      $0 == heading { print; print line; next }
+      { print }
+    ' > "$tmp"
+  else
+    # no heading yet: put the section (with the entry) at the top
+    { echo "$INDEX_HEADING"; echo ""; echo "$line"; echo ""; cat "$INDEX_FILE"; } > "$tmp"
+  fi
+  mv "$tmp" "$INDEX_FILE"
+}
+
+do_list() {
+  curl -fsSL --max-time 30 -H "Accept: application/vnd.github+json" "$REPO_API_LIST" \
+    | grep -oE '"name"[[:space:]]*:[[:space:]]*"[^"]+"' \
+    | sed -E 's/.*"name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/' \
+    | sort -u
+}
+
+do_fetch() {
+  local name="$1" note="${2:-}" force="${3:-0}"
+  valid_name "$name" || die "invalid name '$name' (allowed: letters, digits, . _ - ; no slashes)"
+  local target_dir="$LIB_DIR/$name"
+  local target="$target_dir/DESIGN.md"
+  if [[ -e "$target" && "$force" != "1" ]]; then
+    die "$target already exists — pass --force to overwrite"
+  fi
+  mkdir -p "$target_dir"
+  local tmp; tmp="$(mktemp "$target_dir/.DESIGN.md.XXXXXX")"
+  if ! curl -fsSL --max-time 30 -o "$tmp" "$REPO_RAW_BASE/$name/DESIGN.md"; then
+    rm -f "$tmp"
+    die "fetch failed for '$name' (404 = wrong name? try --list)"
+  fi
+  mv "$tmp" "$target"
+  [[ -n "$note" ]] || note="$(summarize "$target")"
+  index_update "$name" "$note"
+  printf 'fetched %s -> %s (%s bytes)\n' "$name" "$target" "$(wc -c < "$target")"
+}
+
+main() {
+  local name="" note="" force=0
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --help|-h) usage; exit 0 ;;
+      --list)    do_list; exit 0 ;;
+      --force)   force=1 ;;
+      --note)    [[ $# -ge 2 ]] || die "--note requires an argument"; note="$2"; shift ;;
+      -*)        die "unknown option '$1' (see --help)" ;;
+      *)         [[ -z "$name" ]] || die "only one <name> allowed"; name="$1" ;;
+    esac
+    shift
+  done
+  [[ -n "$name" ]] || { usage >&2; exit 2; }
+  do_fetch "$name" "$note" "$force"
+}
+
+main "$@"

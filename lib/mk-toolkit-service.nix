@@ -10,6 +10,8 @@
 #     onFailure = [ "ntfy-failure@<name>.service" ],
 #     --static-dir UI serving, and /run/wrappers/bin first on PATH
 #   - networking.firewall.interfaces."nebula.homelab".allowedTCPPorts
+#   - homelab.agentSkills.fromNix for skills bundled with the tool
+#     (modules/agent-skills.nix links them into the harness skill roots)
 #
 # Boot race: user units cannot order after the system `nebula@homelab.service`
 # unit, so `<name> serve` may hit EADDRNOTAVAIL once if the tun address is not
@@ -38,6 +40,8 @@
   extraConfig ? { },
   hasServerToggle ? false,
   imports ? [ ],
+  # name → skill dir shipped with the tool, e.g. { forgery = "${src}/skills/forgery"; }
+  skills ? { },
 }:
 
 let
@@ -58,7 +62,7 @@ let
   ++ extraArgs;
 in
 {
-  inherit imports;
+  imports = imports ++ [ ../modules/agent-skills.nix ];
 
   options.services.${name} = {
     enable = lib.mkEnableOption enableDescription;
@@ -88,6 +92,7 @@ in
     lib.mkMerge [
       {
         environment.systemPackages = [ package ] ++ extraPackages;
+        homelab.agentSkills.fromNix = skills;
       }
 
       (lib.mkIf serverEnabled {

@@ -27,6 +27,8 @@ import ../lib/mk-toolkit-service.nix {
   imports = [ ./agent-secrets.nix ];
 
   name = "forgery";
+  # Skill bundled with the tool (versioned with it).
+  skills.forgery = "${forgery}/skills/forgery";
   hasServerToggle = true;
   enableDescription = "forgery CLI and optional forgery serve user service";
   serviceDescription = "forgery unified GitHub/Forgejo PR inbox and web UI";
