@@ -15,7 +15,12 @@
 #   TQ_AGENT_TOKEN is generated once into ~/tastyquant-v3-data/env/agent.env
 #   and mirrored to ~/.config/tastyquant/cli.env (0600) for Paseo agents.
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   age.secrets.tastyquant-env = {
@@ -30,7 +35,10 @@
     after = [ "age-secret-tastyquant-env.service" ];
     wants = [ "age-secret-tastyquant-env.service" ];
     wantedBy = [ "multi-user.target" ];
-    path = [ pkgs.gawk pkgs.openssl ];
+    path = [
+      pkgs.gawk
+      pkgs.openssl
+    ];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
