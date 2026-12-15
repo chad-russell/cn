@@ -2,45 +2,27 @@
 """monarch — read-only CLI over Monarch Money, for agents and humans.
 
 ARCHITECTURE: this file contains NO Monarch logic. Every command imports its
-implementation from the monarch-mcp-server clone (robcerda/monarch-mcp-server
-at ~/Code/monarch-mcp-server) and calls the tool function directly — no MCP
-server, no JSON-RPC. The clone owns auth (session blob at
-~/.monarch-mcp-server/token), the May-2026 api.monarch.com compat layer
-(monarch_auth.py), and the GraphQL queries. When Monarch changes their API,
-`git pull && uv sync` in the clone is the fix.
+implementation from the monarch_mcp_server package (robcerda/monarch-mcp-server,
+built by pkgs/monarch/default.nix) and calls the tool function directly — no
+MCP server, no JSON-RPC. The engine owns auth, the api.monarch.com compat layer
+(monarch_auth.py), and the GraphQL queries.
 
-RUN: use the launcher vendored beside this file,
+RUN: the `monarch` wrapper from pkgs/monarch (on PATH on bee, bees, think). It
+sets SSL_CERT_FILE, MONARCH_MCP_READ_ONLY=1, a fail keyring backend, and a
+throwaway HOME whose ~/.monarch-mcp-server/token links to the shared session
+(/run/agenix/monarch-session). Running this file directly skips all of that.
 
-    ~/.agents/skills/monarch/scripts/monarch <command> …
-
-It is exactly:
-
-    SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \\
-    MONARCH_MCP_READ_ONLY=1 \\
-    uv run --locked --project /home/crussell/Code/monarch-mcp-server \\
-        python ~/.agents/skills/monarch/scripts/monarch.py "$@"
-
-Nothing is installed to ~/.local/bin or PATH on purpose: the CLI only needs
-to be reachable by the agent that loaded this skill, and nothing on this box
-should exist outside nix or git (this skill dir is vendored in the cn repo).
-
-SSL_CERT_FILE is mandatory on NixOS (uv-managed cpython defaults to
-/etc/ssl/cert.pem, which does not exist here — every call would die
-CERTIFICATE_VERIFY_FAILED). MONARCH_MCP_READ_ONLY=1 keeps the import-time
-MCP registration read-only; this CLI additionally never wires any mutating
-function, so it is read-only by construction.
+READ-ONLY: MONARCH_MCP_READ_ONLY=1 keeps the import-time MCP registration
+read-only; this CLI additionally never wires any mutating function, so it is
+read-only by construction.
 
 OUTPUT: every command prints the tool's JSON envelope, indented:
   - list-style tools: {"tool","args","count","total_count","truncated","data":[…]}
   - scalar tools: the domain JSON directly — read obj.get("data", obj).
   - "error": true envelopes go to stderr with exit code 1.
 
-AUTH FAILURES (401s, "Authentication needed"): the session cookie died.
-Refresh: paste the browser `Cookie` request header from a logged-in
-app.monarch.com tab into a FILE (never a terminal — it truncates ~1024
-chars), then run `uv run --project ~/Code/monarch-mcp-server python
-login_setup.py` (choice 1 = cookie). Non-destructive: the old session is
-kept until the new one verifies. No CLI restart needed.
+AUTH FAILURES (401s): the session cookie died. See the monarch skill
+("Auth failures"): monarch-login, then monarch-session-encrypt and a cn PR.
 """
 
 from __future__ import annotations
@@ -235,13 +217,13 @@ def build_parser() -> argparse.ArgumentParser:
         prog="monarch",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         description="Read-only Monarch Money CLI. Every subcommand is a direct "
-                    "call into ~/Code/monarch-mcp-server (no MCP server); output "
+                    "call into the monarch_mcp_server package (no MCP server); output "
                     "is the tool's JSON envelope on stdout.",
         epilog="output shape: list tools return {tool, args, count, total_count, "
                "truncated, data: [...]}; scalars return domain JSON — use "
                'obj.get("data", obj). error:true → stderr + exit 1.\n'
-               "auth: 401s mean the cookie died — see `monarch auth-status`, then "
-               "the login_setup.py cookie refresh (skill: glen/monarch).")
+               "auth: 401s mean the session cookie died — refresh with "
+               "monarch-login + monarch-session-encrypt (monarch skill, 'Auth failures').")
     sub = parser.add_subparsers(dest="command", metavar="<command>")
     sub.required = True
     for cmd in COMMANDS:
@@ -279,11 +261,10 @@ def main(argv: list[str]) -> int:
 
     try:
         fn = resolve(cmd.fn)
-    except Exception as e:  # wrong venv / clone moved — loud, actionable
+    except Exception as e:  # bare python / engine refactor — loud, actionable
         print(f"error: cannot import {cmd.fn} from monarch_mcp_server: {e}\n"
-              f"hint: run via the vendored launcher "
-              f"~/.agents/skills/monarch/scripts/monarch (uv --project "
-              f"/home/crussell/Code/monarch-mcp-server), not bare python.",
+              f"hint: run the `monarch` wrapper (pkgs/monarch), not bare "
+              f"python; if it already is, upstream renamed the function.",
               file=sys.stderr)
         return 3
 

@@ -27,6 +27,7 @@ Every file is encrypted to the single age key below. "Consumed by" is where the 
 | `hermes-bee-env-glen.age` | Hermes Agent gateway environment on bee | `hosts/bee/` |
 | `hindsight-env.age` | `HINDSIGHT_API_LLM_API_KEY` + `HINDSIGHT_CP_ACCESS_KEY` | `hosts/bee/bubblebox/profile.toml` (bubblebox `[[secrets]]`) |
 | `kaneo-env.age` | Kaneo `POSTGRES_PASSWORD` + `AUTH_SECRET` | `hosts/bees/kaneo.nix` |
+| `monarch-session.age` | Monarch Money session (monarch-mcp-server token JSON; cookie expires after months — refresh with `monarch-login` + `monarch-session-encrypt`) | `modules/monarch.nix` (`bee`, `bees`, `think`) |
 | `openobserve-env.age` | OpenObserve root login (also the OTLP basic auth for every Vector shipper) and S3 keys that **duplicate `rustfs-env.age` — rotate both together** | `hosts/bees/`, `modules/vector-log-shipper.nix` (all four hosts) |
 | `openrouter-api-key.age` | OpenRouter API key | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `modules/dsh.nix` |
 | `papra-env.age` | Papra `AUTH_SECRET` | `hosts/bees/services.nix` |
