@@ -97,14 +97,14 @@
       tq-desk tq-market tq-gateway tq-site >/dev/null 2>&1 || true
 
     # Ensure env files exist before starting the v3 container
-    /run/wrappers/bin/sudo systemctl start tastyquant-env-deploy.service >/dev/null 2>&1 || true
+    ${pkgs.systemd}/bin/systemctl start tastyquant-env-deploy.service >/dev/null 2>&1 || true
 
-    /run/wrappers/bin/sudo systemctl --machine=crussell@.host --user stop \
+    ${pkgs.systemd}/bin/systemctl --machine=crussell@.host --user stop \
       tastyquant-desk.service tastyquant-market.service \
       tastyquant-gateway.service tastyquant-site.service \
       tastyquant-scan.timer tastyquant-capture.timer tastyquant-sweep.timer >/dev/null 2>&1 || true
 
-    /run/wrappers/bin/sudo systemctl --machine=crussell@.host --user daemon-reload || true
-    /run/wrappers/bin/sudo systemctl --machine=crussell@.host --user restart tastyquant.service >/dev/null 2>&1 || true
+    ${pkgs.systemd}/bin/systemctl --machine=crussell@.host --user daemon-reload || true
+    ${pkgs.systemd}/bin/systemctl --machine=crussell@.host --user restart tastyquant.service >/dev/null 2>&1 || true
   '';
 }
