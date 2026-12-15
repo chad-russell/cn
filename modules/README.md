@@ -17,7 +17,8 @@ Shared NixOS modules. Each host's `configuration.nix` lists what it imports; ser
 - `beszel-agent.nix` — Beszel agent (default-on for importers; imported by bees, bee, nas, gateway)
 - `vector-log-shipper.nix` — journald→OpenObserve Vector agent (default-on for importers)
 - `agent-secrets.nix` — shared user-readable agenix env files (`zai-api-key`, `gloo-api-key`, `openrouter-api-key`, `forgejo-token`) with `/etc/zshenv` export plus `forgejo-cli-keys` (`~/.local/share/forgejo-cli/keys.json`) for `bee`, `bees`, and `think`
-- `ai-harnesses.nix` — shared agent harness CLIs (`codex`, `claude-code`, OpenCode 2.x, `cursor-cli`, `antigravity-cli`, `forgejo-cli`, plus Numtide cache) for `bee`, `bees`, and `think`, and the `t3code-nix` user service (enabled on servers, disabled on `think`)
+- `agent-skills.nix` — links skills bundled with Nix-packaged tools (`homelab.agentSkills.fromNix`, set by tool modules via `lib/mk-toolkit-service.nix`) into `~/.agents/skills` and `~/.claude/skills`, and sweeps retired links; our own skills are vendored in the bubblebox profiles ([docs/agent-skills.md](../docs/agent-skills.md))
+- `ai-harnesses.nix` — shared agent harness CLIs (`codex`, `claude-code`, OpenCode 2.x, `cursor-cli`, `antigravity-cli`, `forgejo-cli`, `publish-artifact`, plus Numtide cache) for `bee`, `bees`, and `think`, and the `t3code-nix` user service (enabled on servers, disabled on `think`)
 - `dsh.nix` — DeepSeek Harness (dsh) web UI on bee
 - `sagent.nix` — `sagent` + `preview` CLIs and `sagent.service` lingering user service (`sagent serve` on `<nebula-ip>:7474`) for `bee` and `bees`
 - `paseo.nix` — `paseo` CLI and `paseo.service` lingering user service (`paseo-server` on `127.0.0.1:6767` + `<nebula-ip>:6767`, Nebula-only, relay off, CORS configured for `https://paseo.internal.crussell.io`): bundled web UI on `bees`, headless peer daemons on `bee` and `think`

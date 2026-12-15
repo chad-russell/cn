@@ -30,6 +30,12 @@ import ../lib/mk-toolkit-service.nix {
   imports = [ ./agent-secrets.nix ];
 
   name = "sagent";
+  # Skills bundled with the tools (versioned with them). sagent-sandbox is
+  # for agents inside sandboxes, which sagent mounts itself.
+  skills = {
+    sagent = "${sagent}/skills/sagent";
+    preview = "${preview}/skills/preview";
+  };
   enableDescription = "sagent and preview CLIs plus the sagent serve user service";
   serviceDescription = "sagent HTTP/SSE API server and web UI";
   defaultPort = 7474;

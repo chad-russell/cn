@@ -58,3 +58,25 @@ name = "bubblebox-gc.service"
 [[units]]
 name = "bubblebox-gc.timer"
 enable = true
+
+# -- Agent skills (bee, bees, think) ------------------------------------------
+# Every skill dir under files/agent-skills/ is linked file-by-file into both
+# skill roots the coding harnesses read: ~/.agents/skills (Codex, Antigravity,
+# Cursor, dsh/Hermes) and ~/.claude/skills (Claude Code, OpenCode, Cursor).
+# Per-file links leave tool-installed skills (Paseo, Orca, hindsight) in the
+# same dirs alone, and a skill removed here is unlinked on the next apply.
+# Host-only skills live in that host's profile with per-skill dst entries:
+# a second entry with the same dst would REPLACE this one (include merging
+# is keyed by dst). Skills that ship inside a Nix-packaged tool (forgery,
+# quadview, sagent, preview) are linked by modules/agent-skills.nix instead.
+# Scripts must self-locate via `dirname "$0"`, never `readlink -f`, which
+# resolves into the bubblebox store away from their sibling files.
+[[files]]
+src = "agent-skills"
+dst = ".agents/skills"
+kind = "dir"
+
+[[files]]
+src = "agent-skills"
+dst = ".claude/skills"
+kind = "dir"

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# monarch — read-only Monarch Money CLI launcher, vendored in this skill.
+# The real code is monarch.py beside this file; the engine is the
+# monarch-mcp-server clone it imports from. Docs: `monarch --help`.
+#
+# Deliberately NOT installed to ~/.local/bin or anywhere on PATH: the CLI
+# only needs to be reachable by the agent that loaded this skill, and
+# nothing on this box should exist outside nix or git. This file lives in
+# the cn repo (hosts/bee/bubblebox/files/agent-skills/monarch/) and is
+# linked into ~/.agents/skills by bubblebox.
+set -euo pipefail
+
+# NixOS: uv-managed cpython defaults its CA bundle to /etc/ssl/cert.pem,
+# which does not exist here — without this every api.monarch.com call dies
+# CERTIFICATE_VERIFY_FAILED.
+export SSL_CERT_FILE="${SSL_CERT_FILE:-/etc/ssl/certs/ca-certificates.crt}"
+
+# Read-only discipline for the import-time MCP registration (the CLI itself
+# never wires a mutating function, so this is belt-and-suspenders).
+export MONARCH_MCP_READ_ONLY="${MONARCH_MCP_READ_ONLY:-1}"
+
+# Self-locating via the link path, NOT readlink -f: bubblebox links each
+# file separately, so resolving "$0" would land in its content store, away
+# from monarch.py. The pair (this launcher + monarch.py) can be moved or
+# nix-ified later without editing this file.
+exec uv run --locked --project /home/crussell/Code/monarch-mcp-server \
+    python "$(dirname "$0")/monarch.py" "$@"

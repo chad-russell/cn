@@ -10,6 +10,9 @@
 #      valid TOML, every [[files]] / [[units]] entry resolves to an existing
 #      path under files/ or units/, and no orphan files/units exist on disk
 #      outside profile.toml declarations (respecting kind = "dir").
+#   3b. Agent skills: frontmatter `name` matches the directory, description
+#      present, and skills referenced as `<name>` skill exist on every host
+#      the referencing skill is installed on (docs/agent-skills.md).
 #   4. Caddy route parity: every hostname declared in
 #      hosts/bees/caddy/Caddyfile, hosts/bees/caddy/routes/**/*.caddy, and
 #      hosts/gateway/caddy.nix appears in docs/service-map.md.
@@ -296,6 +299,60 @@ for bdir, needs_lock in bubblebox_dirs:
         f"{len(quadlets_entries)} [[quadlets]], {len(secrets_entries)} [[secrets]], no orphans)"
     )
 
+# ── 3b. Agent skills (docs/agent-skills.md) ──────────────────────────
+# Every vendored skill has frontmatter whose `name` matches its directory and
+# a non-empty `description`, and a skill that points at another one
+# (`<name>` skill) only names skills installed on every host it is on:
+# shared skills may reference shared ones; host-only skills may also
+# reference that host's skills and tool-bundled ones (modules/*.nix).
+shared_skill_root = root / "hosts" / "bubblebox-shared" / "files" / "agent-skills"
+host_skill_roots = sorted((root / "hosts").glob("*/bubblebox/files/agent-skills"))
+tool_skills = set()
+for nix_file in (root / "modules").glob("*.nix"):
+    tool_skills |= set(re.findall(r'"\$\{[A-Za-z0-9_-]+\}/skills/([A-Za-z0-9_-]+)"', nix_file.read_text()))
+
+
+def skill_names(skill_root: pathlib.Path) -> set:
+    return {d.name for d in skill_root.iterdir() if d.is_dir()} if skill_root.is_dir() else set()
+
+
+shared_skills = skill_names(shared_skill_root)
+skill_ref_re = re.compile(r"`([a-z0-9-]+)` skill\b|\bskill `([a-z0-9-]+)`")
+skill_count = 0
+for skill_root, available in [(shared_skill_root, shared_skills)] + [
+    (r, shared_skills | skill_names(r) | tool_skills) for r in host_skill_roots
+]:
+    for skill_dir in sorted(d for d in skill_root.iterdir() if d.is_dir()) if skill_root.is_dir() else []:
+        skill_count += 1
+        rel_skill = skill_dir.relative_to(root)
+        skill_md = skill_dir / "SKILL.md"
+        if not skill_md.is_file():
+            errors.append(f"{rel_skill}: missing SKILL.md")
+            continue
+        text = skill_md.read_text(encoding="utf-8")
+        fm = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
+        if not fm:
+            errors.append(f"{rel_skill}/SKILL.md: missing YAML frontmatter")
+            continue
+        fields = dict(
+            (k.strip(), v.strip()) for k, v in
+            (line.split(":", 1) for line in fm.group(1).splitlines() if ":" in line and not line.startswith(" "))
+        )
+        if fields.get("name") != skill_dir.name:
+            errors.append(f"{rel_skill}/SKILL.md: frontmatter name '{fields.get('name')}' != directory '{skill_dir.name}'")
+        if not fields.get("description"):
+            errors.append(f"{rel_skill}/SKILL.md: frontmatter description is empty")
+        for f in sorted(skill_dir.rglob("*.md")):
+            for lineno, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+                for m in skill_ref_re.finditer(line):
+                    ref = m.group(1) or m.group(2)
+                    if ref not in available:
+                        errors.append(
+                            f"{f.relative_to(root)}:{lineno}: references skill '{ref}', "
+                            "which is not installed on every host this skill is on"
+                        )
+print(f"    agent skills: {skill_count} skills, frontmatter and cross-references valid")
+
 # ── 4. Caddy route hostname coverage in docs/service-map.md ──────────
 service_map_path = root / "docs" / "service-map.md"
 service_map_text = service_map_path.read_text(encoding="utf-8")
@@ -409,6 +466,17 @@ def path_exists(rel: str) -> bool:
     return rel in tracked_set or rel in tracked_dirs
 
 
+# Agent skills (docs/agent-skills.md) name files relative to their own skill
+# dir (e.g. the logs skill's scripts/ helper); accept those as well as repo
+# paths.
+skill_dir_re = re.compile(r"^(hosts/(?:[^/]+/)*files/agent-skills/[^/]+)/")
+
+
+def skill_dir_of(rel_file: str):
+    m = skill_dir_re.match(rel_file)
+    return m.group(1) if m else None
+
+
 dangling = 0
 for rel_file in tracked:
     if not rel_file.endswith(text_suffixes) and pathlib.PurePosixPath(rel_file).name not in ("Caddyfile", "Justfile"):
@@ -416,6 +484,7 @@ for rel_file in tracked:
     if rel_file.startswith("hosts/think/bubblebox/files/") or rel_file.endswith(".lock"):
         continue
     text = (root / rel_file).read_text(encoding="utf-8", errors="replace")
+    skill_dir = skill_dir_of(rel_file)
     for lineno, line in enumerate(text.splitlines(), 1):
         for match in path_re.finditer(line):
             cand = match.group(1)
@@ -426,6 +495,8 @@ for rel_file in tracked:
             # `scripts/` and `lib/` are common in other repos' paths too
             # (an app's `node scripts/x.mjs`): only check this repo's kinds.
             if cand.startswith(("scripts/", "lib/")) and not cand.endswith((".sh", ".nix", ".py")):
+                continue
+            if skill_dir and path_exists(f"{skill_dir}/{cand}"):
                 continue
             if not path_exists(cand):
                 errors.append(f"{rel_file}:{lineno}: dangling repo path '{cand}'")

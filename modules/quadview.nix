@@ -31,6 +31,8 @@ import ../lib/mk-toolkit-service.nix {
   inherit config lib;
 
   name = "quadview";
+  # Skill bundled with the tool (versioned with it).
+  skills.quadview = "${quadview}/skills/quadview";
   enableDescription = "quadview CLI and the quadview serve user service";
   serviceDescription = "quadview Podman/Quadlet/systemd dashboard and HTTP/SSE API";
   defaultPort = 7476;
