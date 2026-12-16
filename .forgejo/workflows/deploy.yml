@@ -15,7 +15,7 @@
 # this workflow lands will hit exactly that and may show red; re-run is
 # green).
 #
-# Failures ping the `cn-ci` ntfy topic (ntfy runs on bees :8090).
+# Notifications ping Discord `#infra` via `/run/agenix/discord-infra-webhook`.
 name: deploy
 
 on:
@@ -141,16 +141,21 @@ jobs:
           done
           exit $rc
 
-      - name: Notify (ntfy cn-ci)
+      - name: Notify (Discord #infra)
         if: always()
         run: |
+          if [ -r /run/agenix/discord-infra-webhook ]; then
+            set -a
+            . /run/agenix/discord-infra-webhook
+            set +a
+          fi
+          [ -n "${DISCORD_WEBHOOK_URL:-}" ] || exit 0
           sha7=$(echo "$GITHUB_SHA" | cut -c1-7)
           if [ "${{ job.status }}" = success ]; then
-            curl -s -H "Title: cn deploy OK" \
-              -d "main@${sha7} — deployed: ${{ steps.hosts.outputs.affected || 'none (all up to date)' }}" \
-              http://127.0.0.1:8090/cn-ci || true
+            msg="✅ **cn deploy OK** — \`main@${sha7}\` — deployed: ${{ steps.hosts.outputs.affected || 'none (all up to date)' }}"
           else
-            curl -s -H "Title: cn deploy FAILED" -H "Priority: urgent" -H "Tags: warning" \
-              -d "main@${sha7} (${{ job.status }}) — logs: https://git.crussell.io/chad/cn/actions" \
-              http://127.0.0.1:8090/cn-ci || true
+            msg="🚨 **cn deploy FAILED** — \`main@${sha7}\` (${{ job.status }}) — logs: https://git.crussell.io/chad/cn/actions"
           fi
+          curl -fsS --max-time 15 -X POST -H 'Content-Type: application/json' \
+            --data-binary "$(jq -cn --arg c "$msg" '{content: $c}')" \
+            "$DISCORD_WEBHOOK_URL" >/dev/null || true

@@ -22,13 +22,13 @@ Btrfs RAID1 storage server exporting NFS/SMB shares for media, photos, backups, 
 | `nebula@homelab.service` | system | `10.10.0.3` (UDP `4242`) | Nebula overlay client |
 | `nfs-server.service` | system | TCP `2049` (`192.168.20.0/24`) | NFSv4 exports: `/pool/media` (`fsid=1`), `/pool/photos` (`fsid=2`), `/pool/backups` (`fsid=3`), `/pool/surveillance` (`fsid=4`); all `rw,no_subtree_check,no_root_squash` |
 | `samba-smbd.service` + `samba-wsdd.service` + `avahi-daemon.service` | system | TCP `445` (LAN + Nebula) | Guest-accessible SMB shares (`media`, `photos`, `backups`, `surveillance`, `force user = crussell`) + mDNS/WSDD discovery |
-| `smartd.service` | system | local | Background SMART monitoring with ntfy push alerts (`homelab-alerts`), paired with daily `nas-disks` and `nas-pool-space` (<90%) freshness checks |
+| `smartd.service` | system | local | Background SMART monitoring with Discord `#infra` push alerts, paired with daily `nas-disks` and `nas-pool-space` (<90%) freshness checks |
 | Btrfs maintenance timers | system | scheduled | Monthly scrub + quarterly balance on `/pool` (`btrfs-maintenance.nix`) |
 | `beszel-agent.service` | system | outbound WebSocket | Reports root + `/pool` + SMART health (`smartctl` via `CAP_SYS_ADMIN`, `CAP_SYS_RAWIO`) |
 
 ## Operations & Traps
 
-- **Manual state after reinstall:** Both the age identity (`/home/crussell/.config/age/key.txt`) and Nebula certs (`/etc/nebula/{ca.crt,host.crt,host.key}`) must be placed by hand after `nixos-anywhere` before agenix-backed services (`beszel-agent`) can start ([secrets/README.md](../../secrets/README.md), [nebula/README.md](../../nebula/README.md)).
+- **Manual state after reinstall:** Nebula certs (`/etc/nebula/{ca.crt,host.crt,host.key}`) must be placed by hand after `nixos-anywhere` ([nebula/README.md](../../nebula/README.md)). For agenix (`beszel-agent`), paste the reinstalled host's new `/etc/ssh/ssh_host_ed25519_key.pub` into `secrets/secrets.nix`, re-encrypt `beszel-agent-env.age`, and deploy — no manual `~/.config/age/key.txt` copy is needed ([secrets/README.md](../../secrets/README.md)).
 - **NFS photos ownership contract:** `/pool/photos` is owned `immich(991):photos(985)` (dirs `2770` setgid, files `0640`). GID `985` is pinned identically in `hosts/nas/configuration.nix` and `hosts/bees/immich-native.nix`; `crussell` belongs to `photos` so SMB (`force user = crussell`) can read it.
 - **Consumer mounts:** `bees` mounts `/mnt/media`, `/mnt/photos`, and `/mnt/backups` ([hosts/bees/README.md](../bees/README.md#storage)); `bee` mounts `/mnt/backups`.
 - **Unplugged fallback NIC & WoL:** `systemd.network.wait-online.anyInterface = true` prevents boots/deploys from stalling on unplugged `enp2s0`. Both NICs are WoL-armed for `bee`'s `wol-watch.timer` — stop `wol-watch.timer` on `bee` before deliberate power-off.

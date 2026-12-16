@@ -23,9 +23,9 @@
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
     wantedBy = [ "multi-user.target" ];
-    # Instant ntfy ping on unit failure (process layer of the
+    # Instant Discord #infra ping on unit failure (process layer of the
     # freshness-checks contract; the crash loop below predated this).
-    onFailure = [ "ntfy-failure@nsfw-suite.service" ];
+    onFailure = [ "alert-failure@nsfw-suite.service" ];
 
     serviceConfig = {
       User = "crussell";

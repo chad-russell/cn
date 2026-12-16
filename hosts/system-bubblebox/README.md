@@ -43,7 +43,7 @@ Dynamically linked packages (`rg`, `fd`, `age`, `age-keygen`, `gh`, `zoxide`, `b
 1. **Store-pinned profile (`/etc/bubblebox/profile.toml`):** Installed via `environment.etc` pointing at the NixOS-bundled `hosts/system-bubblebox/profile.toml`.
 2. **Offline boot mounts (`bubblebox-mount.service`):** Runs `bubblebox --system mount --all` (`After=local-fs.target`, `Before=multi-user.target`) with `erofs` and `overlay` kernel modules preloaded.
 3. **Convergence on switch & boot (`bubblebox-system-apply.service`):** Triggered non-blockingly on `nixos-rebuild switch` and at `multi-user.target`. Runs `bubblebox --system apply`, reconciles direct-exec symlinks (and stale wrapper engine paths) in `/usr/local/bin`, and runs `bubblebox --system mount --all` so upgraded descriptors remount immediately.
-4. **Daily drift & update check (`bubblebox-system-check.timer`):** Runs read-only `bubblebox --system check` daily with fingerprint-deduplicated ntfy alerting (`ntfy-failure@` on unit error).
+4. **Daily drift & update check (`bubblebox-system-check.timer`):** Runs read-only `bubblebox --system check --json` daily with fingerprint-deduplicated Discord `#infra` alerting (`alert-failure@` on unit error).
 
 ## Updating & Refreshing the Profile
 

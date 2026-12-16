@@ -13,7 +13,7 @@ Shared NixOS modules. Each host's `configuration.nix` lists what it imports; ser
 - `restic-backup.nix` — shared restic backup job builder (optional NAS + S3, optional `excludeFile`, weekly integrity checks, automatic daily S3 freshness check)
 - `agent-backups.nix` — shared server restic backup paths, excludes, and `~/.orca` tmpfiles rule for coding-agent state (T3 Code, `sagent`, Orca, Paseo) on `bee` and `bees`
 - `btrfs-snapshots.nix` — Btrfs snapshot management
-- `freshness-checks.nix` — periodic health checks + system and user `ntfy-failure@` alerting templates
+- `freshness-checks.nix` — periodic health checks, `homelab-notify` Discord `#infra` helper, and system/user `alert-failure@` alerting templates
 - `beszel-agent.nix` — Beszel agent (default-on for importers; imported by bees, bee, nas, gateway)
 - `agent-secrets.nix` — shared user-readable agenix env files (`zai-api-key`, `gloo-api-key`, `openrouter-api-key`, `forgejo-token`) with `/etc/zshenv` export plus `forgejo-cli-keys` (`~/.local/share/forgejo-cli/keys.json`) for `bee`, `bees`, and `think`
 - `agent-skills.nix` — links skills bundled with Nix-packaged tools (`homelab.agentSkills.fromNix`, set by tool modules via `lib/mk-toolkit-service.nix`) into `~/.agents/skills` and `~/.claude/skills`, and sweeps retired links; our own skills are vendored in the bubblebox profiles ([docs/agent-skills.md](../docs/agent-skills.md))

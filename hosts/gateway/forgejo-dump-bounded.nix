@@ -83,7 +83,7 @@ in
       echo "kept:"
       ls -t ${dumpDir}/forgejo-dump-*.zip
     '';
-    onFailure = [ "ntfy-failure@forgejo-dump-bounded.service" ];
+    onFailure = [ "alert-failure@forgejo-dump-bounded.service" ];
   };
 
   systemd.timers.forgejo-dump-bounded = {

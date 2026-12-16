@@ -30,7 +30,6 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `linkding.internal.crussell.io` | `bees` (`127.0.0.1:30080`) | `linkding.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `nix-cache.internal.crussell.io` | `bees` (`127.0.0.1:5001`) | `harmonia.socket` + `harmonia.service` | `hosts/bees/caddy/routes/internal/nix-cache.caddy`, `hosts/bees/harmonia.nix` |
 | `nsfw.internal.crussell.io` | `bees` (`127.0.0.1:8097`) | `nsfw-suite.service` | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/nsfw-suite.nix` |
-| `ntfy.internal.crussell.io` | `bees` (`127.0.0.1:8090`) | `ntfy-sh.service` | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/ntfy.nix` |
 | `papra.internal.crussell.io` | `bees` (`127.0.0.1:30083`) | `papra.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/services.nix` |
 | `paseo.internal.crussell.io`, `paseo-bees.internal.crussell.io` | `bees` (`10.10.0.6:6767`) | `paseo.service` (user) | `hosts/bees/caddy/routes/internal/paseo.caddy`, `modules/paseo.nix` |
 | `paseo-bee.internal.crussell.io` | `bee` (`10.10.0.12:6767`) | `paseo.service` (user) | `hosts/bees/caddy/routes/internal/paseo.caddy`, `modules/paseo.nix` |
@@ -43,7 +42,7 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `sagent-bee.internal.crussell.io` | `bee` (`10.10.0.12:7474`) | `sagent.service` (user) | `hosts/bees/caddy/routes/internal/sagent.caddy`, `modules/sagent.nix` |
 | `sonarr.internal.crussell.io` | `bees` (`127.0.0.1:8989`) | `sonarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
 | `trades.internal.crussell.io` | `bee` (`10.10.0.12:3320`) | `tastyquant-desk.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bee/tastyquant.nix` |
-| `wankbank.internal.crussell.io`, `spankbank.internal.crussell.io` | `bees` (`127.0.0.1:3098`) | quadlet on `bees` (non-Nix) | `hosts/bees/caddy/routes/internal/services.caddy` |
+| `wankbank.internal.crussell.io`, `spankbank.internal.crussell.io` | `bees` (`127.0.0.1:3098`) | `wankbank.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/bubblebox/profile.toml` |
 | `pv-*.preview.internal.crussell.io` (`*.preview.internal.crussell.io`) | `bees` (`10.10.0.6:7080`) | `preview-caddy` (user, `preview` CLI) | `hosts/bees/caddy/Caddyfile`, `hosts/bees/caddy/routes/preview/preview-cli.caddy` |
 
 ## 3. Non-HTTP & Overlay Infrastructure

@@ -60,7 +60,7 @@ One owner per layer. `home-manager` is not a flake input, so NixOS and bubblebox
 ## User layer (`bubblebox/` & `cjust`)
 
 - **Consumer model:** the bubblebox engine is packaged by NixOS (`pkgs/bubblebox`, installed via `modules/bubblebox-host.nix` at `/run/current-system/sw/bin/bubblebox`, which also auto-repoints stale `~/.local/bin` wrappers on switch/login); packages are built, signed, and published to `https://bubblebox.internal.crussell.io` by `bubblebox-pkgs` CI. `cjust bubblebox-apply` symlinks `~/.config/bubblebox/profile.toml` in place to `hosts/think/bubblebox/profile.toml` and mirrors `bubblebox/profile.lock` next to it (commit `profile.lock` alongside profile edits).
-- **Daily drift/update check:** `thinkpad-bubblebox-check.timer` runs native `bubblebox check` (read-only drift including convergent unit enablement, plus new CI builds) followed by `dconf-bubblebox status`. Sends one ntfy alert (`homelab-alerts`) per distinct state; silent when healthy or away from home. Never mutates the machine.
+- **Daily drift/update check:** `thinkpad-bubblebox-check.timer` runs native `bubblebox check --json` (read-only drift including convergent unit enablement, plus new CI builds) followed by `dconf-bubblebox status`. Sends one Discord `#infra` alert (`homelab-notify`) per distinct state; silent when healthy or away from home. Never mutates the machine.
 - **Dotfiles (`bubblebox/files/` + `[[files]]`):** content-addressed blobs symlinked into `$HOME` by `bubblebox apply`. Declarative — edit under `bubblebox/files/` and re-run `cjust bubblebox-apply`. No plaintext secrets here (declare encrypted `secrets/*.age` via `[[secrets]]`, which decrypts into `$XDG_RUNTIME_DIR/bubblebox/secrets/` tmpfs only).
 - **GNOME settings (dconf defaults):** declared in `bubblebox/files/.config/dconf/bubblebox.d/00-thinkpad` and compiled into a file-db layered *under* the user-db via `DCONF_PROFILE` (`20-dconf.conf`). Changes made in Settings still win; `dconf reset <key>` falls back to the repo value. Helpers: `dconf-bubblebox status`, `dconf-bubblebox adopt`, `dconf-bubblebox accept <key>`.
 - **Flatpak apps (`[flatpak]`):** managed per-user (`~/.local/share/flatpak`). `cjust bubblebox-apply` installs missing apps and heals manual removals; unmanaged apps are left alone. Update with `flatpak update --user`.
@@ -119,7 +119,7 @@ See [`wycliffe-vpn/README.md`](wycliffe-vpn/README.md) for auth flow, routing ca
 
 ## Backups
 
-`backup.nix` configures native S3-only restic backups of `/home/crussell` (daily backup + prune `--keep-daily 30 --keep-monthly 12`, weekly 5% integrity check, ntfy alerts on `homelab-backups`). Excludes live in [`backup/excludes`](backup/excludes); manual snapshot/restore commands live in [`backup/README.md`](backup/README.md).
+`backup.nix` configures native S3-only restic backups of `/home/crussell` (daily backup + prune `--keep-daily 30 --keep-monthly 12`, weekly 5% integrity check, Discord `#infra` alerts on failure). Excludes live in [`backup/excludes`](backup/excludes); manual snapshot/restore commands live in [`backup/README.md`](backup/README.md).
 
 ## Boot & disk layout
 
@@ -151,9 +151,9 @@ NixOS does not manage these; a rebuild leaves them alone, and a reinstall must r
 | Path | What | On a reinstall |
 |---|---|---|
 | `/etc/nebula/{ca.crt,host.crt,host.key}` | Nebula identity (`modules/nebula-client.nix` only reads them) | copy from `nebula/pki/thinkpad.crt` and `thinkpad.key.age` |
-| `~/.config/age/key.txt` | fleet age identity (required by agenix at activation) | copy from `bees`; see `secrets/README.md` |
+| `~/.config/age/key.txt` | admin age identity (for bubblebox user-level `[[secrets]]` and re-encrypting `secrets/*.age`) | copy from `bees`; see `secrets/README.md` |
 | `/etc/NetworkManager/system-connections` | Wi-Fi profiles and secrets | rejoin networks or restore |
-| `/etc/ssh/ssh_host_*_key` | SSH host keys | regenerate; update `known_hosts` elsewhere |
+| `/etc/ssh/ssh_host_*_key` | SSH host keys (ed25519 key is also think's agenix identity) | regenerate; update `known_hosts` elsewhere and `secrets/secrets.nix` + re-encrypt |
 | `/var/lib/bluetooth` | Bluetooth pairings | pair again |
 
 ## Disk space
@@ -182,8 +182,8 @@ sudo umount /tmp/btrfs-top && sudo rmdir /tmp/btrfs-top
 
 1. Back up first; note the hand-placed state outside the backup (table above).
 2. Create partitions/subvolumes matching [Boot & disk layout](#boot--disk-layout) and mount them; update UUIDs in `disk-config.nix` if filesystems were recreated.
-3. Place the fleet age identity at `/mnt/home/crussell/.config/age/key.txt` before first boot (agenix needs it at activation for `backup.nix` and `modules/agent-secrets.nix`).
-4. Run `nixos-install --flake <repo>#think`, then place `/etc/nebula/{ca.crt,host.crt,host.key}` before rebooting.
+3. Run `nixos-install --flake <repo>#think`, then place `/etc/nebula/{ca.crt,host.crt,host.key}` before rebooting.
+4. Read the new `/etc/ssh/ssh_host_ed25519_key.pub`, update `think` in `secrets/secrets.nix`, re-encrypt think's `.age` files (see `secrets/README.md`), and rebuild; also restore `~/.config/age/key.txt` for bubblebox `[[secrets]]`.
 5. Restore `/home/crussell` from restic (`backup/README.md`) and run `cjust setup`.
 
 ## Files
@@ -194,7 +194,7 @@ hosts/think/
 ├── desktop.nix          # GDM + GNOME, PipeWire, Wayland utilities, fonts, Flatpak daemon
 ├── hermes-desktop.nix   # Hermes Desktop app (upstream v1.0 Electron shell; client for bee's agent)
 ├── paseo-desktop.nix    # Paseo Desktop app (Electron shell; attaches to local paseo.service + bees/bee)
-├── backup.nix           # native restic → S3 systemd units + ntfy failure alerts
+├── backup.nix           # native restic → S3 systemd units + Discord failure alerts
 ├── disk-config.nix      # disk/subvolume description (UUID-pinned)
 ├── Justfile             # `cjust` task runner (setup, bubblebox, AppImages, zen-memlimit, ssh, status, llama)
 ├── backup/              # restic excludes file + manual backup/restore runbook

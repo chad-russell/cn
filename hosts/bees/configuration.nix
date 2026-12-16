@@ -22,7 +22,6 @@
     ./media-services.nix
     ./immich-native.nix
     ./immich-quadlet.nix
-    ./ntfy.nix
     ./nsfw-suite.nix
     ./caddy.nix
     ./services.nix
@@ -158,6 +157,12 @@
   # ── nix-ld — run dynamically-linked foreign binaries (npm/bun globals) ─
   programs.nix-ld.enable = true;
 
+  # ── User-scope bubblebox (per-host overlay) ──────────────────────
+  # Inherits hosts/server-bubblebox/ (shared server packages, dotfiles, and GC
+  # units) and adds bees-only durable state directories and rootless Podman
+  # quadlets (`wankbank.container`).
+  services.homelab-bubblebox.hostProfileDir = "bees/bubblebox";
+
   # ── System-scope bubblebox (kernel composefs + direct-exec + quadlets) ─
   # Runs `bubblebox --system` via per-host overlay `hosts/bees/system-bubblebox/`
   # (inherits shared static direct-exec binaries from `hosts/system-bubblebox/`
@@ -253,7 +258,7 @@
   # Surface prolonged failures of the most critical services (they auto-restart,
   # so this only fires when the restart limit is exhausted).
   #
-  # immich-server is a podman quadlet — its OnFailure → ntfy alerting ships as
+  # immich-server is a podman quadlet — its OnFailure → Discord alerting ships as
   # an [Unit] line in hosts/bees/immich/immich-server.container (a
   # `systemd.services.immich-server.*` override here would write a stub unit
   # that shadows the podman-system-generator output — same trap as caddy).
@@ -269,7 +274,7 @@
       mkdir -p $out/etc/systemd/system/caddy.service.d
       cat > $out/etc/systemd/system/caddy.service.d/10-on-failure.conf <<'EOF'
       [Unit]
-      OnFailure=ntfy-failure@caddy.service
+      OnFailure=alert-failure@caddy.service
       EOF
     '')
   ];

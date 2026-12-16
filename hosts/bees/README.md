@@ -21,8 +21,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | --- | --- | --- | --- |
 | `nebula@homelab.service` | system | `10.10.0.6` (UDP `4242`) | Nebula overlay client |
 | `caddy.service` | quadlet (`systemd-caddy`) | `Network=host` (`:80`, `:443`; admin `127.0.0.1:2020`) | Internal Caddy with Route53 DNS-01 wildcard certs (`*.internal.crussell.io`, `*.preview.internal.crussell.io`); also serves `/var/lib/bubblebox-cache` |
-| `ntfy-sh.service` | system | `0.0.0.0:8090` | Push notifications (`ntfy.internal.crussell.io`) |
-| `beszel.service` | system | `127.0.0.1:8091` | Beszel monitoring hub (`beszel.internal.crussell.io`; uses `8091` because `ntfy-sh` holds `8090`) |
+| `beszel.service` | system | `127.0.0.1:8091` | Beszel monitoring hub (`beszel.internal.crussell.io`) |
 | `nsfw-suite.service` | system | `127.0.0.1:8097` | Private image suite (`nsfw.internal.crussell.io`; code at `~/nsfw-suite`) |
 | `linkding.service` | quadlet | `30080 -> 9090` | Bookmark manager (`linkding.internal.crussell.io`; managed via `hosts/bees/system-bubblebox/`) |
 | `papra.service` | quadlet | `30083 -> 1221` | Document manager (`papra.internal.crussell.io`) |
@@ -44,8 +43,9 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `paseo.service` | user (`crussell`) | `127.0.0.1:6767`, `10.10.0.6:6767` | Paseo coding-agent daemon and bundled web UI (`paseo.internal.crussell.io`, `paseo-bees.internal.crussell.io`, Nebula-only, relay off, no password, `modules/paseo.nix`) |
 | `forgery.service` | user (`crussell`) | `10.10.0.6:7475` | `forgery` unified GitHub/Forgejo PR inbox and web UI (`forgery.internal.crussell.io`, `modules/forgery.nix`) |
 | `quadview.service` | user (`crussell`) | `10.10.0.6:7476` | `quadview` unified multi-host Podman/Quadlet/systemd fleet hub and HTTP/SSE API (`quadview.internal.crussell.io`, aggregates `bee`, `modules/quadview.nix`) |
+| `wankbank.service` | user quadlet (`crussell`) | `3098 -> 3000` | Private video catalog (`wankbank.internal.crussell.io`, `spankbank.internal.crussell.io`; managed via `hosts/bees/bubblebox/profile.toml`) |
 | `forgejo-runner-bees.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`nix-host:host`, runs as `crussell` for CI & deploys) |
-| `server-bubblebox-apply.service` + `server-bubblebox-check.timer` | user (`crussell`) | on switch/boot + daily | Auto-applies deployed `hosts/server-bubblebox/` profile + lock and checks for drift/CI updates (`modules/bubblebox-host.nix`) |
+| `server-bubblebox-apply.service` + `server-bubblebox-check.timer` | user (`crussell`) | on switch/boot + daily | Auto-applies deployed `hosts/bees/bubblebox/` overlay (inheriting `hosts/server-bubblebox/`) + lock and checks for drift/CI updates (`modules/bubblebox-host.nix`) |
 | `bubblebox-mount.service` + `bubblebox-system-apply.service` + `bubblebox-system-check.timer` | system | boot + on switch + daily | Runs `bubblebox --system` (`hosts/bees/system-bubblebox/`, inheriting `hosts/system-bubblebox/`): kernel composefs mounts at `/run/bubblebox/<pkg>`, 0 ms direct-exec symlinks in `/usr/local/bin`, rootful `linkding.container` quadlet, and daily drift/update checks (`modules/bubblebox-host.nix`) |
 | `e610-link-watchdog.timer` | system | timer every 2 min | Bounces `enp196s0f1` on 5 missed pings; single warm reboot per episode at 10 misses (Intel E610 firmware wedge mitigation) |
 | `forgejo-backup-pull.timer` | system | nightly | Pulls gateway Forgejo dumps into bees restic scope ([docs/forgejo-backup/](../../docs/forgejo-backup/README.md)) |
@@ -94,7 +94,7 @@ NFS mounts from `nas` (`192.168.20.31`, option policy in `lib/nfs-mount.nix`):
 - **Quick health check:**
   ```bash
   ssh -o IdentitiesOnly=yes crussell@10.10.0.6 '
-    systemctl status caddy ntfy-sh beszel linkding papra jellyfin sonarr radarr prowlarr qbittorrent immich-server zot --no-pager -n 0
+    systemctl status caddy beszel linkding papra jellyfin sonarr radarr prowlarr qbittorrent immich-server zot --no-pager -n 0
     sudo podman ps
   '
   ```
@@ -108,10 +108,11 @@ All paths are relative to `hosts/bees/`; `configuration.nix` imports each host m
 - `caddy.nix` + `caddy/` — internal Caddy quadlet, Dockerfile, Caddyfile, route snippets, auto-restart activation
 - `media-services.nix` + `media/` — media stack quadlets (`jellyfin`, `sonarr`, `radarr`, `prowlarr`, `qbittorrent`)
 - `services.nix` + `services/` — Papra quadlet
+- `bubblebox/` — per-host user-scope bubblebox overlay (inherits `hosts/server-bubblebox/`, manages `wankbank.container` rootless quadlet and `~/.local/share/wankbank`)
 - `system-bubblebox/` — per-host system-scope bubblebox overlay (inherits `hosts/system-bubblebox/` direct-exec binaries, manages `linkding.container` rootful quadlet and `/var/lib/linkding/data`)
 - `immich-native.nix`, `immich-quadlet.nix` + `immich/` — Immich stack + nightly `pg_dump`
 - `kaneo.nix` + `kaneo/` — Kaneo PM stack + nightly `pg_dump`
-- `ntfy.nix`, `nsfw-suite.nix`, `beszel.nix`, `harmonia.nix` — native host services
+- `nsfw-suite.nix`, `beszel.nix`, `harmonia.nix` — native host services
 - `zot-registry.nix` + `zot/` — Nebula-only OCI registry (`zot.container`, `zot-config.json`)
 - `comfyui.nix`, `llama-server.nix` — on-demand Strix Halo GPU workloads
 - `e610-watchdog.nix` — Intel E610 NIC link watchdog

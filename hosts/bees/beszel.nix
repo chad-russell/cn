@@ -3,8 +3,8 @@
 # Beszel is a lightweight server-monitoring tool (single Go binary +
 # SQLite). The hub runs on bees and serves the web UI + the PocketBase
 # REST API on 127.0.0.1:8091, fronted by the internal Caddy route
-# `beszel.internal.crussell.io`. (Port 8091, not Beszel's default 8090,
-# because ntfy-sh already listens on 8090 on this host.)
+# `beszel.internal.crussell.io`. (Port 8091 rather than Beszel's default
+# 8090 for historical reasons.)
 #
 # Agents on the monitored hosts (bees, bee, nas, gateway) connect OUT to
 # this hub over the Nebula overlay via WebSocket using a universal token,
@@ -49,7 +49,7 @@
     # caddy.container): widen the window so entering "failed" — and thus
     # OnFailure — is reachable, and wire the alert.
     startLimitIntervalSec = 60;
-    onFailure = [ "ntfy-failure@beszel.service" ];
+    onFailure = [ "alert-failure@beszel.service" ];
 
     serviceConfig = {
       ExecStart = "${pkgs.beszel}/bin/beszel-hub serve --http 127.0.0.1:8091 --dir /var/lib/beszel";

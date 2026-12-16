@@ -370,7 +370,7 @@ blob = "5502e44715347f311be3f26021e04b0c93dd3b883f5ad4ea7a6c1ca8c61acef7"
 
 [[secret]]
 name = "hindsight-env"
-ciphertext_sha256 = "d065f321c83ae363c81beba3249794c070a6a7ecbc44957c667de0cc59d8718f"
+ciphertext_sha256 = "84ea86f2b858b0d79b9d679781055b05fb240aa1fbf1c76476f465387a0d0616"
 src = "../../../secrets/hindsight-env.age"
 mode = 256
 

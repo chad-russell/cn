@@ -113,10 +113,10 @@ in
       description = "Paseo coding-agent daemon (${listenAddresses})";
       after = [ "network-online.target" ];
       wantedBy = [ "default.target" ];
-      # User-manager ntfy-failure@ template from modules/freshness-checks.nix
-      # (present on servers; omitted on hosts that don't import it, e.g. think).
-      onFailure = lib.optionals (config.systemd.user.services ? "ntfy-failure@") [
-        "ntfy-failure@paseo.service"
+      # User-manager alert-failure@ template from modules/freshness-checks.nix
+      # (present on servers; omitted on hosts that don't import it).
+      onFailure = lib.optionals (config.systemd.user.services ? "alert-failure@") [
+        "alert-failure@paseo.service"
       ];
       unitConfig.ConditionUser = "crussell";
       environment = {
