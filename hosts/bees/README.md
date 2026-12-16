@@ -25,6 +25,8 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `nsfw-suite.service` | system | `127.0.0.1:8097` | Private image suite (`nsfw.internal.crussell.io`; code at `~/nsfw-suite`) |
 | `linkding.service` | quadlet | `30080 -> 9090` | Bookmark manager (`linkding.internal.crussell.io`; managed via `hosts/bees/system-bubblebox/`) |
 | `papra.service` | quadlet | `30083 -> 1221` | Document manager (`papra.internal.crussell.io`; managed via `hosts/bees/system-bubblebox/`) |
+| `excalidraw.service` | quadlet | `127.0.0.1:30090 -> 80` | Stock Excalidraw editor (`excalidraw.internal.crussell.io`; browser-local drawings, no server state; managed via `hosts/bees/system-bubblebox/`) |
+| `excalidraw-canvas.service` | quadlet | `127.0.0.1:30091 -> 3000` | Agent-driven Excalidraw canvas ([mcp_excalidraw](https://github.com/yctimlin/mcp_excalidraw) canvas server: UI + REST + WebSocket; `excalidraw-canvas.internal.crussell.io`; state in `/var/lib/excalidraw-canvas`; no built-in auth, internal-only; see the `excalidraw` skill) |
 | `kaneo.service` + `kaneo-postgres.service` | quadlets | `:5173` (bridge `kaneo.network`) | Project management (public via gateway `kaneo.crussell.io`; daily `kaneo-db-dump.timer`; see [docs/kaneo/](../../docs/kaneo/README.md)) |
 | `harmonia.socket` + `harmonia.service` | system | `127.0.0.1:5001` | Signed Nix binary cache (`nix-cache.internal.crussell.io`; priority `30`; port `5001` because `zot` holds `5000`) |
 | `zot.service` | quadlet | `10.10.0.6:5000` | Nebula-only OCI registry for CI-built images (`comfylab/app`, `tastyquant/app`) |
@@ -45,7 +47,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `wankbank.service` | user quadlet (`crussell`) | `3098 -> 3000` | Private video catalog (`wankbank.internal.crussell.io`, `spankbank.internal.crussell.io`; managed via `hosts/bees/bubblebox/profile.toml`) |
 | `forgejo-runner-bees.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`nix-host:host`, runs as `crussell` for CI & deploys) |
 | `server-bubblebox-apply.service` + `server-bubblebox-check.timer` | user (`crussell`) | on switch/boot + daily | Auto-applies deployed `hosts/bees/bubblebox/` overlay (inheriting `hosts/server-bubblebox/`) + lock and checks for drift/CI updates (`modules/bubblebox-host.nix`) |
-| `bubblebox-mount.service` + `bubblebox-system-apply.service` + `bubblebox-system-check.timer` | system | boot + on switch + daily | Runs `bubblebox --system` (`hosts/bees/system-bubblebox/`, inheriting `hosts/system-bubblebox/`): kernel composefs mounts at `/run/bubblebox/<pkg>`, 0 ms direct-exec symlinks in `/usr/local/bin`, rootful quadlets (`linkding`, `papra`, media stack, `kaneo`, `zot`), and daily drift/update checks (`modules/bubblebox-host.nix`) |
+| `bubblebox-mount.service` + `bubblebox-system-apply.service` + `bubblebox-system-check.timer` | system | boot + on switch + daily | Runs `bubblebox --system` (`hosts/bees/system-bubblebox/`, inheriting `hosts/system-bubblebox/`): kernel composefs mounts at `/run/bubblebox/<pkg>`, 0 ms direct-exec symlinks in `/usr/local/bin`, rootful quadlets (`linkding`, `papra`, `excalidraw`, media stack, `kaneo`, `zot`), and daily drift/update checks (`modules/bubblebox-host.nix`) |
 | `e610-link-watchdog.timer` | system | timer every 2 min | Bounces `enp196s0f1` on 5 missed pings; single warm reboot per episode at 10 misses (Intel E610 firmware wedge mitigation) |
 | `forgejo-backup-pull.timer` | system | nightly | Pulls gateway Forgejo dumps into bees restic scope ([docs/forgejo-backup/](../../docs/forgejo-backup/README.md)) |
 | `beszel-agent.service` | system | outbound WebSocket | Local host metrics agent |
@@ -106,7 +108,7 @@ All paths are relative to `hosts/bees/`; `configuration.nix` imports each host m
 - `disk-config.nix` — NVMe disk layout
 - `caddy.nix` + `caddy/` — internal Caddy quadlet, Dockerfile, Caddyfile, route snippets, auto-restart activation
 - `bubblebox/` — per-host user-scope bubblebox overlay (inherits `hosts/server-bubblebox/`, manages `wankbank.container` rootless quadlet and `~/.local/share/wankbank`)
-- `system-bubblebox/` — per-host system-scope bubblebox overlay (inherits `hosts/system-bubblebox/` direct-exec binaries, manages rootful quadlets for `linkding`, `papra`, media stack, `kaneo`, and `zot`, `/etc/zot/config.json`, and durable state dirs)
+- `system-bubblebox/` — per-host system-scope bubblebox overlay (inherits `hosts/system-bubblebox/` direct-exec binaries, manages rootful quadlets for `linkding`, `papra`, `excalidraw`, media stack, `kaneo`, and `zot`, `/etc/zot/config.json`, and durable state dirs)
 - `immich.nix` + `immich/` — Immich stack (native Postgres/Redis + quadlets + nightly `pg_dump`)
 - `kaneo.nix` — Kaneo agenix secret (`kaneo-env`), nightly `pg_dump`, and freshness check (quadlets in `system-bubblebox/`)
 - `nsfw-suite.nix`, `beszel.nix`, `harmonia.nix` — native host services

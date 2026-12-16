@@ -1,0 +1,22 @@
+# Managed by bubblebox --system (hosts/bees/system-bubblebox/profile.toml).
+# Stock Excalidraw editor (static SPA behind nginx). Drawings live in each
+# browser's localStorage; there is no server-side state or collab relay.
+[Unit]
+Description=Excalidraw whiteboard
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+Image=docker.io/excalidraw/excalidraw:latest
+# AutoUpdate=registry + nightly podman auto-update
+# (modules/podman-auto-update.nix) track the floating tag.
+AutoUpdate=registry
+ContainerName=excalidraw
+PublishPort=127.0.0.1:30090:80
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
