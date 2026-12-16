@@ -524,10 +524,15 @@ in
 
         # Realize the NixOS-bundled hosts/server-bubblebox/ profile + lock on
         # boot/login and immediately (non-blocking) after `nixos-rebuild switch`.
+        # restartIfChanged = false prevents switch-to-configuration from
+        # SIGTERMing the oneshot that the activation script just started (which
+        # otherwise triggers a false-alarm alert-failure@ Discord ping before
+        # the restarted run immediately succeeds).
         systemd.user.services.server-bubblebox-apply = {
           description = "Apply deployed hosts/server-bubblebox profile and lock";
           wantedBy = [ "default.target" ];
           after = [ "network-online.target" ];
+          restartIfChanged = false;
           onFailure = [ "alert-failure@server-bubblebox-apply.service" ];
           unitConfig = {
             ConditionUser = "crussell";
@@ -674,6 +679,8 @@ in
 
         # Realize the NixOS-bundled system profile + lock on boot and
         # non-blockingly on every NixOS switch via the activation script below.
+        # restartIfChanged = false avoids switch-to-configuration SIGTERMing the
+        # just-started activation run and firing a false OnFailure alert.
         systemd.services.bubblebox-system-apply = {
           description = "Apply deployed system-scope bubblebox profile and lock";
           wantedBy = [ "multi-user.target" ];
@@ -682,6 +689,7 @@ in
             "network-online.target"
             "bubblebox-mount.service"
           ];
+          restartIfChanged = false;
           onFailure = lib.optionals (config.systemd.units ? "alert-failure@.service") [
             "alert-failure@bubblebox-system-apply.service"
           ];
