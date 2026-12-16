@@ -32,7 +32,7 @@ GroupAdd=992
 # Supplementary gid 985 (photos): the media data group. /mnt/photos is
 # owned immich(991):photos(985) on nas (dirs 2770 setgid, files 0640);
 # the gid is pinned in hosts/nas/configuration.nix AND
-# hosts/bees/immich-native.nix. Declared here on purpose — this file is
+# hosts/bees/immich.nix. Declared here on purpose — this file is
 # the container's identity; without it thumbnails break silently.
 GroupAdd=985
 # v3.1.0 removed the IMMICH_MACHINE_LEARNING_URL env var; machineLearning

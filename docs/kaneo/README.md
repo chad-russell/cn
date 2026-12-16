@@ -20,9 +20,12 @@ This is the operator runbook for the bees deployment.
 | Database | `kaneo-postgres.service` | quadlet, `docker.io/library/postgres:16-alpine`, named volume `kaneo_postgres_data`, `pg_isready` healthcheck + `Notify=healthy`, **no published port** |
 | Network | `kaneo.network` | bridge; container DNS names `kaneo`, `kaneo-postgres` |
 
-Source files: `hosts/bees/kaneo.nix` (installs the quadlets + owns the
-dump/freshness blocks), `hosts/bees/kaneo/kaneo.container`,
-`hosts/bees/kaneo/kaneo-postgres.container`, `hosts/bees/kaneo/kaneo.network`,
+Source files: `hosts/bees/system-bubblebox/profile.toml` (installs the
+quadlets + `/var/lib/kaneo/db-dumps`),
+`hosts/bees/system-bubblebox/quadlets/kaneo.container`,
+`hosts/bees/system-bubblebox/quadlets/kaneo-postgres.container`,
+`hosts/bees/system-bubblebox/quadlets/kaneo.network`,
+`hosts/bees/kaneo.nix` (owns `age.secrets.kaneo-env` + dump/freshness blocks),
 gateway route in `hosts/gateway/caddy.nix`.
 
 The app unit is `Requires=`/`After=` `kaneo-postgres.service`, which is
@@ -83,10 +86,10 @@ the volume's first init.
 4. Visit <https://kaneo.crussell.io> and create the first account —
    that account is the instance admin. (For a fresh install with an empty
    DB, temporarily remove `DISABLE_REGISTRATION=true` in
-   `hosts/bees/kaneo/kaneo.container`, create the admin account, then
+   `hosts/bees/system-bubblebox/quadlets/kaneo.container`, create the admin account, then
    re-enable it.)
 5. **Confirm registration is locked** — `DISABLE_REGISTRATION=true` is
-   set in `hosts/bees/kaneo/kaneo.container` so only invited accounts can
+   set in `hosts/bees/system-bubblebox/quadlets/kaneo.container` so only invited accounts can
    sign up.
 6. Next night, check the dump + freshness check:
    ```bash
@@ -112,13 +115,13 @@ the volume's first init.
 
 ## Upgrades
 
-The image is **version-pinned** (the tag in `hosts/bees/kaneo/kaneo.container`) and
+The image is **version-pinned** (the tag in `hosts/bees/system-bubblebox/quadlets/kaneo.container`) and
 has no `AutoUpdate=registry` label, so the nightly podman auto-update
 (`modules/podman-auto-update.nix`) never touches this stack.
 
 To upgrade: check the [upstream release notes](https://github.com/usekaneo/kaneo/releases)
 and [upgrade guide](https://kaneo.app/docs/core/operations/upgrades),
-bump the tag in `hosts/bees/kaneo/kaneo.container`, deploy bees, then
+bump the tag in `hosts/bees/system-bubblebox/quadlets/kaneo.container`, deploy bees, then
 `systemctl restart kaneo` (migrations run on start). Postgres stays on
 16-alpine unless upstream says otherwise
 ([16→18 guide](https://kaneo.app/docs/core/operations/postgresql-18)).
