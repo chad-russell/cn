@@ -51,14 +51,12 @@
   '';
 
   # ── Agenix: decrypt secrets at boot ──────────────────────────────
-  # The identity lives under the user's $HOME, so any host that mounts /home
-  # as a SEPARATE filesystem MUST mark it `neededForBoot = true` (already done
-  # in hosts/{bees,nas,bee}/disk-config.nix).
-  # Otherwise /home mounts after activation and every age secret silently
-  # fails to decrypt on reboot — which took down Caddy (and thus all public
-  # routes incl. homeassistant.crussell.io) on bees after the 2026-06-13 power
-  # outage. Gateway is unaffected: it keeps /home on the single ext4 root fs.
-  age.identityPaths = [ "/home/crussell/.config/age/key.txt" ];
+  # Each host decrypts its own secrets using its SSH ed25519 host key
+  # (recipients are scoped per-host in secrets/secrets.nix). Because
+  # /etc/ssh lives on the root filesystem, decryption does not depend on
+  # /home being mounted or on manually placing ~/.config/age/key.txt on
+  # nas or gateway after a reinstall.
+  age.identityPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
 
   # ── SSH client: drop systemd-ssh-proxy include ───────────────────
   # nixpkgs defaults this on, emitting `Include <systemd store

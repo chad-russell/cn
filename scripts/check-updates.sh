@@ -639,6 +639,7 @@ check_bubblebox_locks() {
   local -a lock_files=(
     "hosts/server-bubblebox/profile.lock"
     "hosts/bee/bubblebox/profile.lock"
+    "hosts/bees/bubblebox/profile.lock"
     "hosts/think/bubblebox/profile.lock"
     "hosts/system-bubblebox/profile.lock"
     "hosts/bees/system-bubblebox/profile.lock"

@@ -1,0 +1,31 @@
+# Managed declaratively by bubblebox (hosts/bees/bubblebox/profile.toml).
+[Unit]
+Description=Wankbank private video catalog nebula-only
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image=localhost/wankbank:latest
+AutoUpdate=registry
+
+# nebula-only bind — bees nebula IP
+PublishPort=3098:3000
+
+Environment=WB_DB=/data/wankbank.db
+Environment=WB_MIGRATIONS_DIR=/app/drizzle
+Environment=WB_MEDIA_LOCAL=0
+Environment=WB_SSH_CONFIG=/ssh/config
+
+# ssh access to nas (read/stream + reject moves)
+Volume=%h/.local/share/wankbank/ssh:/ssh:ro
+Environment=HOME=/root
+
+# sqlite DB + WAL
+Volume=%h/.local/share/wankbank:/data
+
+[Service]
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
