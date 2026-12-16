@@ -9,7 +9,7 @@ How secrets are stored, encrypted, and distributed in this repository. The rules
 
 ## Inventory
 
-Every file is encrypted to the single age key below. "Consumed by" is where the secret is referenced in Nix.
+Every file is encrypted to the `crussell` admin age key **plus** the SSH ed25519 host key(s) of the exact host(s) that consume it (defined in `secrets/secrets.nix`). "Consumed by" is where the secret is referenced in Nix or bubblebox.
 
 | File under `secrets/` | Holds | Consumed by |
 | --- | --- | --- |
@@ -33,32 +33,37 @@ Every file is encrypted to the single age key below. "Consumed by" is where the 
 | `restic-password-bee.age` | Restic repository password for `bee` | `hosts/bee/backup.nix` (`modules/restic-backup.nix`) |
 | `restic-password-bees.age` | Restic repository password for `bees` | `hosts/bees/backup.nix` (`modules/restic-backup.nix`) |
 | `restic-password-think.age` | Restic repository password for `think` | `hosts/think/backup.nix` (`modules/restic-backup.nix`) |
-| `restic-s3-credentials.age` | S3 credentials shared by all machines | `modules/restic-backup.nix`, `hosts/bees/` |
+| `restic-s3-credentials.age` | S3 credentials shared by all backed-up machines (`bees`, `bee`, `think`) | `modules/restic-backup.nix`, `hosts/bees/` |
 | `tastyquant-env.age` | TastyTrade credentials for tastyquant | `hosts/bee/tastyquant.nix` |
 | `zai-api-key.age` | Z.AI API key | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `hosts/bee/tastyquant.nix` |
 
-## One Age Key for the Fleet
+## Per-Host SSH Keys + Single Admin Key
 
-All secrets are encrypted to a single age public key (`crussell` in `secrets/secrets.nix`), so every host that consumes a secret must have the matching private identity at `/home/crussell/.config/age/key.txt` (set as `age.identityPaths` in `modules/base-server.nix`). `bees` and `bee` have always had it; **`nas` and `gateway` first needed a secret for the Beszel agent and so require the identity placed manually** (like Nebula certs) — copy it from `bees` after any `nixos-anywhere` reinstall:
+Each secret in `secrets/secrets.nix` is encrypted to:
 
-```bash
-ssh -o IdentitiesOnly=yes crussell@10.10.0.6 'cat ~/.config/age/key.txt' \
-  | ssh -o IdentitiesOnly=yes <user>@<nas|gateway> \
-    'mkdir -p ~/.config/age && cat > ~/.config/age/key.txt && chmod 600 ~/.config/age/key.txt'
-```
+- **`crussell`** (`~/.config/age/key.txt`) — included on every secret so Chad only ever has to back up one key and can always re-encrypt (and so bubblebox user-level `[[secrets]]` on `bee` and `think` can decrypt as `crussell`).
+- **Only the consuming host(s)' SSH ed25519 host key** (`/etc/ssh/ssh_host_ed25519_key.pub`) — `modules/common.nix` sets `age.identityPaths = [ "/etc/ssh/ssh_host_ed25519_key" ]`, so each host decrypts only its own secrets at activation. For example, `gateway` can only decrypt `beszel-agent-env.age` and `discord-infra-webhook.age`, and `nas` can only decrypt `beszel-agent-env.age`.
 
-The `think` laptop has it too: the identity lives in `home`, which the 2026-12-09 move from Bluefin to NixOS carried over in place. It is one of the things a reinstall has to put back before the first boot ([hosts/think/README.md](../hosts/think/README.md), "Disk layout").
+### Reinstalling a Host
+
+No manual `~/.config/age/key.txt` copy is needed on `nas`, `gateway`, or any other host for agenix:
+
+1. After reinstalling the host, read its new `/etc/ssh/ssh_host_ed25519_key.pub`.
+2. Paste the new public key into `secrets/secrets.nix` for that host.
+3. Re-encrypt the `.age` files that list that host (decrypt with `~/.config/age/key.txt` and re-encrypt to every recipient in `secrets/secrets.nix`), commit, and deploy.
+
+On `bee` and `think`, bubblebox user-level `[[secrets]]` still decrypts as `crussell` using `~/.config/age/key.txt`, so keep that file in `~crussell` on interactive hosts.
 
 ## Rotation Pointers
 
-- **Forgejo agent token** (`forgejo-token.age`): mint a new one on the gateway — `forgejo admin user generate-access-token -u glen -t <name> --scopes ...`, run as the `forgejo` user with `FORGEJO_WORK_DIR=/var/lib/forgejo` — then re-encrypt the agenix file. Exact scopes are recorded in `secrets.nix`.
-- **Beszel agent token** (`beszel-agent-env.age`): create a new token in the hub UI, re-encrypt the file, and redeploy all hosts (see [hosts/bees/README.md](../hosts/bees/README.md#beszel-resource-monitoring)).
+- **Forgejo agent token** (`forgejo-token.age`): mint a new one on the gateway — `forgejo admin user generate-access-token -u glen -t <name> --scopes ...`, run as the `forgejo` user with `FORGEJO_WORK_DIR=/var/lib/forgejo` — then re-encrypt the agenix file to all recipients in `secrets/secrets.nix`. Exact scopes are recorded in `secrets.nix`.
+- **Beszel agent token** (`beszel-agent-env.age`): create a new token in the hub UI, re-encrypt the file to all recipients in `secrets/secrets.nix`, and redeploy all hosts (see [hosts/bees/README.md](../hosts/bees/README.md#beszel-resource-monitoring)).
 - **Kaneo** keys have a per-service procedure in `secrets.nix` comments and in [docs/kaneo/README.md](../docs/kaneo/README.md).
 
 ## Adding a Secret
 
-1. Encrypt it to the `crussell` key as `secrets/<name>.age` (with agenix, or `age -r <key>` as the agent-created files were).
-2. Register it in `secrets/secrets.nix` with a comment saying what it holds, who owns the decrypted file, and which module consumes it.
+1. Register it in `secrets/secrets.nix` with `crussell` plus the consuming host key(s), and a comment saying what it holds, who owns the decrypted file, and which module consumes it.
+2. Encrypt it to every recipient listed in `secrets/secrets.nix` as `secrets/<name>.age` (with agenix, or `age -r <key1> -r <key2> ...`).
 3. Document it in the Inventory table above (`scripts/check-repo.sh` enforces parity across `secrets/*.age`, `secrets/secrets.nix`, and `secrets/README.md`).
 4. Reference it from the consuming module with `age.secrets.<name> = { file = ../../secrets/<name>.age; ... }`.
 

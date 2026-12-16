@@ -552,37 +552,37 @@ blob = "609db11b40cfe0257fa56b847b04aa7cb3c8d37c42cb3da3e55c93fa1e3f4e2d"
 
 [[secret]]
 name = "zai-api-key"
-ciphertext_sha256 = "f20da4984e55f8924849157ebcba5bdb728ad9f145defb7136000a450f305883"
+ciphertext_sha256 = "605906621f69de10314c9bc4a20e9b5c3c64e0f624c3e8c9170edddbd3bd2ae5"
 src = "../../../secrets/zai-api-key.age"
 mode = 256
 
 [[secret]]
 name = "gloo-api-key"
-ciphertext_sha256 = "1c70bd0275465849740fbb1699155fec2c0617b96684fb0a477e58d7949bf30b"
+ciphertext_sha256 = "9e2fd3701635aeb8b50a3f70f945ceb5eb12c5a0b6a064f70f7c520fd6a76f78"
 src = "../../../secrets/gloo-api-key.age"
 mode = 256
 
 [[secret]]
 name = "openrouter-api-key"
-ciphertext_sha256 = "0126329d41f49a36400ed8a4969102d751ea40739a60ce58fec74f1bc78cb1c8"
+ciphertext_sha256 = "9e8a6b7da14fca83e7f6c85a90830c5ad484ac22f12838e94154b3af70f4a912"
 src = "../../../secrets/openrouter-api-key.age"
 mode = 256
 
 [[secret]]
 name = "forgejo-token"
-ciphertext_sha256 = "1a5b1e430f23c9c7f70bc95a357860fcc068d9bf7938cc0538bc7a0b343837ce"
+ciphertext_sha256 = "c12f5c44684122482114c3ad3a9113f49fe065b5ea9ad2cbcbd6e12aab6cedab"
 src = "../../../secrets/forgejo-token.age"
 mode = 256
 
 [[secret]]
 name = "restic-password-think"
-ciphertext_sha256 = "45168c7b551962a11645f020fe70944bcd935c3f63859a3ea6a7fb9c803536ea"
+ciphertext_sha256 = "03bf6fa1e791737af8c824dd12acb25f48ed53c85f1f54f6349357961de28b9f"
 src = "../../../secrets/restic-password-think.age"
 mode = 256
 
 [[secret]]
 name = "restic-s3-credentials"
-ciphertext_sha256 = "ca663ba4bb580b07f939376c0e723112e32261f95e59065f231e49fe3046a2ff"
+ciphertext_sha256 = "d5a7cb4d8f1542e12561f1ea25a50b9bee341c38f56d0d0388ebe3b4d7799765"
 src = "../../../secrets/restic-s3-credentials.age"
 mode = 256
 

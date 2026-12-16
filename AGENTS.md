@@ -185,10 +185,10 @@ The flake only sees files git tracks: `git add` new files before evaluating. Run
 ## Secrets
 
 - Prefer encrypted `*.age` files for new secrets; do not add plaintext `*.env` files, raw keys, tokens, or passwords.
-- Every secret encrypts to one age key (`secrets/secrets.nix`). `nas` and `gateway` need that identity placed by hand after a reinstall, like their Nebula certs.
+- Each secret encrypts to `crussell`'s admin age key plus the SSH ed25519 host key(s) of the host(s) that consume it (`secrets/secrets.nix`). Hosts decrypt at activation via `/etc/ssh/ssh_host_ed25519_key` (`modules/common.nix`) — after reinstalling a host, paste its new SSH host pubkey into `secrets/secrets.nix` and re-encrypt its secrets (no manual `~/.config/age/key.txt` copy to `nas` or `gateway`).
 - Gloo env files are backed by 1Password — not managed by Nix or agenix.
 
-Inventory, key placement, and rotation: [secrets/README.md](secrets/README.md).
+Inventory, per-host keys, and rotation: [secrets/README.md](secrets/README.md).
 
 ## Known Traps
 
