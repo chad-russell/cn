@@ -1,0 +1,32 @@
+# Managed by bubblebox --system (hosts/bees/system-bubblebox/profile.toml).
+# yctimlin/mcp_excalidraw canvas server: Excalidraw UI + REST API + WebSocket
+# sync that agents drive (MCP stdio server / `excalidraw-canvas` CLI run on
+# the agent's host with EXPRESS_SERVER_URL pointed here). The API has NO
+# built-in auth and permissive CORS, so it is only reachable through the
+# Nebula-internal Caddy route — never route it through the gateway.
+[Unit]
+Description=Excalidraw agent canvas (mcp_excalidraw)
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+Image=ghcr.io/yctimlin/mcp_excalidraw-canvas:latest
+# AutoUpdate=registry + nightly podman auto-update
+# (modules/podman-auto-update.nix) track the floating tag.
+AutoUpdate=registry
+ContainerName=excalidraw-canvas
+Environment=HOST=0.0.0.0
+Environment=PORT=3000
+# Durable canvas state (canvas-state-v1.json + blobs/); unset = in-memory.
+Environment=EXCALIDRAW_DATA_DIR=/data
+Environment=TZ=America/New_York
+PublishPort=127.0.0.1:30091:3000
+# :U chowns the host dir to the image's non-root user (uid 1001).
+Volume=/var/lib/excalidraw-canvas:/data:U
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

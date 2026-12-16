@@ -10,6 +10,21 @@ handle @papra {
     reverse_proxy 127.0.0.1:30083
 }
 
+# Excalidraw editor (stock SPA) and agent canvas (mcp_excalidraw canvas
+# server: UI + REST + WebSocket; no built-in auth, internal-only). flush_interval
+# -1 keeps the canvas WebSocket/SSE traffic unbuffered.
+@excalidraw host excalidraw.internal.crussell.io
+handle @excalidraw {
+    reverse_proxy 127.0.0.1:30090
+}
+
+@excalidraw-canvas host excalidraw-canvas.internal.crussell.io
+handle @excalidraw-canvas {
+    reverse_proxy 127.0.0.1:30091 {
+        flush_interval -1
+    }
+}
+
 # trades.internal -> tastyquant v3 (single container on bee :3320,
 # declarative via hosts/bee/tastyquant.nix; replaced v2 4-container stack 2026-12-15).
 # Nebula/LAN only, never public.
