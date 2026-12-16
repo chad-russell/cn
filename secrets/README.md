@@ -28,7 +28,7 @@ Every file is encrypted to the `crussell` admin age key **plus** the SSH ed25519
 | `kaneo-env.age` | Kaneo `POSTGRES_PASSWORD` + `AUTH_SECRET` | `hosts/bees/kaneo.nix` |
 | `monarch-session.age` | Monarch Money session (monarch-mcp-server token JSON; cookie expires after months — refresh with `monarch-login` + `monarch-session-encrypt`) | `modules/monarch.nix` (`bee`, `bees`, `think`) |
 | `openrouter-api-key.age` | OpenRouter API key | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`) |
-| `papra-env.age` | Papra `AUTH_SECRET` | `hosts/bees/services.nix` |
+| `papra-env.age` | Papra `AUTH_SECRET` | `hosts/bees/configuration.nix` (`hosts/bees/system-bubblebox/quadlets/papra.container`) |
 | `proton-pass-env.age` | Proton Pass agent token + encryption key for bee | `hosts/bee/` |
 | `restic-password-bee.age` | Restic repository password for `bee` | `hosts/bee/backup.nix` (`modules/restic-backup.nix`) |
 | `restic-password-bees.age` | Restic repository password for `bees` | `hosts/bees/backup.nix` (`modules/restic-backup.nix`) |

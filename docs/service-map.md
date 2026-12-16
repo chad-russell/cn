@@ -30,7 +30,7 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `linkding.internal.crussell.io` | `bees` (`127.0.0.1:30080`) | `linkding.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `nix-cache.internal.crussell.io` | `bees` (`127.0.0.1:5001`) | `harmonia.socket` + `harmonia.service` | `hosts/bees/caddy/routes/internal/nix-cache.caddy`, `hosts/bees/harmonia.nix` |
 | `nsfw.internal.crussell.io` | `bees` (`127.0.0.1:8097`) | `nsfw-suite.service` | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/nsfw-suite.nix` |
-| `papra.internal.crussell.io` | `bees` (`127.0.0.1:30083`) | `papra.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/services.nix` |
+| `papra.internal.crussell.io` | `bees` (`127.0.0.1:30083`) | `papra.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `paseo.internal.crussell.io`, `paseo-bees.internal.crussell.io` | `bees` (`10.10.0.6:6767`) | `paseo.service` (user) | `hosts/bees/caddy/routes/internal/paseo.caddy`, `modules/paseo.nix` |
 | `paseo-bee.internal.crussell.io` | `bee` (`10.10.0.12:6767`) | `paseo.service` (user) | `hosts/bees/caddy/routes/internal/paseo.caddy`, `modules/paseo.nix` |
 | `paseo-think.internal.crussell.io` | `think` (`10.10.0.10:6767`) | `paseo.service` (user) | `hosts/bees/caddy/routes/internal/paseo.caddy`, `modules/paseo.nix` |
