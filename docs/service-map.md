@@ -10,9 +10,9 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | Hostname | Backend Host & Port | Unit | Config File | Notes |
 | --- | --- | --- | --- | --- |
 | `homeassistant.crussell.io` | `homeassistant` (`10.10.0.51:8123`) | HAOS core | `hosts/gateway/caddy.nix` | Direct over Nebula (`10.10.0.2` in HA `trusted_proxies`) |
-| `jellyfin.crussell.io` | `bees` (`10.10.0.6:8096`) | `jellyfin.service` (quadlet) | `hosts/gateway/caddy.nix`, `hosts/bees/media-services.nix` | Media server |
-| `photos.crussell.io` | `bees` (`10.10.0.6:2283`) | `immich-server.service` (quadlet) | `hosts/gateway/caddy.nix`, `hosts/bees/immich-quadlet.nix` | Immich photo server |
-| `kaneo.crussell.io` | `bees` (`10.10.0.6:5173`) | `kaneo.service` (quadlet) | `hosts/gateway/caddy.nix`, `hosts/bees/kaneo.nix` | Kaneo PM (app auth, WebSockets) |
+| `jellyfin.crussell.io` | `bees` (`10.10.0.6:8096`) | `jellyfin.service` (quadlet) | `hosts/gateway/caddy.nix`, `hosts/bees/system-bubblebox/profile.toml` | Media server |
+| `photos.crussell.io` | `bees` (`10.10.0.6:2283`) | `immich-server.service` (quadlet) | `hosts/gateway/caddy.nix`, `hosts/bees/immich.nix` | Immich photo server |
+| `kaneo.crussell.io` | `bees` (`10.10.0.6:5173`) | `kaneo.service` (quadlet) | `hosts/gateway/caddy.nix`, `hosts/bees/system-bubblebox/profile.toml`, `hosts/bees/kaneo.nix` | Kaneo PM (app auth, WebSockets) |
 | `git.crussell.io` | `gateway` (`127.0.0.1:3000`) | `forgejo.service` | `hosts/gateway/caddy.nix`, `hosts/gateway/forgejo.nix` | Forgejo Git forge (Git SSH on `:2222`) |
 
 ## 2. Internal Routes (`*.internal.crussell.io` & Sub-Wildcards)
@@ -26,7 +26,7 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `forgery.internal.crussell.io` | `bees` (`10.10.0.6:7475`) | `forgery.service` (user) | `hosts/bees/caddy/routes/internal/forgery.caddy`, `modules/forgery.nix` |
 | `hindsight.internal.crussell.io` | `bee` (`10.10.0.12:8888`) | `hindsight.service` (user quadlet) | `hosts/bees/caddy/routes/internal/hindsight.caddy`, `hosts/bee/bubblebox/profile.toml` |
 | `hindsight-ui.internal.crussell.io` | `bee` (`10.10.0.12:9999`) | `hindsight.service` (user quadlet) | `hosts/bees/caddy/routes/internal/hindsight.caddy`, `hosts/bee/bubblebox/profile.toml` |
-| `jellyfin.internal.crussell.io` | `bees` (`127.0.0.1:8096`) | `jellyfin.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
+| `jellyfin.internal.crussell.io` | `bees` (`127.0.0.1:8096`) | `jellyfin.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `linkding.internal.crussell.io` | `bees` (`127.0.0.1:30080`) | `linkding.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `nix-cache.internal.crussell.io` | `bees` (`127.0.0.1:5001`) | `harmonia.socket` + `harmonia.service` | `hosts/bees/caddy/routes/internal/nix-cache.caddy`, `hosts/bees/harmonia.nix` |
 | `nsfw.internal.crussell.io` | `bees` (`127.0.0.1:8097`) | `nsfw-suite.service` | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/nsfw-suite.nix` |
@@ -34,13 +34,13 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `paseo.internal.crussell.io`, `paseo-bees.internal.crussell.io` | `bees` (`10.10.0.6:6767`) | `paseo.service` (user) | `hosts/bees/caddy/routes/internal/paseo.caddy`, `modules/paseo.nix` |
 | `paseo-bee.internal.crussell.io` | `bee` (`10.10.0.12:6767`) | `paseo.service` (user) | `hosts/bees/caddy/routes/internal/paseo.caddy`, `modules/paseo.nix` |
 | `paseo-think.internal.crussell.io` | `think` (`10.10.0.10:6767`) | `paseo.service` (user) | `hosts/bees/caddy/routes/internal/paseo.caddy`, `modules/paseo.nix` |
-| `prowlarr.internal.crussell.io` | `bees` (`127.0.0.1:9696`) | `prowlarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
-| `qbittorrent.internal.crussell.io` | `bees` (`127.0.0.1:8080`) | `qbittorrent.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
+| `prowlarr.internal.crussell.io` | `bees` (`127.0.0.1:9696`) | `prowlarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
+| `qbittorrent.internal.crussell.io` | `bees` (`127.0.0.1:8080`) | `qbittorrent.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `quadview.internal.crussell.io` (redirects: `quadview-bees.internal.crussell.io`, `quadview-bee.internal.crussell.io`) | `bees` (`10.10.0.6:7476`, aggregates `bee` `10.10.0.12:7476`) | `quadview.service` (user) | `hosts/bees/caddy/routes/internal/quadview.caddy`, `modules/quadview.nix` |
-| `radarr.internal.crussell.io` | `bees` (`127.0.0.1:7878`) | `radarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
+| `radarr.internal.crussell.io` | `bees` (`127.0.0.1:7878`) | `radarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `sagent.internal.crussell.io`, `sagent-bees.internal.crussell.io` | `bees` (`10.10.0.6:7474`) | `sagent.service` (user) | `hosts/bees/caddy/routes/internal/sagent.caddy`, `modules/sagent.nix` |
 | `sagent-bee.internal.crussell.io` | `bee` (`10.10.0.12:7474`) | `sagent.service` (user) | `hosts/bees/caddy/routes/internal/sagent.caddy`, `modules/sagent.nix` |
-| `sonarr.internal.crussell.io` | `bees` (`127.0.0.1:8989`) | `sonarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/media-services.nix` |
+| `sonarr.internal.crussell.io` | `bees` (`127.0.0.1:8989`) | `sonarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `trades.internal.crussell.io` | `bee` (`10.10.0.12:3320`) | `tastyquant-desk.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bee/tastyquant.nix` |
 | `wankbank.internal.crussell.io`, `spankbank.internal.crussell.io` | `bees` (`127.0.0.1:3098`) | `wankbank.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/bubblebox/profile.toml` |
 | `pv-*.preview.internal.crussell.io` (`*.preview.internal.crussell.io`) | `bees` (`10.10.0.6:7080`) | `preview-caddy` (user, `preview` CLI) | `hosts/bees/caddy/Caddyfile`, `hosts/bees/caddy/routes/preview/preview-cli.caddy` |
@@ -54,11 +54,11 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | Nebula overlay clients | `bee` (`.12`), `bees` (`.6`), `nas` (`.3`), `think` (`.10`), `homeassistant` (`.51`), `phone` (`.11`) | `nebula@homelab.service` | `modules/nebula-client.nix`, `lib/host-meta.nix` | Encrypted overlay mesh; prefers LAN `192.168.20.0/24` |
 | NFSv4 storage exports | `nas` (`192.168.20.31:2049/tcp`) | `nfs-server.service` | `hosts/nas/nfs-exports.nix` | Exports `/pool/{media,photos,backups,surveillance}` to `192.168.20.0/24` |
 | SMB file shares | `nas` (`192.168.20.31:445/tcp`) | `samba-smbd.service` | `hosts/nas/samba.nix` | Guest shares (`media`, `photos`, `backups`, `surveillance`) + Avahi/WSDD |
-| zot OCI registry | `bees` (`10.10.0.6:5000/tcp`, Nebula-only) | `zot.service` (quadlet) | `hosts/bees/zot-registry.nix` | Plain-HTTP OCI registry over WireGuard for CI-built images (`comfylab`, `tastyquant`) |
+| zot OCI registry | `bees` (`10.10.0.6:5000/tcp`, Nebula-only) | `zot.service` (quadlet) | `hosts/bees/system-bubblebox/profile.toml` | Plain-HTTP OCI registry over WireGuard for CI-built images (`comfylab`, `tastyquant`) |
 | `llama.cpp` inference server | `bees` (`10.10.0.6:8888/tcp`, on-demand) | `llama-server@<model>.service` | `hosts/bees/llama-server.nix` | OpenAI-compatible Strix Halo Vulkan RADV LLM server (mutually exclusive with ComfyUI) |
 | ComfyUI server | `bees` (`10.10.0.6:8188/tcp`, on-demand) | `comfyui.service` | `hosts/bees/comfyui.nix` | Strix Halo ROCm image/video generation API (mutually exclusive with `llama-server`) |
 | Hermes Serve API | `bee` (`10.10.0.12:9119/tcp`, Nebula-only) | `hermes-serve.service` | `hosts/bee/hermes.nix` | JSON-RPC/WebSocket API for remote Hermes clients (username/password sign-in): the `think` Hermes Desktop app ([Remote machine](../hosts/think/README.md#hermes-desktop)) and mobile |
 | Forgejo Git-over-SSH | `gateway` (`178.156.171.212:2222/tcp`) | `forgejo.service` | `hosts/gateway/forgejo.nix` | Built-in public-key-only Git SSH server (`git@git.crussell.io`) |
 | Beszel monitoring agents | `bees`, `bee`, `nas`, `gateway` → `beszel.internal.crussell.io` | `beszel-agent.service` | `modules/beszel-agent.nix` | Outbound WebSocket push (`DISABLE_SSH=true`, no inbound port) |
-| Off-box `bees` watch | `gateway` → `10.10.0.6` → Discord `#infra` | `bees-watch.timer` | `hosts/gateway/bees-watch.nix` | Pings `bees` every 2m; alerts Discord webhook after 3 consecutive misses |
+| Off-box fleet watch | `gateway` → `bees`, `bee`, `nas` → Discord `#infra` | `bees-watch.timer` | `hosts/gateway/fleet-watch.nix` | Pings `bees`, `bee`, `nas` every 2m; alerts Discord webhook after 3 consecutive misses |
 | Wake-on-LAN watcher | `bee` → `bees`/`nas` LAN | `wol-watch.timer` | `hosts/bee/wol-watch.nix` | Pings `bees`/`nas` every 2m; sends WoL magic packets after 3 misses |

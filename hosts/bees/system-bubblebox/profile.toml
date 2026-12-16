@@ -3,13 +3,28 @@
 # Inherits the shared verified static direct-exec binaries (fzf, oh-my-posh,
 # restic, sops, yq) and `/etc/bubblebox/entrypoints/*.toml` overrides from
 # ../../system-bubblebox/profile.toml, and adds bees-only durable state
-# directories and rootful Podman [[quadlets]] (`/etc/containers/systemd/`).
+# directories, `/etc/` config files, and rootful Podman [[quadlets]]
+# (`/etc/containers/systemd/`).
 #
 # Refresh package digests against the bees cache and update profile.lock:
 #   sudo bubblebox --system source update personal
 #   sudo bubblebox --system --profile ~/Code/cn/hosts/bees/system-bubblebox/profile.toml apply --refresh
 # Then review and commit hosts/bees/system-bubblebox/profile.lock.
 include = ["../../system-bubblebox/profile.toml"]
+
+# -- Template variables substituted as @key@ in [[quadlets]] ------------------
+# Values mirror lib/host-meta.nix (Nebula overlay IPs).
+[vars]
+"bees.nebula" = "10.10.0.6"
+"gateway.nebula" = "10.10.0.2"
+
+# -- Host config files under /etc/ --------------------------------------------
+# zot OCI registry retention & storage config (/etc/zot/config.json).
+# Retention patterns are UNANCHORED Go regex (retention/matcher.go), NOT globs;
+# keep them anchored ("^(main|latest|stable)$", "^[0-9a-f]{7,40}$") so tags
+# don't accumulate unbounded.
+[[files]]
+dst = "zot/config.json"
 
 # -- Durable state directories (created before units/quadlets; never deleted) --
 # Linkding bookmark manager data directory (existing mode 0755 on bees).
@@ -22,6 +37,44 @@ mode = 0o755
 path = "/var/lib/papra/data"
 mode = 0o777
 
+# Jellyfin media server data & cache directories (existing mode 0700 on bees;
+# owned by jellyfin 995:994).
+[[dirs]]
+path = "/var/lib/jellyfin"
+mode = 0o700
+
+[[dirs]]
+path = "/var/cache/jellyfin"
+mode = 0o700
+
+# *arr + qBittorrent state directories (existing mode 0755 on bees; owned by
+# their pinned UIDs + shared media group GID 2000).
+[[dirs]]
+path = "/var/lib/sonarr"
+mode = 0o755
+
+[[dirs]]
+path = "/var/lib/radarr"
+mode = 0o755
+
+[[dirs]]
+path = "/var/lib/prowlarr"
+mode = 0o755
+
+[[dirs]]
+path = "/var/lib/qBittorrent"
+mode = 0o755
+
+# Kaneo nightly Postgres logical dump directory (existing mode 0755 on bees).
+[[dirs]]
+path = "/var/lib/kaneo/db-dumps"
+mode = 0o755
+
+# zot OCI registry storage root (existing mode 0755 on bees).
+[[dirs]]
+path = "/var/lib/zot"
+mode = 0o755
+
 # -- Rootful Podman quadlets (/etc/containers/systemd/) -----------------------
 [[quadlets]]
 name = "linkding.container"
@@ -31,3 +84,37 @@ name = "linkding.container"
 # host key, while bubblebox's secrets.rs only accepts native X25519 age keys.
 [[quadlets]]
 name = "papra.container"
+
+# Media stack (UID/GID reservations pinned in hosts/bees/configuration.nix).
+[[quadlets]]
+name = "jellyfin.container"
+
+[[quadlets]]
+name = "sonarr.container"
+
+[[quadlets]]
+name = "radarr.container"
+
+[[quadlets]]
+name = "prowlarr.container"
+
+[[quadlets]]
+name = "qbittorrent.container"
+
+# Kaneo PM stack (secrets, nightly pg_dump, and freshness check in
+# hosts/bees/kaneo.nix).
+[[quadlets]]
+name = "kaneo.network"
+
+[[quadlets]]
+name = "kaneo-postgres.container"
+restart_triggers = ["quadlet:kaneo.network"]
+
+[[quadlets]]
+name = "kaneo.container"
+restart_triggers = ["quadlet:kaneo.network"]
+
+# Nebula-only zot OCI registry (10.10.0.6:5000).
+[[quadlets]]
+name = "zot.container"
+restart_triggers = ["zot/config.json"]

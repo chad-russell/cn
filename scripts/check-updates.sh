@@ -344,10 +344,15 @@ fetch_dockerhub_latest() {
   printf '%s\n' "$ver"
 }
 
-# Locate a quadlet container file under hosts/bees/, supporting both flat
-# (hosts/bees/<file>) and one-level nested (hosts/bees/*/<file>) layouts.
+# Locate a quadlet container file under hosts/bees/, supporting flat
+# (hosts/bees/<file>), one-level nested (hosts/bees/*/<file>), and
+# system-bubblebox (hosts/bees/system-bubblebox/quadlets/<file>) layouts.
 find_bees_container() {
   local filename="$1"
+  if [[ -f "hosts/bees/system-bubblebox/quadlets/${filename}" ]]; then
+    printf 'hosts/bees/system-bubblebox/quadlets/%s\n' "$filename"
+    return 0
+  fi
   if [[ -f "hosts/bees/${filename}" ]]; then
     printf 'hosts/bees/%s\n' "$filename"
     return 0

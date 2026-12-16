@@ -1,13 +1,20 @@
-# ── Immich: native host services ─────────────────────────────────────
+# ── Immich (bees): native DB/Redis + Podman quadlets ─────────────────
 #
-# The parts of Immich that run natively on bees: Postgres, redis-immich,
-# the nightly DB dump, and the dump freshness check. The server + ML
-# containers are quadlets in hosts/bees/immich-quadlet.nix. The postgres
-# ensure* options only create, never drop, so they are a no-op against
-# the existing DB.
+# Runs Immich on bees as two rootful Podman quadlets (`immich-server` and
+# `immich-machine-learning`, files in hosts/bees/immich/) paired with
+# native PostgreSQL 17 (`pgvector` + `vectorchord`), `redis-immich`, a
+# nightly logical DB dump, and a dump freshness check (architecture:
+# docs/immich/README.md).
+#
+# Auth: the `immich` PG role has NO password (peer auth over the unix
+# socket) and redis-immich listens on its unix socket only (no TCP). The
+# containers auth as uid 991 peer + socket gid 992, so NO secret material
+# exists: no env file, no agenix entry. If TCP auth is ever needed, add
+# an agenix env file + EnvironmentFile then.
 #
 # Ids: immich = 991:993 and photos gid = 985 — pinned below;
-# redis-immich = 992 stays module-held (see the pin block comment).
+# redis-immich = 992 stays module-held. The postgres ensure* options only
+# create, never drop, so they are a no-op against the existing DB.
 #
 # Immich's built-in backup (Administration → Backup) stays disabled in
 # the admin UI so the nightly dump here is the single source of dumps.
@@ -46,6 +53,23 @@ in
   };
   users.groups.immich.gid = 993;
   users.groups.photos.gid = 985;
+
+  # ── Podman quadlets (immich-server + immich-machine-learning) ────
+  environment.etc."containers/systemd/immich-server.container" = {
+    source = ./immich/immich-server.container;
+    mode = "0644";
+  };
+  environment.etc."containers/systemd/immich-machine-learning.container" = {
+    source = ./immich/immich-machine-learning.container;
+    mode = "0644";
+  };
+
+  # DB-independent local state on NVMe: the ML model cache.
+  # (Media, thumbnails, profile, encoded video all stay in /mnt/photos.)
+  systemd.tmpfiles.rules = [
+    "d /var/lib/immich-quadlet 0750 991 993 -"
+    "d /var/lib/immich-quadlet/ml-cache 0750 991 993 -"
+  ];
 
   # ── Postgres + Redis for the Immich quadlets ───────────────────────
   services.postgresql = {
