@@ -21,8 +21,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | --- | --- | --- | --- |
 | `nebula@homelab.service` | system | `10.10.0.6` (UDP `4242`) | Nebula overlay client |
 | `caddy.service` | quadlet (`systemd-caddy`) | `Network=host` (`:80`, `:443`; admin `127.0.0.1:2020`) | Internal Caddy with Route53 DNS-01 wildcard certs (`*.internal.crussell.io`, `*.preview.internal.crussell.io`); also serves `/var/lib/bubblebox-cache` |
-| `ntfy-sh.service` | system | `0.0.0.0:8090` | Push notifications (`ntfy.internal.crussell.io`) |
-| `beszel.service` | system | `127.0.0.1:8091` | Beszel monitoring hub (`beszel.internal.crussell.io`; uses `8091` because `ntfy-sh` holds `8090`) |
+| `beszel.service` | system | `127.0.0.1:8091` | Beszel monitoring hub (`beszel.internal.crussell.io`) |
 | `nsfw-suite.service` | system | `127.0.0.1:8097` | Private image suite (`nsfw.internal.crussell.io`; code at `~/nsfw-suite`) |
 | `linkding.service` | quadlet | `30080 -> 9090` | Bookmark manager (`linkding.internal.crussell.io`; managed via `hosts/bees/system-bubblebox/`) |
 | `papra.service` | quadlet | `30083 -> 1221` | Document manager (`papra.internal.crussell.io`) |
@@ -94,7 +93,7 @@ NFS mounts from `nas` (`192.168.20.31`, option policy in `lib/nfs-mount.nix`):
 - **Quick health check:**
   ```bash
   ssh -o IdentitiesOnly=yes crussell@10.10.0.6 '
-    systemctl status caddy ntfy-sh beszel linkding papra jellyfin sonarr radarr prowlarr qbittorrent immich-server zot --no-pager -n 0
+    systemctl status caddy beszel linkding papra jellyfin sonarr radarr prowlarr qbittorrent immich-server zot --no-pager -n 0
     sudo podman ps
   '
   ```
@@ -111,7 +110,7 @@ All paths are relative to `hosts/bees/`; `configuration.nix` imports each host m
 - `system-bubblebox/` — per-host system-scope bubblebox overlay (inherits `hosts/system-bubblebox/` direct-exec binaries, manages `linkding.container` rootful quadlet and `/var/lib/linkding/data`)
 - `immich-native.nix`, `immich-quadlet.nix` + `immich/` — Immich stack + nightly `pg_dump`
 - `kaneo.nix` + `kaneo/` — Kaneo PM stack + nightly `pg_dump`
-- `ntfy.nix`, `nsfw-suite.nix`, `beszel.nix`, `harmonia.nix` — native host services
+- `nsfw-suite.nix`, `beszel.nix`, `harmonia.nix` — native host services
 - `zot-registry.nix` + `zot/` — Nebula-only OCI registry (`zot.container`, `zot-config.json`)
 - `comfyui.nix`, `llama-server.nix` — on-demand Strix Halo GPU workloads
 - `e610-watchdog.nix` — Intel E610 NIC link watchdog

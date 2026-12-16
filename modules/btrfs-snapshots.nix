@@ -177,10 +177,10 @@ in
     systemd.services.btrfs-snapshots = {
       description = "Btrfs Snapshot & Prune";
       # Alert on failure where the host provides the freshness-checks
-      # ntfy-failure@ template (bees/nas do); absent elsewhere, the
+      # alert-failure@ template (bees/nas do); absent elsewhere, the
       # dependency is simply skipped.
-      onFailure = lib.optionals (config.systemd.units ? "ntfy-failure@.service") [
-        "ntfy-failure@btrfs-snapshots.service"
+      onFailure = lib.optionals (config.systemd.units ? "alert-failure@.service") [
+        "alert-failure@btrfs-snapshots.service"
       ];
       path = [
         btrfsProgs

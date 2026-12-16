@@ -60,7 +60,7 @@ One owner per layer. `home-manager` is not a flake input, so NixOS and bubblebox
 ## User layer (`bubblebox/` & `cjust`)
 
 - **Consumer model:** the bubblebox engine is packaged by NixOS (`pkgs/bubblebox`, installed via `modules/bubblebox-host.nix` at `/run/current-system/sw/bin/bubblebox`, which also auto-repoints stale `~/.local/bin` wrappers on switch/login); packages are built, signed, and published to `https://bubblebox.internal.crussell.io` by `bubblebox-pkgs` CI. `cjust bubblebox-apply` symlinks `~/.config/bubblebox/profile.toml` in place to `hosts/think/bubblebox/profile.toml` and mirrors `bubblebox/profile.lock` next to it (commit `profile.lock` alongside profile edits).
-- **Daily drift/update check:** `thinkpad-bubblebox-check.timer` runs native `bubblebox check` (read-only drift including convergent unit enablement, plus new CI builds) followed by `dconf-bubblebox status`. Sends one ntfy alert (`homelab-alerts`) per distinct state; silent when healthy or away from home. Never mutates the machine.
+- **Daily drift/update check:** `thinkpad-bubblebox-check.timer` runs native `bubblebox check --json` (read-only drift including convergent unit enablement, plus new CI builds) followed by `dconf-bubblebox status`. Sends one Discord `#infra` alert (`homelab-notify`) per distinct state; silent when healthy or away from home. Never mutates the machine.
 - **Dotfiles (`bubblebox/files/` + `[[files]]`):** content-addressed blobs symlinked into `$HOME` by `bubblebox apply`. Declarative — edit under `bubblebox/files/` and re-run `cjust bubblebox-apply`. No plaintext secrets here (declare encrypted `secrets/*.age` via `[[secrets]]`, which decrypts into `$XDG_RUNTIME_DIR/bubblebox/secrets/` tmpfs only).
 - **GNOME settings (dconf defaults):** declared in `bubblebox/files/.config/dconf/bubblebox.d/00-thinkpad` and compiled into a file-db layered *under* the user-db via `DCONF_PROFILE` (`20-dconf.conf`). Changes made in Settings still win; `dconf reset <key>` falls back to the repo value. Helpers: `dconf-bubblebox status`, `dconf-bubblebox adopt`, `dconf-bubblebox accept <key>`.
 - **Flatpak apps (`[flatpak]`):** managed per-user (`~/.local/share/flatpak`). `cjust bubblebox-apply` installs missing apps and heals manual removals; unmanaged apps are left alone. Update with `flatpak update --user`.
@@ -119,7 +119,7 @@ See [`wycliffe-vpn/README.md`](wycliffe-vpn/README.md) for auth flow, routing ca
 
 ## Backups
 
-`backup.nix` configures native S3-only restic backups of `/home/crussell` (daily backup + prune `--keep-daily 30 --keep-monthly 12`, weekly 5% integrity check, ntfy alerts on `homelab-backups`). Excludes live in [`backup/excludes`](backup/excludes); manual snapshot/restore commands live in [`backup/README.md`](backup/README.md).
+`backup.nix` configures native S3-only restic backups of `/home/crussell` (daily backup + prune `--keep-daily 30 --keep-monthly 12`, weekly 5% integrity check, Discord `#infra` alerts on failure). Excludes live in [`backup/excludes`](backup/excludes); manual snapshot/restore commands live in [`backup/README.md`](backup/README.md).
 
 ## Boot & disk layout
 
@@ -194,7 +194,7 @@ hosts/think/
 ├── desktop.nix          # GDM + GNOME, PipeWire, Wayland utilities, fonts, Flatpak daemon
 ├── hermes-desktop.nix   # Hermes Desktop app (upstream v1.0 Electron shell; client for bee's agent)
 ├── paseo-desktop.nix    # Paseo Desktop app (Electron shell; attaches to local paseo.service + bees/bee)
-├── backup.nix           # native restic → S3 systemd units + ntfy failure alerts
+├── backup.nix           # native restic → S3 systemd units + Discord failure alerts
 ├── disk-config.nix      # disk/subvolume description (UUID-pinned)
 ├── Justfile             # `cjust` task runner (setup, bubblebox, AppImages, zen-memlimit, ssh, status, llama)
 ├── backup/              # restic excludes file + manual backup/restore runbook

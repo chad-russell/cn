@@ -9,7 +9,7 @@ After=kaneo-postgres.service
 # Widen the start-limit window so OnFailure can actually fire
 # (caddy precedent: 5 restarts can never land inside the 10s default).
 StartLimitIntervalSec=60
-OnFailure=ntfy-failure@kaneo.service
+OnFailure=alert-failure@kaneo.service
 
 [Container]
 Image=ghcr.io/usekaneo/kaneo:2.52.0

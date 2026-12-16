@@ -100,9 +100,9 @@ the volume's first init.
   (`OnCalendar=daily`, `Persistent=true`, `RandomizedDelaySec=1h`) runs
   `podman exec kaneo-postgres pg_dump -U kaneo kaneo | gzip` into
   `/var/lib/kaneo/db-dumps/kaneo-pgdump-*.sql.gz`, keeping the newest
-  14. Failures alert via `ntfy-failure@kaneo-db-dump.service`.
+  14. Failures alert via `alert-failure@kaneo-db-dump.service`.
 - **Freshness check:** `homelab.freshnessChecks.kaneo-db` alerts on
-  ntfy if the newest dump is older than 36 h (or missing).
+  Discord `#infra` if the newest dump is older than 36 h (or missing).
 - **Restic:** `/var/lib/kaneo` is in the bees backup paths
   (`hosts/bees/backup.nix`); the postgres volume itself is covered by
   the `/var/lib/containers/storage/volumes` path.
@@ -152,4 +152,4 @@ Common cases:
 - **Migrations failed on first boot** → `journalctl -u kaneo-postgres`;
   once the DB is healthy, `systemctl restart kaneo` retries them.
 - **Dump timer never fires** → `systemctl list-timers kaneo-db-dump`;
-  failures land on the homelab-alerts ntfy topic.
+  failures land in Discord `#infra`.

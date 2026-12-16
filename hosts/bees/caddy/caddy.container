@@ -7,7 +7,7 @@ Wants=network-online.target
 # the limit is unreachable, and OnFailure never fires — the unit just
 # flaps silently forever. Widen the window so it can.
 StartLimitIntervalSec=60
-OnFailure=ntfy-failure@caddy.service
+OnFailure=alert-failure@caddy.service
 
 [Container]
 Image=localhost/caddy-route53:latest

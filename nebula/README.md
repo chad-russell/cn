@@ -165,7 +165,7 @@ age -e -R <(printf '%s\n' 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOpNEpdHo8X0L9rgs
 
 ## Certificate Expiry & Renewal
 
-**Automated host monitoring (`freshness-nebula-certs`):** `modules/freshness-checks.nix` automatically registers a daily `freshness-nebula-certs.timer` / `freshness-nebula-certs.service` on every NixOS host with an enabled `services.nebula.networks` entry (`bee` — both `homelab` and `lighthouse`, `bees`, `nas`, `gateway`, and `think`). It inspects each network's live `cert` and `ca` files with `nebula-cert print -json` and alerts via `ntfy` if:
+**Automated host monitoring (`freshness-nebula-certs`):** `modules/freshness-checks.nix` automatically registers a daily `freshness-nebula-certs.timer` / `freshness-nebula-certs.service` on every NixOS host with an enabled `services.nebula.networks` entry (`bee` — both `homelab` and `lighthouse`, `bees`, `nas`, `gateway`, and `think`). It inspects each network's live `cert` and `ca` files with `nebula-cert print -json` and alerts via Discord `#infra` if:
 
 - any host certificate has fewer than **45 days** remaining (or is expired/unreadable), or
 - any CA certificate has fewer than **90 days** remaining.

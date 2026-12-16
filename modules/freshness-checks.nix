@@ -1,4 +1,4 @@
-# ── Freshness checks + ntfy alerting ────────────────────────────────
+# ── Freshness checks + Discord alerting ─────────────────────────────
 #
 # Catches the failure mode that "did the job exit 0?" alerts miss: an
 # artifact that silently stopped being refreshed (e.g. an app's in-built
@@ -7,13 +7,13 @@
 # Immich DB dump for ~5 weeks — because nothing checked the artifact's age.
 #
 # Two complementary layers:
-#   - process: any service can `onFailure = [ "ntfy-failure@<name>.service" ]`
+#   - process: any service can `onFailure = [ "alert-failure@<name>.service" ]`
 #   - output:   homelab.freshnessChecks.<name> watches the produced artifact
 #
 # Each freshness check is one of:
 #   - file mode:    newest file matching `glob` under `path` must be < maxAgeHours old
 #   - command mode: `checkCommand` exits 0 if fresh, non-zero if stale
-# Stale (or a crashed job) → ntfy.
+# Stale (or a crashed job) → Discord #infra webhook via `homelab-notify`.
 
 {
   config,
@@ -25,6 +25,102 @@
 let
   cfg = config.homelab.freshnessChecks;
   hostname = config.networking.hostName;
+  webhookEnvPath = config.age.secrets.discord-infra-webhook.path;
+
+  # Shared Discord #infra webhook notifier. Installed on PATH as
+  # `homelab-notify` and exposed by store path via `config.homelab.notifyBin`
+  # so systemd units do not depend on PATH.
+  #
+  # Usage:
+  #   homelab-notify [--severity error|warn|info] [--env-file <path>] <title> [body]
+  homelabNotify = pkgs.writeShellScriptBin "homelab-notify" ''
+    set -euo pipefail
+
+    severity="error"
+    env_file="${webhookEnvPath}"
+
+    while [ "$#" -gt 0 ]; do
+      case "$1" in
+        -s|--severity)
+          severity="$2"
+          shift 2
+          ;;
+        -e|--env-file)
+          env_file="$2"
+          shift 2
+          ;;
+        --)
+          shift
+          break
+          ;;
+        -*)
+          echo "homelab-notify: unknown option: $1" >&2
+          exit 2
+          ;;
+        *)
+          break
+          ;;
+      esac
+    done
+
+    if [ "$#" -lt 1 ]; then
+      echo "usage: homelab-notify [--severity error|warn|info] [--env-file <path>] <title> [body]" >&2
+      exit 2
+    fi
+
+    title="$1"
+    shift
+    body="''${*:-}"
+
+    if [ -z "''${DISCORD_WEBHOOK_URL:-}" ] && [ -r "$env_file" ]; then
+      set -a
+      # shellcheck disable=SC1090
+      . "$env_file"
+      set +a
+    fi
+
+    if [ -z "''${DISCORD_WEBHOOK_URL:-}" ]; then
+      echo "homelab-notify: DISCORD_WEBHOOK_URL not set (checked $env_file)" >&2
+      exit 1
+    fi
+
+    case "$severity" in
+      error)
+        prefix="🚨 "
+        color=15158332
+        ;;
+      warn)
+        prefix="⚠️ "
+        color=15844367
+        ;;
+      info)
+        prefix="ℹ️ "
+        color=3447003
+        ;;
+      *)
+        prefix=""
+        color=9807270
+        ;;
+    esac
+
+    payload="$(${pkgs.jq}/bin/jq -cn \
+      --arg title "''${prefix}''${title}" \
+      --arg body "$body" \
+      --argjson color "$color" \
+      '($title | if length > 250 then .[0:247] + "..." else . end) as $t
+       | ($body | if length > 3900 then .[0:3897] + "..." else . end) as $b
+       | {
+           embeds: [
+             ({ title: $t, color: $color }
+              + (if ($b | length) > 0 then { description: $b } else {} end))
+           ]
+         }')"
+
+    ${pkgs.curl}/bin/curl -fsS --max-time 15 -X POST \
+      -H 'Content-Type: application/json' \
+      --data-binary "$payload" \
+      "$DISCORD_WEBHOOK_URL" >/dev/null
+  '';
 
   # Enabled Nebula networks on this host with a configured cert path.
   # Auto-registers `homelab.freshnessChecks.nebula-certs` so every host
@@ -171,24 +267,20 @@ let
       }
       echo "${c.description}: $STATUS — $MSG"
       if [ "$STATUS" != "OK" ]; then
-        ${pkgs.curl}/bin/curl -fsS \
-          -H "Title: $STATUS — ${name} on ${hostname}" \
-          -H "Tags: rotating_light" -H "Priority: high" \
-          -d "${c.description}: $MSG" \
-          "${c.ntfyUrl}" >/dev/null 2>&1 || true
+        ${homelabNotify}/bin/homelab-notify --severity error \
+          "$STATUS — ${name} on ${hostname}" \
+          "${c.description}: $MSG" >/dev/null 2>&1 || true
         exit 1
       fi
     '';
 in
 {
   options.homelab = {
-    # Single ntfy topic for ALL homelab alerts — subscribe once to this.
-    # Consumed by this module's checks + the ntfy-failure@ template, and by
-    # modules/restic-backup.nix for its failure notifications.
-    ntfyUrl = lib.mkOption {
+    notifyBin = lib.mkOption {
       type = lib.types.str;
-      default = "https://ntfy.internal.crussell.io/homelab-alerts";
-      description = "ntfy topic for all homelab alerts.";
+      default = "${homelabNotify}/bin/homelab-notify";
+      readOnly = true;
+      description = "Store path to the homelab-notify Discord webhook helper.";
     };
 
     freshnessChecks = lib.mkOption {
@@ -197,7 +289,7 @@ in
           options = {
             description = lib.mkOption {
               type = lib.types.str;
-              description = "Human label used in the ntfy message.";
+              description = "Human label used in the Discord alert message.";
             };
             # file mode
             path = lib.mkOption {
@@ -240,25 +332,32 @@ in
               default = "daily";
               description = "systemd OnCalendar for the check.";
             };
-            ntfyUrl = lib.mkOption {
-              type = lib.types.str;
-              default = config.homelab.ntfyUrl;
-              description = "Override the ntfy topic for this check.";
-            };
           };
         }
       );
       default = { };
-      description = "Artifact freshness checks — alert via ntfy if stale.";
+      description = "Artifact freshness checks — alert via Discord #infra if stale.";
     };
   };
 
   config = {
+    # Shared Discord #infra webhook secret — readable by root, crussell
+    # user services, Forgejo runner jobs on bees, and any system service
+    # in the `users` group (e.g. bees-watch on gateway).
+    age.secrets.discord-infra-webhook = {
+      file = ../secrets/discord-infra-webhook.age;
+      owner = "crussell";
+      group = "users";
+      mode = "0440";
+    };
+
+    environment.systemPackages = [ homelabNotify ];
+
     # Auto-register Nebula certificate expiry monitoring whenever this host
     # has one or more enabled Nebula networks (homelab client, local
     # lighthouse on bee, Hetzner lighthouse on gateway, think laptop).
-    # Alerts via ntfy if any host cert has <45 days remaining, any CA cert
-    # has <90 days remaining, or any configured cert is missing/unreadable.
+    # Alerts via Discord #infra if any host cert has <45 days remaining, any
+    # CA cert has <90 days remaining, or any configured cert is missing/unreadable.
     homelab.freshnessChecks = lib.mkIf (enabledNebulaNetworks != { }) {
       nebula-certs = lib.mkDefault {
         description = "Nebula certificate expiry";
@@ -276,19 +375,18 @@ in
     ];
 
     # ── Reusable failure notifier + freshness check services ───────
-    # The ntfy-failure@ template lets any service do:
-    #   onFailure = [ "ntfy-failure@<name>.service" ];
+    # The alert-failure@ template lets any service do:
+    #   onFailure = [ "alert-failure@<name>.service" ];
     systemd.services = {
-      "ntfy-failure@" = {
-        description = "ntfy alert on service failure (%i)";
+      "alert-failure@" = {
+        description = "Discord alert on service failure (%i)";
         serviceConfig.Type = "oneshot";
         scriptArgs = "%i";
         script = ''
-          ${pkgs.curl}/bin/curl -fsS \
-            -H "Title: FAILED — $1 on ${hostname}" \
-            -H "Tags: rotating_light" -H "Priority: high" \
-            -d "Service '$1' failed on ${hostname}. Inspect: journalctl -u $1" \
-            "${config.homelab.ntfyUrl}" >/dev/null 2>&1 || true
+          ${homelabNotify}/bin/homelab-notify --severity error \
+            "FAILED — $1 on ${hostname}" \
+            "Service '$1' failed on ${hostname}. Inspect: journalctl -u $1" \
+            >/dev/null 2>&1 || true
         '';
       };
     }
@@ -326,19 +424,18 @@ in
       }
     ) cfg;
 
-    # User-manager mirror of ntfy-failure@: a user unit's OnFailure=
+    # User-manager mirror of alert-failure@: a user unit's OnFailure=
     # resolves inside the user manager rather than the system manager, so
     # rootless quadlets and user timers use this template.
-    systemd.user.services."ntfy-failure@" = {
-      description = "ntfy alert on user-service failure (%i)";
+    systemd.user.services."alert-failure@" = {
+      description = "Discord alert on user-service failure (%i)";
       serviceConfig.Type = "oneshot";
       scriptArgs = "%i";
       script = ''
-        ${pkgs.curl}/bin/curl -fsS \
-          -H "Title: FAILED — $1 on ${hostname}" \
-          -H "Tags: rotating_light" -H "Priority: high" \
-          -d "User service '$1' failed on ${hostname}. Inspect: journalctl --user -u $1" \
-          "${config.homelab.ntfyUrl}" >/dev/null 2>&1 || true
+        ${homelabNotify}/bin/homelab-notify --severity error \
+          "FAILED — $1 on ${hostname}" \
+          "User service '$1' failed on ${hostname}. Inspect: journalctl --user -u $1" \
+          >/dev/null 2>&1 || true
       '';
     };
   };

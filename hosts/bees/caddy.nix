@@ -53,7 +53,7 @@ in
       coreutils
       gnused
     ];
-    onFailure = [ "ntfy-failure@caddy-image-build.service" ];
+    onFailure = [ "alert-failure@caddy-image-build.service" ];
     serviceConfig = {
       Type = "oneshot";
       # A background rebuild must never compete with real load.
@@ -94,7 +94,7 @@ in
       coreutils
       systemd
     ];
-    onFailure = [ "ntfy-failure@caddy-image-refresh.service" ];
+    onFailure = [ "alert-failure@caddy-image-refresh.service" ];
     serviceConfig = {
       Type = "oneshot";
       # A background rebuild must never compete with real load.
