@@ -36,7 +36,7 @@ in
     # Static artifact host (artifacts.internal.crussell.io) — agent skills
     # `artifacts` + `design` publish into ~/artifacts; this serves them
     ./artifacts.nix
-    # Sweatshop retired 2026-12-12 (superseded by Orca + sagent).
+    # Sweatshop retired 2026-12-12 (superseded by Paseo + sagent).
     # Nightly podman auto-update for rootless quadlets that set
     # AutoUpdate=registry (hindsight, comfylab, tastyquant-*)
     ../../modules/podman-auto-update.nix

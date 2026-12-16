@@ -15,7 +15,7 @@
 # under ~/.hermes to drift.
 #
 # WHY THE SYSTEM PROFILE, AND NOT bubblebox OR home-manager:
-#   - bubblebox: its launchers (~/.local/bin/{t3code,physcad}) exist for
+#   - bubblebox: its launchers (~/.local/bin/physcad) exist for
 #     payloads that self-update OUTSIDE the store. This one is a store
 #     path; it updates the way every other NixOS package here does.
 #   - home-manager: not used anywhere in this flake, so bubblebox stays

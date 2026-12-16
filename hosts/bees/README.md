@@ -38,7 +38,6 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `postgresql.service` + `redis-immich.service` | system | Unix sockets | Native Postgres 17 + Redis for Immich; nightly `immich-db-dump.timer` → `/mnt/photos/backups` |
 | `llama-server@<model>.service` | system (on-demand) | `:8888` (`10.10.0.6:8888`) | Strix Halo Vulkan RADV `llama.cpp` OpenAI API (`/var/lib/llama/models/<model>.gguf`; **do not run concurrently with ComfyUI**) |
 | `comfyui.service` | system (on-demand) | `:8188` (`10.10.0.6:8188`) | Strix Halo ROCm ComfyUI (also remotely toggled by bee's ComfyLab via restricted SSH key; **do not run concurrently with `llama-server`**) |
-| `t3code-nix.service` | user (`crussell`) | `127.0.0.1:3773` | Headless T3 Code server (`modules/ai-harnesses.nix`) |
 | `sagent.service` | user (`crussell`) | `10.10.0.6:7474` | `sagent` HTTP/SSE API server and web UI (`sagent.internal.crussell.io`, `sagent-bees.internal.crussell.io`, `modules/sagent.nix`) |
 | `paseo.service` | user (`crussell`) | `127.0.0.1:6767`, `10.10.0.6:6767` | Paseo coding-agent daemon and bundled web UI (`paseo.internal.crussell.io`, `paseo-bees.internal.crussell.io`, Nebula-only, relay off, no password, `modules/paseo.nix`) |
 | `forgery.service` | user (`crussell`) | `10.10.0.6:7475` | `forgery` unified GitHub/Forgejo PR inbox and web UI (`forgery.internal.crussell.io`, `modules/forgery.nix`) |

@@ -1,16 +1,15 @@
 # ── Shared Agent & Provider Secrets ─────────────────────────────────
 #
-# User-readable agenix secrets for coding harnesses (T3 Code, OpenCode,
-# Codex, Claude Code) and zsh shells on bee, bees, and think.
+# User-readable agenix secrets for coding harnesses (OpenCode, Codex,
+# Claude Code, Paseo) and zsh shells on bee, bees, and think.
 # Env files hold a single `KEY=value` line; owner crussell (0400) lets
-# systemd user units (t3code-nix.service), desktop launchers (think's
-# t3code wrapper), and /etc/zshenv read them directly from /run/agenix
-# (tmpfs, never persistent disk). System services (tastyquant)
-# run as root and still read them cleanly.
+# systemd user units (paseo.service, sagent.service) and /etc/zshenv
+# read them directly from /run/agenix (tmpfs, never persistent disk).
+# System services (tastyquant) run as root and still read them cleanly.
 #
 # `forgejo-cli-keys` holds `fj`'s `keys.json` (`git.crussell.io` + `:2222`
 # SSH alias) and is materialized as a regular 0600 file at
-# `~/.local/share/forgejo-cli/keys.json` so both native T3 Code / `fj` and
+# `~/.local/share/forgejo-cli/keys.json` so both native `fj` and
 # bubblebox-sandboxed `fj` (which does not bind `/run/agenix.d`) can read it.
 {
   config,
@@ -45,9 +44,9 @@ in
       cloudflare-lab-token = userSecret ../secrets/cloudflare-lab-token.age;
     };
 
-    # Materialize ~/.local/share/forgejo-cli/keys.json from agenix so T3 Code's
-    # Forgejo provider (`fj`) recognizes git.crussell.io on every host (bee,
-    # bees, think) without manual per-host login state.
+    # Materialize ~/.local/share/forgejo-cli/keys.json from agenix so `fj`
+    # recognizes git.crussell.io on every host (bee, bees, think) without
+    # manual per-host login state.
     system.activationScripts.forgejo-cli-keys = lib.stringAfter [ "users" "agenix" "agenixInstall" ] ''
       src=${lib.escapeShellArg config.age.secrets.forgejo-cli-keys.path}
       home_dir=${lib.escapeShellArg crussellHome}
@@ -64,10 +63,10 @@ in
       fi
     '';
 
-    # Load the four shared secrets in every zsh invocation for crussell
+    # Load the shared secrets in every zsh invocation for crussell
     # on hosts with exportToZshenv = true (servers). Disabled on think, where
     # bubblebox [[secrets]] decrypts them into $XDG_RUNTIME_DIR/bubblebox/secrets
-    # and coding harnesses / AppImage launchers load them per-process.
+    # and coding harnesses load them per-process.
     # Never `set -eu` here — options leak into NixOS's /etc/zshrc.
     environment.etc."zshenv".text = lib.mkIf config.homelab.agentSecrets.exportToZshenv ''
       if [ "$USER" = "crussell" ]; then

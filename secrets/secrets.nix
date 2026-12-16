@@ -106,9 +106,11 @@ in
   # ── Cloudflare Workers/DO rapid-prototyping token (glen, crussell.dev) ──
   # CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID scoped strictly to Account
   # Workers Scripts (Write) + Account Settings (Read) and Zone crussell.dev
-  # Workers Routes (Write), DNS (Write), Zone (Read). Explicitly NO Zero
-  # Trust / Access permissions. Consumed by modules/agent-secrets.nix on
-  # bee, bees, and think for stock `wrangler deploy` / `wrangler delete`.
+  # Workers Routes (Write), DNS (Write), Zone (Read), and Access: Apps and
+  # Policies (Edit) so agents can create/manage zone-level Access Bypass
+  # rules for public `*.crussell.dev` apps. Consumed by
+  # modules/agent-secrets.nix on bee, bees, and think for stock
+  # `wrangler deploy` / `wrangler delete` and Cloudflare Access API calls.
   "cloudflare-lab-token.age".publicKeys = agentHosts;
 
   # ── Proton Pass agent token for bee ("Glen" vault) ───────────────
@@ -130,9 +132,8 @@ in
 
   # ── Forgejo CLI credentials (fj, git.crussell.io) ──────────────
   # JSON credential store (`hosts."git.crussell.io"` Application token for
-  # `glen` + `aliases."git.crussell.io:2222" = "git.crussell.io"`). Required
-  # by T3 Code's Forgejo source-control provider (`fj` + keys.json) to
-  # recognize `git.crussell.io` as Forgejo and browse/sync PRs. Deployed to
+  # `glen` + `aliases."git.crussell.io:2222" = "git.crussell.io"`). Used by
+  # `fj` (`forgejo-cli`) to authenticate against `git.crussell.io`. Deployed to
   # /run/agenix/forgejo-cli-keys (owner=crussell 0400) and materialized as
   # ~/.local/share/forgejo-cli/keys.json (0600) by modules/agent-secrets.nix
   # on bee, bees, and think.

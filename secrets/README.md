@@ -15,9 +15,9 @@ Every file is encrypted to the `crussell` admin age key **plus** the SSH ed25519
 | --- | --- | --- |
 | `aws-env.age` | Route53 DNS-challenge credentials for bees's internal wildcard certs (`/run/agenix/aws-env`) | `hosts/bees/` (Caddy) |
 | `beszel-agent-env.age` | `KEY` + `TOKEN` shared by every beszel-agent | `modules/beszel-agent.nix` (bees, bee, nas, gateway) |
-| `cloudflare-lab-token.age` | `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` — scoped `glen` token for `crussell.dev` Workers/DO deploys (no Access perms) | `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `modules/ai-harnesses.nix`, `modules/sagent.nix` |
+| `cloudflare-lab-token.age` | `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` — scoped `glen` token for `crussell.dev` Workers/DO deploys + zone-level `Access: Apps and Policies (Edit)` (for public `*.crussell.dev` Access Bypass rules) | `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `modules/ai-harnesses.nix`, `modules/sagent.nix` |
 | `discord-infra-webhook.age` | Discord `#infra` webhook (`DISCORD_WEBHOOK_URL`) for all homelab, CI, backup, and liveness alerts | `modules/freshness-checks.nix` (all hosts), `hosts/gateway/fleet-watch.nix`, `.forgejo/workflows/` |
-| `forgejo-cli-keys.age` | Forgejo CLI (`fj`) `keys.json` (`glen` Application token for `git.crussell.io` + `:2222` SSH alias, materialized to `~/.local/share/forgejo-cli/keys.json` for T3 Code PR browsing) | `modules/agent-secrets.nix` (`bee`, `bees`, `think`) |
+| `forgejo-cli-keys.age` | Forgejo CLI (`fj`) `keys.json` (`glen` Application token for `git.crussell.io` + `:2222` SSH alias, materialized to `~/.local/share/forgejo-cli/keys.json`) | `modules/agent-secrets.nix` (`bee`, `bees`, `think`) |
 | `forgejo-runner-auth-bee.age` | Runner auth token for `bee` (`services.forgejo-runner`, raw token for UUID `f1515d10-...`) | `hosts/bee/forgejo-runner.nix` |
 | `forgejo-runner-auth-bees.age` | Runner auth token for `bees` (`services.forgejo-runner`, raw token for UUID `b683cec3-...`) | `hosts/bees/forgejo-runner.nix` |
 | `forgejo-token.age` | `FORGEJO_TOKEN` — the agent's API token | login shells (`modules/server-shell.nix`), `modules/agent-secrets.nix` (`bee`, `bees`, `think`) |

@@ -467,30 +467,6 @@ dst = ".local/share/icons/hicolor/512x512/mimetypes/application-x-physcad.png"
 blob = "3aa0e562d127b337a377af8d4277a06baf0d019e1e988bc1fb802959803b4863"
 
 [[file]]
-dst = ".local/bin/t3code"
-blob = "26c1a1d0b7d9db5b882505ab52893770941ea7060ccbeaba4b618eb5c75d149d"
-
-[[file]]
-dst = ".local/share/applications/t3code.desktop"
-blob = "9f96b98c500b927bee6d4a45d7d1fc300781a0d3eca991a59a4397560284f3ab"
-
-[[file]]
-dst = ".local/share/icons/hicolor/512x512/apps/t3code.png"
-blob = "49d5693955be2d14660d2a58eb456db0971ccfbcfc8a52db0c7f866c87beffdf"
-
-[[file]]
-dst = ".local/bin/orca-desktop"
-blob = "fefe8d4fd884d8c8cf8a76f78a00e41c6517b31ca31b32dbee9e0b517be4a8ea"
-
-[[file]]
-dst = ".local/share/applications/orca-ide.desktop"
-blob = "c6415e0b866584f88ba5075e544f545d7ba52d7c7d5cb50b204430ec55b2a2d5"
-
-[[file]]
-dst = ".local/share/icons/hicolor/512x512/apps/orca-ide.png"
-blob = "d61af203949af19b2b9841184d4db9e8e39ecd822b00887cff489f36de5180d4"
-
-[[file]]
 dst = ".local/bin/thinkpad-bubblebox-check"
 blob = "7529f0cd0454dc19125874bfd015fa7ac145d61220a5e0f567464bcb2defd042"
 

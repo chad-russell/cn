@@ -50,16 +50,13 @@
 
   # Shared agent CLIs (codex, claude-code, opencode 2.x, antigravity-cli,
   # cursor-cli, forgejo-cli) + ~/.local/share/forgejo-cli/keys.json come from
-  # modules/ai-harnesses.nix; T3 Code itself stays the self-updating desktop
-  # AppImage managed by bubblebox (~/.local/bin/t3code). Hermes Desktop is the
-  # other agent UI here — a Nix package (./hermes-desktop.nix) that drives the
-  # agent on bee.
+  # modules/ai-harnesses.nix. Hermes Desktop (./hermes-desktop.nix) and Paseo
+  # Desktop (./paseo-desktop.nix) are Nix packages driving the agents.
   #
   # Keep /etc/zshenv clean on think: provider + Forgejo tokens are decrypted
   # into $XDG_RUNTIME_DIR/bubblebox/secrets/ by bubblebox [[secrets]] and
-  # injected per-tool into coding harnesses and AppImage launchers rather than
-  # exported into every shell.
-  services.t3code-nix.enable = false;
+  # injected per-tool into coding harnesses rather than exported into every
+  # shell.
   homelab.agentSecrets.exportToZshenv = false;
 
   networking.hostName = "think";
@@ -242,21 +239,19 @@
   #
   # nix-ld's library set is the same FHS set appimage-run uses (glib,
   # gtk3, nss, X11/xcb, alsa, mesa, ...), so prebuilt desktop binaries
-  # that run OUTSIDE appimage-run still load: chiefly the `t3` CLI shim
-  # T3 Code writes to ~/.t3/bin, which execs the AppImage directly
-  # through a FUSE mount, and any other Electron/AppImage payload run by
-  # hand. Without it every one of them dies on libglib-2.0.so.0.
+  # that run OUTSIDE appimage-run still load (e.g., any Electron/AppImage
+  # payload run by hand). Without it they die on libglib-2.0.so.0.
   programs.nix-ld = {
     enable = true;
-    # + fuse (libfuse.so.2): the type-2 runtime's own mount path, which
-    # the `t3` shim uses (`--appimage-mount`); image step 1.5 shipped it.
+    # + fuse (libfuse.so.2): the type-2 AppImage runtime's own mount path
+    # (`--appimage-mount`); image step 1.5 shipped it.
     libraries =
       let
         a = pkgs.appimageTools.defaultFhsEnvArgs;
       in
       a.multiPkgs pkgs ++ a.targetPkgs pkgs ++ [ pkgs.fuse ];
   };
-  # type-2 AppImages (PhysCAD, T3 Code). Their bubblebox launchers exec
+  # type-2 AppImages (PhysCAD). Their bubblebox launchers exec
   # `appimage-run` on NixOS (extract once, run in a bwrap FHS env), which
   # keeps $APPIMAGE pointing at the real file so electron-updater still
   # updates in place. binfmt also lets a bare `./Foo.AppImage` run.

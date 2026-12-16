@@ -22,10 +22,10 @@ Before building, confirm this belongs in `chad/lab`:
 
 ## 2. Access Tiers (Fail-Closed Default)
 
-Cloudflare Access is configured once for `*.crussell.dev` (Chad-only), giving instant free TLS via Universal SSL. Agents have **no** Access permissions and cannot weaken auth policies:
+Cloudflare Access is configured once for `*.crussell.dev` (Chad-only), giving instant free TLS via Universal SSL. **Fail closed by default** — never open a `*.crussell.dev` app to the public unless Chad explicitly asks for public access:
 
 - **Default (`auth`):** `<slug>.crussell.dev` (`"workers_dev": false`) — protected at Cloudflare's edge before the Worker runs. Always use this unless Chad explicitly asks for public access.
-- **Public (`pub`):** set `"workers_dev": true` and omit `routes` to publish on `https://lab-<slug>.<account>.workers.dev` (instant public HTTPS, no Access gate). If a public keeper wants `<slug>.crussell.dev`, Chad adds a 1-time `Bypass: Everyone` rule in Cloudflare Access.
+- **Public (`pub`) on `<slug>.crussell.dev`:** when Chad explicitly asks for a public `<slug>.crussell.dev` URL, `CLOUDFLARE_API_TOKEN` includes zone-level `Access: Apps and Policies (Edit)` on `crussell.dev`, so agents can directly create a zone-level Self-Hosted Access application + `Bypass: Everyone` policy via `POST https://api.cloudflare.com/client/v4/zones/<crussell.dev-zone-id>/access/apps` (no manual dashboard step needed; look up the `crussell.dev` zone ID via `GET /client/v4/zones?name=crussell.dev`). Alternatively, for throwaway public demos that don't need a custom domain, set `"workers_dev": true` and omit `routes` to publish on `https://lab-<slug>.<account>.workers.dev`.
 
 Never build username/password login screens inside lab apps. If a `*.crussell.dev` app wants the signed-in user's email, read the `Cf-Access-Authenticated-User-Email` request header.
 
@@ -83,7 +83,7 @@ Always start by copying `templates/do-app/` into `apps/<slug>/` rather than inve
    ```
 6. **Verify live URL:**
    - For `<slug>.crussell.dev` (`auth`): confirm unauthenticated `curl -sI https://<slug>.crussell.dev` returns a `302` redirect to Cloudflare Access (proving the edge gate is active).
-   - For `*.workers.dev` (`pub`): confirm `curl -sf https://lab-<slug>.<account>.workers.dev/api/health` returns `200`.
+   - For `pub` (`<slug>.crussell.dev` with Access Bypass or `*.workers.dev`): confirm `curl -sf https://<url>/api/health` returns `200`.
 7. **Update `APPS.md` and push to `main`:**
    - Add/update the row in `~/Code/lab/APPS.md` (`slug`, `title`, `tier`, `url`, `created`, `description`).
    - Commit as `Glen <glen@noreply.git.crussell.io>` and push to `main`.
@@ -101,4 +101,4 @@ rm -rf apps/<slug>
 # Remove the row from APPS.md, commit as Glen, and push to main
 ```
 
-Deleting the Worker via `wrangler delete` automatically removes its Custom Domain and Durable Object storage; git history in `chad/lab` preserves the source code if ever needed later.
+Deleting the Worker via `wrangler delete` automatically removes its Custom Domain and Durable Object storage; if a zone-level Access Bypass app was created for `<slug>.crussell.dev`, delete it via `DELETE /client/v4/zones/<zone-id>/access/apps/<app-id>` as well. Git history in `chad/lab` preserves the source code if ever needed later.
