@@ -14,15 +14,15 @@ Never hard-code a Nebula IP or the registry address. In Nix code, use `fleet = i
 4. Deploy with `nix run .#deploy -- <host>`.
 5. Verify with `systemctl status`, `journalctl`, `podman compose logs`, and HTTP checks.
 
-## System Podman Quadlet on bees (and nas)
+## System Podman Quadlet on bees
 
-Existing examples: `hosts/bees/system-bubblebox/quadlets/linkding.container` (managed by `bubblebox --system` via `hosts/bees/system-bubblebox/profile.toml`), `hosts/bees/services/papra.container`, `hosts/bees/caddy/caddy.container`, `hosts/nas/rustfs.container`.
+Existing examples: `hosts/bees/system-bubblebox/quadlets/linkding.container` (managed by `bubblebox --system` via `hosts/bees/system-bubblebox/profile.toml`), `hosts/bees/services/papra.container`, `hosts/bees/caddy/caddy.container`.
 
 1. Add a `.container` (and optional `.network` / `.volume`) file under `hosts/<host>/`.
 2. Add an `environment.etc."containers/systemd/<name>.container"` entry in a Nix module.
 3. If the container reads a bind-mounted config file or an agenix `EnvironmentFile`, register it with `services.homelab-quadlet-reload.extraWatchFiles.<name> = [ "/etc/..." ];` (e.g. `zot` watching `/etc/zot/config.json` in `hosts/bees/zot-registry.nix`).
 4. Ensure data directories/volumes in activation scripts or `systemd.tmpfiles.rules` if needed.
-5. Deploy the host. `modules/quadlet-reload.nix` (`services.homelab-quadlet-reload`, enabled on `bees` and `nas`) automatically hashes every NixOS-declared `/etc/containers/systemd/*.{container,network,volume}` plus `extraWatchFiles`, runs `systemctl daemon-reload`, and calls `systemctl try-restart` on changed units (and `systemctl start` on newly added `[Install]` containers).
+5. Deploy the host. `modules/quadlet-reload.nix` (`services.homelab-quadlet-reload`, enabled on `bees`) automatically hashes every NixOS-declared `/etc/containers/systemd/*.{container,network,volume}` plus `extraWatchFiles`, runs `systemctl daemon-reload`, and calls `systemctl try-restart` on changed units (and `systemctl start` on newly added `[Install]` containers).
 6. Add a Caddy route if externally reachable.
 
 **Quadlet reload traps (do not bypass `modules/quadlet-reload.nix`):**
@@ -31,7 +31,7 @@ Existing examples: `hosts/bees/system-bubblebox/quadlets/linkding.container` (ma
 
 ## Rootless Quadlet on bee
 
-bee's services run as rootless quadlets in crussell's user units rather than system units. Prefer declaring simple user quadlets under `hosts/bee/bubblebox/` (`[[dirs]]` + `[[quadlets]]`, see `hosts/bee/bubblebox/profile.toml` for `filebrowser.container`), or copy `hosts/bee/tastyquant.nix` for home-dir deployment checkouts with custom timers, and keep to the [home directory layout](home-directory-layout.md). Operating notes are in [hosts/bee/README.md](../hosts/bee/README.md).
+bee's services run as rootless quadlets in crussell's user units rather than system units. Prefer declaring simple user quadlets under `hosts/bee/bubblebox/` (`[[dirs]]` + `[[quadlets]]`, see `hosts/bee/bubblebox/profile.toml` for `comfylab.container`), or copy `hosts/bee/tastyquant.nix` for home-dir deployment checkouts with custom timers, and keep to the [home directory layout](home-directory-layout.md). Operating notes are in [hosts/bee/README.md](../hosts/bee/README.md).
 
 ## Caddy Route Change
 

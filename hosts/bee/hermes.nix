@@ -199,7 +199,7 @@ in
         # the self-hosted gloo proxy on bees is retired. Model IDs carry
         # the gloo- prefix on the platform API. Never use for personal
         # tasks; Z.AI (zai-coding) is the personal default.
-        # Shared catalog lives in lib/models.nix (also consumed by modules/dsh.nix).
+        # Shared catalog lives in lib/models.nix.
         gloo = {
           api = models.glooBase;
           key_env = "GLOO_API_KEY";

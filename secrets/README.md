@@ -15,30 +15,27 @@ Every file is encrypted to the single age key below. "Consumed by" is where the 
 | --- | --- | --- |
 | `aws-env.age` | Route53 DNS-challenge credentials for bees's internal wildcard certs (`/run/agenix/aws-env`) | `hosts/bees/` (Caddy) |
 | `beszel-agent-env.age` | `KEY` + `TOKEN` shared by every beszel-agent | `modules/beszel-agent.nix` (bees, bee, nas, gateway) |
-| `chex-mix-timer-env.age` | Web Push VAPID key pair | `hosts/bees/chex-mix-timer.nix` |
 | `cloudflare-lab-token.age` | `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` — scoped `glen` token for `crussell.dev` Workers/DO deploys (no Access perms) | `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `modules/ai-harnesses.nix`, `modules/sagent.nix` |
 | `discord-infra-webhook.age` | Discord webhook for the bees liveness watch | `hosts/gateway/bees-watch.nix` |
 | `forgejo-cli-keys.age` | Forgejo CLI (`fj`) `keys.json` (`glen` Application token for `git.crussell.io` + `:2222` SSH alias, materialized to `~/.local/share/forgejo-cli/keys.json` for T3 Code PR browsing) | `modules/agent-secrets.nix` (`bee`, `bees`, `think`) |
 | `forgejo-runner-auth-bee.age` | Runner auth token for `bee` (`services.forgejo-runner`, raw token for UUID `f1515d10-...`) | `hosts/bee/forgejo-runner.nix` |
 | `forgejo-runner-auth-bees.age` | Runner auth token for `bees` (`services.forgejo-runner`, raw token for UUID `b683cec3-...`) | `hosts/bees/forgejo-runner.nix` |
-| `forgejo-token.age` | `FORGEJO_TOKEN` — the agent's API token | login shells (`modules/server-shell.nix`), `modules/agent-secrets.nix` (`bee`, `bees`, `think`), dsh-web (`modules/dsh.nix`) |
+| `forgejo-token.age` | `FORGEJO_TOKEN` — the agent's API token | login shells (`modules/server-shell.nix`), `modules/agent-secrets.nix` (`bee`, `bees`, `think`) |
 | `gloo-api-key.age` | `GLOO_API_KEY` — Gloo AI platform access for work sessions and the Hermes gateway | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `hosts/bee/` |
 | `harmonia-signing-key.age` | Nix binary cache private signing key (`nix-cache.internal.crussell.io-1`) | `hosts/bees/harmonia.nix` |
 | `hermes-bee-env-glen.age` | Hermes Agent gateway environment on bee | `hosts/bee/` |
 | `hindsight-env.age` | `HINDSIGHT_API_LLM_API_KEY` + `HINDSIGHT_CP_ACCESS_KEY` | `hosts/bee/bubblebox/profile.toml` (bubblebox `[[secrets]]`) |
 | `kaneo-env.age` | Kaneo `POSTGRES_PASSWORD` + `AUTH_SECRET` | `hosts/bees/kaneo.nix` |
 | `monarch-session.age` | Monarch Money session (monarch-mcp-server token JSON; cookie expires after months — refresh with `monarch-login` + `monarch-session-encrypt`) | `modules/monarch.nix` (`bee`, `bees`, `think`) |
-| `openobserve-env.age` | OpenObserve root login (also the OTLP basic auth for every Vector shipper) and S3 keys that **duplicate `rustfs-env.age` — rotate both together** | `hosts/bees/`, `modules/vector-log-shipper.nix` (all four hosts) |
-| `openrouter-api-key.age` | OpenRouter API key | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `modules/dsh.nix` |
+| `openrouter-api-key.age` | OpenRouter API key | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`) |
 | `papra-env.age` | Papra `AUTH_SECRET` | `hosts/bees/services.nix` |
 | `proton-pass-env.age` | Proton Pass agent token + encryption key for bee | `hosts/bee/` |
 | `restic-password-bee.age` | Restic repository password for `bee` | `hosts/bee/backup.nix` (`modules/restic-backup.nix`) |
 | `restic-password-bees.age` | Restic repository password for `bees` | `hosts/bees/backup.nix` (`modules/restic-backup.nix`) |
 | `restic-password-think.age` | Restic repository password for `think` | `hosts/think/backup.nix` (`modules/restic-backup.nix`) |
 | `restic-s3-credentials.age` | S3 credentials shared by all machines | `modules/restic-backup.nix`, `hosts/bees/` |
-| `rustfs-env.age` | `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` for the nas S3 instance | `hosts/nas/rustfs.nix` |
 | `tastyquant-env.age` | TastyTrade credentials for tastyquant | `hosts/bee/tastyquant.nix` |
-| `zai-api-key.age` | Z.AI API key | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `modules/dsh.nix`, `hosts/bee/tastyquant.nix` |
+| `zai-api-key.age` | Z.AI API key | login shells, `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `hosts/bee/tastyquant.nix` |
 
 ## One Age Key for the Fleet
 
@@ -56,7 +53,7 @@ The `think` laptop has it too: the identity lives in `home`, which the 2026-12-0
 
 - **Forgejo agent token** (`forgejo-token.age`): mint a new one on the gateway — `forgejo admin user generate-access-token -u glen -t <name> --scopes ...`, run as the `forgejo` user with `FORGEJO_WORK_DIR=/var/lib/forgejo` — then re-encrypt the agenix file. Exact scopes are recorded in `secrets.nix`.
 - **Beszel agent token** (`beszel-agent-env.age`): create a new token in the hub UI, re-encrypt the file, and redeploy all hosts (see [hosts/bees/README.md](../hosts/bees/README.md#beszel-resource-monitoring)).
-- **Kaneo and Chex Mix Timer** keys have per-service procedures in their `secrets.nix` comments and in [docs/kaneo/README.md](../docs/kaneo/README.md).
+- **Kaneo** keys have a per-service procedure in `secrets.nix` comments and in [docs/kaneo/README.md](../docs/kaneo/README.md).
 
 ## Adding a Secret
 

@@ -6,7 +6,7 @@
 # Compares pinned versions in this repository (Nix packages, pinned flake tags,
 # manually-pinned quadlet container images, and the HA Nebula add-on Dockerfile)
 # against the latest upstream stable releases. Skips alphas/betas/RCs unless
-# the current pin itself is a prerelease (e.g. dsh).
+# the current pin itself is a prerelease.
 #
 # Usage:
 #   ./scripts/check-updates.sh [--notify-ntfy <url>]
@@ -273,7 +273,7 @@ fetch_github_latest() {
   if [[ "$allow_pre" != "true" ]]; then
     # Fast path: /releases/latest handles repos with many canary/prerelease
     # tags (e.g. hermes-agent) in a single API call. Validate the tag shape so
-    # unmarked RCs (e.g. openobserve v1.3.0-rc1) or sub-package releases
+    # unmarked RCs (e.g. v1.3.0-rc1) or sub-package releases
     # (e.g. kaneo cli-v0.2.0) fall through to the filtered release list.
     if body="$(fetch_json "https://api.github.com/repos/${repo}/releases/latest" "${gh_headers[@]}")"; then
       ver="$(printf '%s' "$body" | jq -r '
@@ -735,10 +735,6 @@ print_table4() {
 }
 
 # ── 1. Upstream pinned versions ─────────────────────────────────────────
-check_component "dsh" \
-  "$(extract_nix_version pkgs/dsh/default.nix)" \
-  npm "@deepseek-ai/dsh"
-
 check_component "bubblebox" \
   "$(extract_nix_version pkgs/bubblebox/default.nix)" \
   forgejo "chad/bubblebox"
@@ -768,19 +764,6 @@ check_component "jellyfin" \
 check_component "zot" \
   "$(extract_container_tag "$(find_bees_container zot.container)")" \
   github "project-zot/zot"
-
-check_component "openobserve" \
-  "$(extract_container_comment_version "$(find_bees_container openobserve.container)")" \
-  github "openobserve/openobserve"
-
-check_component "chex-mix-timer-redis" \
-  "$(extract_container_tag "$(find_bees_container chex-mix-timer-redis.container)")" \
-  github "redis/redis" \
-  major
-
-check_component "rustfs" \
-  "$(extract_container_comment_version hosts/nas/rustfs.container)" \
-  github "rustfs/rustfs"
 
 check_component "ha-nebula-alpine" \
   "$(extract_dockerfile_from_tag hosts/homeassistant/addons/nebula/Dockerfile)" \

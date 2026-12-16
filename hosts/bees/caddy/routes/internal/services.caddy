@@ -15,11 +15,6 @@ handle @ntfy {
     reverse_proxy 127.0.0.1:8090
 }
 
-@dsh host dsh.internal.crussell.io
-handle @dsh {
-    reverse_proxy @bee.nebula@:3080
-}
-
 # trades.internal -> tastyquant v3 (single container on bee :3320,
 # declarative via hosts/bee/tastyquant.nix; replaced v2 4-container stack 2026-12-15).
 # Nebula/LAN only, never public.
@@ -33,12 +28,6 @@ handle @trades {
 @nsfw host nsfw.internal.crussell.io
 handle @nsfw {
     reverse_proxy 127.0.0.1:8097
-}
-
-# FileBrowser Quantum (bee — plans, docs, artifacts)
-@files host files.internal.crussell.io
-handle @files {
-    reverse_proxy @bee.nebula@:8093
 }
 
 # Hermes kanban dashboard + hermes-dashboard.service RETIRED 2026-11-06

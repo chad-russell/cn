@@ -375,10 +375,6 @@ src = "../../../secrets/hindsight-env.age"
 mode = 256
 
 [[dir]]
-path = "filebrowser/data"
-mode = 504
-
-[[dir]]
 path = "comfylab-data/env"
 mode = 504
 
@@ -389,10 +385,6 @@ mode = 504
 [[dir]]
 path = "comfylab-data/ssh"
 mode = 448
-
-[[quadlet]]
-name = "filebrowser.container"
-blob = "d1dd151ec54eebc67668fe34fefddb4c033381a142a79e7f83a26c683dcc52d2"
 
 [[quadlet]]
 name = "comfylab.container"

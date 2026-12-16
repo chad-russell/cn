@@ -41,19 +41,9 @@
     ./nfs-exports.nix
     ./samba.nix
     ./btrfs-maintenance.nix
-    # Shared RustFS S3 (10.10.0.3:9000). Consumer: OpenObserve on bees.
-    # When to use it vs a per-project sidecar: hosts/nas/README.md.
-    ./rustfs.nix
     ../../modules/nebula-client.nix
     ../../modules/beszel-agent.nix
-    ../../modules/vector-log-shipper.nix
     ../../modules/wol-enable.nix
-    # Automatic daemon-reload + try-restart of NixOS-declared system quadlets
-    # (rustfs.container) on switch
-    ../../modules/quadlet-reload.nix
-    {
-      services.homelab-quadlet-reload.enable = true;
-    }
   ];
 
   # Arm both I226-V ports for WoL (target half of hosts/bee/wol-watch.nix).

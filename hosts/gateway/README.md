@@ -25,7 +25,6 @@ Public edge of the homelab: terminates TLS for all `*.crussell.io` hostnames (Le
 | `bees-watch.timer` | system | timer every 2 min | Off-box ping of `bees` (`10.10.0.6`); alerts Discord `#infra` via webhook after 3 consecutive misses (~6 min) |
 | `fail2ban.service` | system | watches `:22` | SSH brute-force protection (`maxretry = 5`, incremental backoff) |
 | `beszel-agent.service` | system | outbound WebSocket | Host metrics pushed to `beszel.internal.crussell.io` over Nebula |
-| `vector.service` | system | outbound (`10.10.0.6:5080`) | Journald → OpenObserve log shipper over Nebula |
 
 ### Public Routes (`*.crussell.io`)
 
@@ -36,9 +35,7 @@ Configured in `hosts/gateway/caddy.nix` (public DNS `*.crussell.io` → `178.156
 | `homeassistant.crussell.io` | `10.10.0.51:8123` | Home Assistant (direct over Nebula; `10.10.0.2` in HA `trusted_proxies`) |
 | `jellyfin.crussell.io` | `10.10.0.6:8096` | Jellyfin (`bees`) |
 | `photos.crussell.io` | `10.10.0.6:2283` | Immich (`bees`) |
-| `chex-mix-timer.crussell.io` | `10.10.0.6:8732` | Chex Mix Timer holiday PWA (`bees`) |
 | `kaneo.crussell.io` | `10.10.0.6:5173` | Kaneo PM (`bees`, WebSockets supported) |
-| `glen.crussell.io` | static `/srv/glen-site` | Google OAuth consent branding + privacy policy |
 | `git.crussell.io` | `127.0.0.1:3000` | Forgejo (`gateway`); Git-over-SSH uses `:2222` directly |
 
 ## Operations & Traps
@@ -49,7 +46,7 @@ Configured in `hosts/gateway/caddy.nix` (public DNS `*.crussell.io` → `178.156
   - Read CI job logs from any host with gateway root SSH: `scripts/ci-log.sh [run]` (reads zstd logs from Forgejo `actions_log`; see [docs/change-workflow.md](../../docs/change-workflow.md)).
   - Rotate the agent API token here as the `forgejo` user ([secrets/README.md](../../secrets/README.md)).
   - Backups and restore procedure: [docs/forgejo-backup/](../../docs/forgejo-backup/README.md).
-- **Minimal-secrets VPS posture:** Public TLS needs no credentials (HTTP-01), and Forgejo dumps are pulled off-box by `bees` so no S3 keys live here. The only agenix secrets on gateway are `discord-infra-webhook.age` (`bees-watch`), `beszel-agent-env.age`, and `openobserve-env.age` (Vector log shipper).
+- **Minimal-secrets VPS posture:** Public TLS needs no credentials (HTTP-01), and Forgejo dumps are pulled off-box by `bees` so no S3 keys live here. The only agenix secrets on gateway are `discord-infra-webhook.age` (`bees-watch`) and `beszel-agent-env.age`.
 - **Reinstall & manual state:** Destructive reinstall (preserves public IP): `nix run .#install -- gateway --i-understand-this-wipes-the-disk`. Afterward, place Nebula certs (`/etc/nebula/` from `nebula/pki/hetzner-lighthouse.*`) and the age identity (`/home/crussell/.config/age/key.txt`) by hand ([nebula/README.md](../../nebula/README.md), [secrets/README.md](../../secrets/README.md)).
 
 ## Source Files
@@ -62,4 +59,4 @@ All paths are relative to `hosts/gateway/`; `configuration.nix` imports each hos
 - `forgejo.nix` — Forgejo (`git.crussell.io`, built-in SSH `:2222`)
 - `forgejo-dump-bounded.nix` — nightly bounded Forgejo dump (retain 3)
 - `bees-watch.nix` — off-box `bees` liveness probe → Discord `#infra`
-- **Shared modules (`modules/`):** `base-server.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `freshness-checks.nix` (does **not** import `nebula-client.nix`)
+- **Shared modules (`modules/`):** `base-server.nix`, `beszel-agent.nix`, `freshness-checks.nix` (does **not** import `nebula-client.nix`)

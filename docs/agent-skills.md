@@ -13,7 +13,7 @@ How coding-agent skills (`SKILL.md` folders) reach `bee`, `bees`, and `think`, a
 
 Everything lands in two roots, which between them cover every harness we run:
 
-- `~/.agents/skills` — Codex, Antigravity (`agy`), Cursor, dsh/Hermes
+- `~/.agents/skills` — Codex, Antigravity (`agy`), Cursor, Hermes
 - `~/.claude/skills` — Claude Code, OpenCode, Cursor
 
 The old extra roots (`~/.codex/skills`, `~/.config/opencode/skills`, `~/.gemini/config/skills`) are no longer written; `modules/agent-skills.nix` sweeps the links it or earlier hand setup left there.

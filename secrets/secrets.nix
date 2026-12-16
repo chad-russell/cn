@@ -95,8 +95,8 @@ in
   # ── Forgejo API token (tea, git.crussell.io) ───────────────────
   # FORGEJO_TOKEN (single line) — scoped write:repository, write:issue,
   # read:issue, write:user, read:user. Exported to login shells by the
-  # zshenv cache (modules/server-shell.nix) and to dsh-web via
-  # EnvironmentFile (modules/dsh.nix).
+  # zshenv cache (modules/server-shell.nix) and agent harnesses via
+  # modules/agent-secrets.nix.
   "forgejo-token.age".publicKeys = [ crussell ];
 
   # ── Harmonia Nix binary cache signing key (bees) ───────────────
@@ -112,25 +112,6 @@ in
   # (work provider). Historical name kept to avoid re-encrypting.
   "hermes-bee-env-glen.age".publicKeys = [ crussell ];
 
-  # ── Central logging: OpenObserve (bees) + RustFS (nas) ──────────
-  # openobserve-env: ZO_ROOT_USER_EMAIL / ZO_ROOT_USER_PASSWORD (UI
-  # login AND OTLP basic auth for every Vector shipper — consumed on
-  # all four NixOS hosts via modules/vector-log-shipper.nix and by the
-  # bees quadlet in hosts/bees/openobserve.nix) plus
-  # ZO_S3_ACCESS_KEY / ZO_S3_SECRET_KEY. The S3 values DUPLICATE
-  # rustfs-env.age below — rotate both files together.
-  # PASSWORD POLICY (boot-enforced, 2026-09-25 lesson): OpenObserve
-  # rejects weak ZO_ROOT_USER_PASSWORD at startup (8-128 chars,
-  # lower+upper+digit+special) — the failure surfaces as the misleading
-  # panic "backend job init failed: channel closed". Generated values
-  # must guarantee all four character classes.
-  "openobserve-env.age".publicKeys = [ crussell ];
-
-  # rustfs-env: RUSTFS_ACCESS_KEY / RUSTFS_SECRET_KEY for the shared
-  # nas instance (hosts/nas/rustfs.nix). Values mirrored as ZO_S3_* in
-  # openobserve-env.age.
-  "rustfs-env.age".publicKeys = [ crussell ];
-
   # ── Kaneo (kaneo.app) on bees — kaneo.crussell.io ────────────────
   # kaneo-env: POSTGRES_PASSWORD + AUTH_SECRET for the Kaneo stack
   # (both openssl rand -hex 32; the same file feeds kaneo.container and
@@ -141,29 +122,6 @@ in
   # regenerating both the file and the postgres volume; see
   # docs/kaneo/README.md § Secrets.
   "kaneo-env.age".publicKeys = [ crussell ];
-
-  # ── Chex Mix Timer on bees — chex-mix-timer.crussell.io ─────────
-  # chex-mix-timer-env: VAPID_PUBLIC_KEY + VAPID_PRIVATE_KEY (P-256
-  # pair, base64url: 65-byte uncompressed point + RAW 32-byte scalar) that
-  # sign the app's Web Push messages. Consumed by
-  # chex-mix-timer-backend.container.
-  #
-  # History: the k4-era pair died with k4. The first relaunch pair
-  # (2026-12-03 20:27) was INVALID — the "private key" was sliced off the
-  # tail of a PKCS#8 DER export, which on current Node ends with the
-  # PUBLIC key, so every push was rejected 403 for the ~hour it was live.
-  # Replaced the same night by a pair generated with the app's
-  # `scripts/vapid-keys.mjs`, which proves the pair before writing it.
-  #
-  # Rotating: `node scripts/vapid-keys.mjs ./env` → `age -r <crussell
-  # key>` → this file. Verify the DECRYPTED result before deploying:
-  #   age -d -i ~/.config/age/key.txt secrets/chex-mix-timer-env.age >/tmp/e
-  #   node scripts/vapid-keys.mjs --verify /tmp/e
-  # Deploys do not restart quadlet units by themselves; the
-  # chex-mix-timer-secret-sync oneshot restarts the backend on the next
-  # switch or boot if it is not running on this file (hosts/bees/
-  # chex-mix-timer.nix).
-  "chex-mix-timer-env.age".publicKeys = [ crussell ];
 
   # ── Papra document manager on bees — papra.internal.crussell.io ──
   # AUTH_SECRET migrated from the imperative /var/lib/papra/auth.env

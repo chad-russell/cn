@@ -1,11 +1,11 @@
 # ── Shared Agent & Provider Secrets ─────────────────────────────────
 #
 # User-readable agenix secrets for coding harnesses (T3 Code, OpenCode,
-# Codex, Claude Code, dsh) and zsh shells on bee, bees, and think.
+# Codex, Claude Code) and zsh shells on bee, bees, and think.
 # Env files hold a single `KEY=value` line; owner crussell (0400) lets
 # systemd user units (t3code-nix.service), desktop launchers (think's
 # t3code wrapper), and /etc/zshenv read them directly from /run/agenix
-# (tmpfs, never persistent disk). System services (dsh-web, tastyquant)
+# (tmpfs, never persistent disk). System services (tastyquant)
 # run as root and still read them cleanly.
 #
 # `forgejo-cli-keys` holds `fj`'s `keys.json` (`git.crussell.io` + `:2222`

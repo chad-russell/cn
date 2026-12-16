@@ -93,4 +93,10 @@
 
   # ── NFS client support ───────────────────────────────────────────
   services.rpcbind.enable = true;
+
+  # ── Journald retention ───────────────────────────────────────────
+  # Keep ample local journal history on every server (replaces central log shipping).
+  services.journald.settings.Journal = {
+    SystemMaxUse = "2G";
+  };
 }

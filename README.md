@@ -13,10 +13,10 @@ runbooks (`hosts/*/README.md`) and reference docs under `docs/`.
 
 | Host | Hardware | Role |
 | --- | --- | --- |
-| `bee` | Beelink mini PC | Dev server + local Nebula lighthouse (dsh, Hermes, hindsight, filebrowser, toolkit services) |
+| `bee` | Beelink mini PC | Dev server + local Nebula lighthouse (Hermes, hindsight, toolkit services) |
 | `bees` | Production server | Shared + media + internal services behind Caddy ingress (Immich, Jellyfin, *arr, linkding, papra, ntfy, Kaneo, …) |
 | `gateway` | Hetzner Cloud VPS | Public TLS ingress (Caddy, HTTP-01), Nebula lighthouse/relay |
-| `nas` | NFS storage server | NFS + Samba exports, shared RustFS S3 (10.10.0.3:9000), btrfs maintenance |
+| `nas` | NFS storage server | NFS + Samba exports, btrfs maintenance |
 | `homeassistant` | HAOS appliance | Home Assistant OS + local Nebula add-on, incident notes |
 | `think` | ThinkPad | NixOS laptop (`hosts/think/`, applied on the laptop, not a deploy target; includes bubblebox/`cjust` user layer) |
 
@@ -29,9 +29,9 @@ Host addressing and deploy metadata live in [`lib/host-meta.nix`](lib/host-meta.
 ```text
 flake.nix              # hosts, deploy/install apps, checks
 hosts/                 # per-machine NixOS configs + server-bubblebox/ shared CLI profile; bees, bee, nas, gateway, think have README runbooks
-modules/               # shared NixOS modules (nebula, restic, vector, …)
+modules/               # shared NixOS modules (nebula, restic, …)
 lib/                   # host-meta.nix, fleet.nix (addresses + placeholders), nfs-mount helper
-pkgs/                  # in-repo packages (dsh, bubblebox)
+pkgs/                  # in-repo packages (bubblebox, publish-artifact, monarch)
 nebula/                # overlay network PKI, configs, scripts, reference
 scripts/               # deploy.sh, ci-log.sh, check-repo.sh, check-updates.sh, verify-immich.sh
 docs/                  # reference docs (change-workflow, adding-a-service, home-directory-layout,

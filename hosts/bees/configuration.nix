@@ -29,13 +29,6 @@
     # Kaneo PM (kaneo.crussell.io) — version-pinned quadlet stack +
     # containerized Postgres 16 + nightly pg_dump (docs/kaneo/README.md)
     ./kaneo.nix
-    # Chex Mix Timer holiday PWA (chex-mix-timer.crussell.io) — GHCR
-    # frontend/backend + redis quadlet stack (hosts/bees/chex-mix-timer.nix)
-    ./chex-mix-timer.nix
-    # Central log search (openobserve quadlet, 10.10.0.6:5080, fed by the
-    # fleet-wide Vector shipper; parquet in RustFS on nas)
-    ./openobserve.nix
-    ../../modules/vector-log-shipper.nix
     # sagent + preview CLIs and sagent serve user unit on 10.10.0.6:7474
     ../../modules/sagent.nix
     {
@@ -75,8 +68,7 @@
     )
     # Nightly podman auto-update for system quadlets that set
     # AutoUpdate=registry (linkding, papra, sonarr, radarr, prowlarr,
-    # qbittorrent, chex-mix-timer-{frontend,backend}); unlabeled quadlets
-    # are never touched
+    # qbittorrent); unlabeled quadlets are never touched
     ../../modules/podman-auto-update.nix
     {
       services.homelab-podman-auto-update = {
