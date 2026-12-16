@@ -158,6 +158,12 @@
   # ── nix-ld — run dynamically-linked foreign binaries (npm/bun globals) ─
   programs.nix-ld.enable = true;
 
+  # ── User-scope bubblebox (per-host overlay) ──────────────────────
+  # Inherits hosts/server-bubblebox/ (shared server packages, dotfiles, and GC
+  # units) and adds bees-only durable state directories and rootless Podman
+  # quadlets (`wankbank.container`).
+  services.homelab-bubblebox.hostProfileDir = "bees/bubblebox";
+
   # ── System-scope bubblebox (kernel composefs + direct-exec + quadlets) ─
   # Runs `bubblebox --system` via per-host overlay `hosts/bees/system-bubblebox/`
   # (inherits shared static direct-exec binaries from `hosts/system-bubblebox/`

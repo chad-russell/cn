@@ -114,6 +114,7 @@ required_bubblebox_dirs = [
     (root / "hosts" / "think" / "bubblebox", True),
     (root / "hosts" / "server-bubblebox", True),
     (root / "hosts" / "bee" / "bubblebox", True),
+    (root / "hosts" / "bees" / "bubblebox", True),
     (root / "hosts" / "system-bubblebox", True),
     (root / "hosts" / "bees" / "system-bubblebox", True),
 ]
