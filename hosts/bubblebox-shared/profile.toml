@@ -63,7 +63,7 @@ enable = true
 # Every skill dir under files/agent-skills/ is linked file-by-file into both
 # skill roots the coding harnesses read: ~/.agents/skills (Codex, Antigravity,
 # Cursor, Hermes) and ~/.claude/skills (Claude Code, OpenCode, Cursor).
-# Per-file links leave tool-installed skills (Paseo, Orca, hindsight) in the
+# Per-file links leave tool-installed skills (Paseo, hindsight) in the
 # same dirs alone, and a skill removed here is unlinked on the next apply.
 # Host-only skills live in that host's profile with per-skill dst entries:
 # a second entry with the same dst would REPLACE this one (include merging

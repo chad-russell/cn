@@ -7,11 +7,7 @@
 }:
 
 let
-  cfg = config.services.t3code-nix;
   agents = llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
-  # Resolve harnesses from the host profile.
-  t3code = agents.t3code.override { providerPackages = [ ]; };
-  t3Port = "3773";
 
   # Add the installer alias without rebuilding Numtide's cached package.
   cursor = pkgs.symlinkJoin {
@@ -23,9 +19,8 @@ let
   };
 
   # numtide ships OpenCode 2.x as `opencode2` (the `opencode` package stays on
-  # 1.x, which T3 Code flags as "Limited support"). T3 looks up `opencode` on
-  # PATH, and 2.x converts the shared database on first run, so 1.x and 2.x
-  # must not coexist: expose 2.x under the plain name instead.
+  # 1.x). 2.x converts the shared database on first run, so 1.x and 2.x must
+  # not coexist: expose 2.x under the plain `opencode` name instead.
   opencode = pkgs.runCommand "opencode-${agents.opencode2.version}" { } ''
     mkdir -p $out/bin
     ln -s ${agents.opencode2}/bin/opencode2 $out/bin/opencode
@@ -86,17 +81,11 @@ in
     ./monarch.nix
   ];
 
-  options.services.t3code-nix.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = true;
-    description = "Install the headless T3 Code server CLI and run t3code-nix.service (servers only; disable on desktop hosts using the T3 Code AppImage).";
-  };
-
   config = {
     # Shared coding-agent CLIs across bee, bees, and think so every NixOS host
-    # tracks the same pinned harness versions. `forgejo-cli` (`fj`) is needed
-    # alongside ~/.local/share/forgejo-cli/keys.json (modules/agent-secrets.nix)
-    # so T3 Code recognizes git.crussell.io as Forgejo and can browse/sync PRs.
+    # tracks the same pinned harness versions. `forgejo-cli` (`fj`) is paired
+    # with ~/.local/share/forgejo-cli/keys.json (modules/agent-secrets.nix) for
+    # `git.crussell.io`.
     environment.systemPackages = [
       (wrapWithAgentSecrets agents.codex)
       (wrapWithAgentSecrets agents.claude-code)
@@ -109,49 +98,7 @@ in
       # Publish HTML/diagrams to artifacts.internal.crussell.io from any host
       # (uploads to bee's artifacts-server; see hosts/bee/artifacts.nix).
       (pkgs.callPackage ../pkgs/publish-artifact { })
-    ]
-    ++ lib.optional cfg.enable t3code;
-
-    # Keep the user manager running at boot without an SSH session (servers).
-    users.users.crussell.linger = lib.mkIf cfg.enable true;
-
-    systemd.user.services.t3code-nix = lib.mkIf cfg.enable {
-      description = "T3 Code server (Nix)";
-      wantedBy = [ "default.target" ];
-      # User-manager alert-failure@ template from modules/freshness-checks.nix.
-      onFailure = [ "alert-failure@t3code-nix.service" ];
-      unitConfig.ConditionUser = "crussell";
-      # Clear T3 Code's 1h negative unknown-remote cache when forgejo-cli changes.
-      restartTriggers = [ pkgs.forgejo-cli ];
-      environment.PATH = lib.mkForce "/run/wrappers/bin:/run/current-system/sw/bin";
-      serviceConfig = {
-        WorkingDirectory = "%h";
-        # Provider + Forgejo tokens for harnesses spawned by T3 Code (OpenCode's
-        # {env:GLOO_API_KEY}, etc.). Boot-started user units don't source
-        # /etc/zshenv, so load the four shared agenix env files directly.
-        EnvironmentFile = [
-          config.age.secrets.zai-api-key.path
-          config.age.secrets.gloo-api-key.path
-          config.age.secrets.openrouter-api-key.path
-          config.age.secrets.forgejo-token.path
-          config.age.secrets.cloudflare-lab-token.path
-        ];
-        # Let an existing SSH-managed server finish before taking over its
-        # port and ~/.t3 data. A busy port skips startup without a retry loop.
-        ExecCondition = pkgs.writeShellScript "t3code-port-available" ''
-          listeners=$(${pkgs.iproute2}/bin/ss -Hlt 'sport = :${t3Port}') || exit 255
-          if [ -n "$listeners" ]; then
-            echo "T3 Code port ${t3Port} is in use. Leaving the existing listener running."
-            exit 1
-          fi
-        '';
-        ExecStart =
-          "${t3code}/bin/t3 --mode desktop --no-browser "
-          + "--host 127.0.0.1 --port ${t3Port} --base-dir %h/.t3";
-        Restart = "on-failure";
-        RestartSec = "5s";
-      };
-    };
+    ];
 
     # Use Numtide's signed builds for the pinned harness packages.
     nix.settings = {

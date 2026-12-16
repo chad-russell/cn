@@ -29,7 +29,6 @@ export GIO_EXTRA_MODULES=
 # Provider + Forgejo secrets (ZHIPU_API_KEY, OPENROUTER_API_KEY, GLOO_API_KEY,
 # FORGEJO_TOKEN) are NOT exported globally in shells on think: bubblebox
 # [[secrets]] decrypts them into $XDG_RUNTIME_DIR/bubblebox/secrets/ and only
-# coding harnesses (wrapped by modules/ai-harnesses.nix) and desktop launchers
-# (~/.local/bin/t3code, ~/.local/bin/orca-desktop) load them per-process.
+# coding harnesses (wrapped by modules/ai-harnesses.nix) load them per-process.
 
 . "$HOME/.cargo/env"

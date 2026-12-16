@@ -161,22 +161,16 @@ dst = ".config/bubblebox/entrypoints/restic.toml"
 [[files]]
 dst = ".local/bin/zen-browser"
 
-# Self-updating AppImage launchers (PhysCAD, T3 Code, Orca). The AppImage
-# payloads stay out of the bubblebox store under ~/.local/opt/ and update
-# themselves via electron-updater; these launchers bootstrap missing payloads
-# (manifest-verified sha512 + size) and keep menu Exec= paths stable.
+# Self-updating AppImage launcher (PhysCAD). The AppImage payload stays out of
+# the bubblebox store under ~/.local/opt/ and updates itself via
+# electron-updater; this launcher bootstraps missing payloads (manifest-verified
+# sha512 + size) and keeps menu Exec= paths stable.
 [[files]]
 dst = ".local/bin/physcad"
 
-[[files]]
-dst = ".local/bin/t3code"
-
-[[files]]
-dst = ".local/bin/orca-desktop"
-
-# Desktop integration for the self-updating AppImages above (kind = "dir"
-# creates per-file store symlinks and leaves app-owned files like
-# com.t3tools.T3Code.desktop and Flatpak exports untouched).
+# Desktop integration for the self-updating AppImage above (kind = "dir"
+# creates per-file store symlinks and leaves app-owned files and Flatpak
+# exports untouched).
 #
 # Bubblebox-packaged GUI tools (ghostty, wezterm) no longer need entries here:
 # bubblebox >= 0.6.0 auto-exports their `<source>/<pkg>/desktop/*.desktop`
@@ -255,8 +249,8 @@ enable = true
 
 # -- Age-encrypted secrets decrypted into tmpfs ($XDG_RUNTIME_DIR/bubblebox/secrets/) --
 # Uses the fleet identity at ~/.config/age/key.txt. Plaintext never touches the
-# CAS store or profile.lock; injected per-tool into coding harnesses, AppImage
-# launchers (t3code, orca-desktop), and restic instead of leaking via /etc/zshenv.
+# CAS store or profile.lock; injected per-tool into coding harnesses and restic
+# instead of leaking via /etc/zshenv.
 [[secrets]]
 name = "zai-api-key"
 src = "../../../secrets/zai-api-key.age"

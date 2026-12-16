@@ -44,7 +44,7 @@
       # v2 portfolio.db and executor audit chain.
       "/home/crussell/tastyquant-data"
 
-      # Sweatshop retired 2026-12-12 (superseded by Orca + sagent);
+      # Sweatshop retired 2026-12-12 (superseded by Paseo + sagent);
       # historical ~/sweatshop-data snapshots remain in NAS + S3 restic repos.
 
       # comfylab (hosts/bee/bubblebox/profile.toml): sqlite gallery + cached images,
