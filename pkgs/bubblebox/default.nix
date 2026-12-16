@@ -17,11 +17,11 @@
 
 stdenvNoCC.mkDerivation rec {
   pname = "bubblebox";
-  version = "0.6.1";
+  version = "0.7.0";
 
   src = fetchurl {
     url = "https://git.crussell.io/chad/bubblebox/releases/download/v${version}/bubblebox-v${version}-linux-x86_64.tar.gz";
-    hash = "sha256-VxYXav1CBX78Nxrn2WiApvVa3bvuw8m0ZthYW2W0l4s=";
+    hash = "sha256-o54rk7kXBW4gDudzf6unJMahTyw+EjAuRwclaCBx2HM=";
   };
 
   nativeBuildInputs = [ autoPatchelfHook ];

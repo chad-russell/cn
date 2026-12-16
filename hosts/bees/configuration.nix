@@ -24,7 +24,6 @@
     ./immich-quadlet.nix
     ./nsfw-suite.nix
     ./caddy.nix
-    ./services.nix
     # Kaneo PM (kaneo.crussell.io) — version-pinned quadlet stack +
     # containerized Postgres 16 + nightly pg_dump (docs/kaneo/README.md)
     ./kaneo.nix
@@ -166,11 +165,18 @@
   # ── System-scope bubblebox (kernel composefs + direct-exec + quadlets) ─
   # Runs `bubblebox --system` via per-host overlay `hosts/bees/system-bubblebox/`
   # (inherits shared static direct-exec binaries from `hosts/system-bubblebox/`
-  # and manages bees rootful Podman quadlets such as `linkding.container`).
+  # and manages bees rootful Podman quadlets such as `linkding.container` and
+  # `papra.container`).
   services.homelab-bubblebox.systemProfile = {
     enable = true;
     profileDir = "bees/system-bubblebox";
   };
+
+  # Papra's AUTH_SECRET stays in agenix because bees decrypts secrets with its
+  # SSH host key, whereas bubblebox `[[secrets]]` only accepts native X25519
+  # age identities. Consumed as EnvironmentFile=/run/agenix/papra-env by
+  # hosts/bees/system-bubblebox/quadlets/papra.container.
+  age.secrets.papra-env.file = ../../secrets/papra-env.age;
 
   # ── Cargo bin on PATH ─────────────────────────────────────────────
   programs.zsh.interactiveShellInit = ''

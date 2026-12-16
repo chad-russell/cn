@@ -16,7 +16,7 @@ Never hard-code a Nebula IP or the registry address. In Nix code, use `fleet = i
 
 ## System Podman Quadlet on bees
 
-Existing examples: `hosts/bees/system-bubblebox/quadlets/linkding.container` (managed by `bubblebox --system` via `hosts/bees/system-bubblebox/profile.toml`), `hosts/bees/services/papra.container`, `hosts/bees/caddy/caddy.container`.
+Existing examples: `hosts/bees/system-bubblebox/quadlets/{linkding,papra}.container` (managed by `bubblebox --system` via `hosts/bees/system-bubblebox/profile.toml`), `hosts/bees/caddy/caddy.container`.
 
 1. Add a `.container` (and optional `.network` / `.volume`) file under `hosts/<host>/`.
 2. Add an `environment.etc."containers/systemd/<name>.container"` entry in a Nix module.

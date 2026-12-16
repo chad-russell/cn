@@ -17,6 +17,17 @@ include = ["../../system-bubblebox/profile.toml"]
 path = "/var/lib/linkding/data"
 mode = 0o755
 
+# Papra document manager data directory (existing mode 0777 on bees).
+[[dirs]]
+path = "/var/lib/papra/data"
+mode = 0o777
+
 # -- Rootful Podman quadlets (/etc/containers/systemd/) -----------------------
 [[quadlets]]
 name = "linkding.container"
+
+# Note: papra's EnvironmentFile=/run/agenix/papra-env remains managed by agenix
+# in hosts/bees/configuration.nix because bees decrypts secrets using its SSH
+# host key, while bubblebox's secrets.rs only accepts native X25519 age keys.
+[[quadlets]]
+name = "papra.container"

@@ -196,7 +196,8 @@ in
   # AUTH_SECRET migrated from the imperative /var/lib/papra/auth.env
   # (preserving the live value so existing sessions remain valid).
   # Consumed as rootful EnvironmentFile=/run/agenix/papra-env by
-  # hosts/bees/services/papra.container (declared in hosts/bees/services.nix).
+  # hosts/bees/system-bubblebox/quadlets/papra.container (age.secrets.papra-env
+  # declared in hosts/bees/configuration.nix).
   "papra-env.age".publicKeys = [
     crussell
     bees
