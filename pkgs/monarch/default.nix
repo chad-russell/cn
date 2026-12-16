@@ -42,8 +42,10 @@ let
   mmcVersion = "1.7.1";
   mmcHash = "sha256-K212GU0TxiC/S1DCVIxfYIs+8ydQOzTLoehwpFeB1uc=";
 
-  # Public age recipient for secrets/*.age (secrets/secrets.nix).
-  ageRecipient = "age1uhmefj4e0jhf4nza9efsdz9qa8fq08sf04c3jh268cf3uhmlypfqh60u2v";
+  # Public age/SSH recipients for secrets/monarch-session.age (single source of truth).
+  ageRecipientArgs = lib.concatMapStringsSep " " (
+    r: "-r ${lib.escapeShellArg r}"
+  ) (import ../../secrets/secrets.nix)."monarch-session.age".publicKeys;
 
   src = fetchFromGitHub {
     owner = "robcerda";
@@ -146,7 +148,7 @@ let
       token="$HOME/.monarch-mcp-server/token"
       [ -r "$token" ] || { echo "no $token — run monarch-login first" >&2; exit 1; }
       [ -f "$repo/secrets/secrets.nix" ] || { echo "$repo is not a cn checkout" >&2; exit 1; }
-      age -r ${ageRecipient} -o "$repo/secrets/monarch-session.age" "$token"
+      age ${ageRecipientArgs} -o "$repo/secrets/monarch-session.age" "$token"
       echo "updated $repo/secrets/monarch-session.age — commit it and open a cn PR;" \
         "deploy delivers it to bee and bees, think applies it with nixos-rebuild." >&2
       echo "Until then: MONARCH_SESSION_FILE=$token monarch auth-status" >&2

@@ -47,7 +47,7 @@ Configured in `hosts/gateway/caddy.nix` (public DNS `*.crussell.io` → `178.156
   - Rotate the agent API token here as the `forgejo` user ([secrets/README.md](../../secrets/README.md)).
   - Backups and restore procedure: [docs/forgejo-backup/](../../docs/forgejo-backup/README.md).
 - **Minimal-secrets VPS posture:** Public TLS needs no credentials (HTTP-01), and Forgejo dumps are pulled off-box by `bees` so no S3 keys live here. The only agenix secrets on gateway are `discord-infra-webhook.age` (`bees-watch`) and `beszel-agent-env.age`.
-- **Reinstall & manual state:** Destructive reinstall (preserves public IP): `nix run .#install -- gateway --i-understand-this-wipes-the-disk`. Afterward, place Nebula certs (`/etc/nebula/` from `nebula/pki/hetzner-lighthouse.*`) and the age identity (`/home/crussell/.config/age/key.txt`) by hand ([nebula/README.md](../../nebula/README.md), [secrets/README.md](../../secrets/README.md)).
+- **Reinstall & manual state:** Destructive reinstall (preserves public IP): `nix run .#install -- gateway --i-understand-this-wipes-the-disk`. Afterward, place Nebula certs (`/etc/nebula/` from `nebula/pki/hetzner-lighthouse.*`) by hand ([nebula/README.md](../../nebula/README.md)), then paste the new `/etc/ssh/ssh_host_ed25519_key.pub` into `secrets/secrets.nix`, re-encrypt `beszel-agent-env.age` and `discord-infra-webhook.age`, and deploy ([secrets/README.md](../../secrets/README.md)).
 
 ## Source Files
 
