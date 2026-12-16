@@ -46,14 +46,6 @@ in
       reverse_proxy ${fleet.hosts.bees.nebula}:2283
     '';
 
-    # chex-mix-timer.crussell.io — holiday Chex Mix party timer (PWA;
-    # nginx frontend quadlet on bees, all-interfaces PublishPort 8732 —
-    # see hosts/bees/chex-mix-timer.nix). Public, no auth: the backend's
-    # only job is scheduling each visitor's own Web Push alert.
-    virtualHosts."chex-mix-timer.crussell.io".extraConfig = ''
-      reverse_proxy ${fleet.hosts.bees.nebula}:8732
-    '';
-
     # kaneo.crussell.io — Kaneo PM quadlet on bees (all-interfaces
     # PublishPort 5173). No basic_auth: Kaneo's own login is the gate
     # (public registration locked via DISABLE_REGISTRATION=true in
@@ -61,15 +53,6 @@ in
     # WebSockets (live board updates) pass through plain reverse_proxy.
     virtualHosts."kaneo.crussell.io".extraConfig = ''
       reverse_proxy ${fleet.hosts.bees.nebula}:5173
-    '';
-
-    # glen.crussell.io — Google OAuth consent branding for the "Glen" app
-    # (personal-use, unverified). Google (Aug 2026) requires a homepage +
-    # privacy policy URL on an authorized domain to publish an OAuth app.
-    # This is a static site, nothing dynamic, no data collected.
-    virtualHosts."glen.crussell.io".extraConfig = ''
-      root * /srv/glen-site
-      file_server
     '';
 
     # git.crussell.io — Forgejo on the gateway itself (loopback HTTP;

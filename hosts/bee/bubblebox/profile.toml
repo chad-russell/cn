@@ -12,11 +12,6 @@
 include = ["../../server-bubblebox/profile.toml"]
 
 # -- Durable state directories (created before units/quadlets; never deleted) --
-# FileBrowser Quantum (existing mode 0770 on bee).
-[[dirs]]
-path = "filebrowser/data"
-mode = 0o770
-
 # ComfyLab state dir skeleton (sqlite gallery, cached images, env overrides, ssh key).
 [[dirs]]
 path = "comfylab-data/env"
@@ -38,14 +33,11 @@ src = "../../../secrets/hindsight-env.age"
 mode = 0o400
 
 # -- Host-specific dotfiles ---------------------------------------------------
-# Cost-first coding-agent policy for Hindsight (read by dsh & harnesses).
+# Cost-first coding-agent policy for Hindsight (read by coding harnesses).
 [[files]]
 dst = ".hindsight/coding-agent.json"
 
 # -- Rootless Podman quadlets (~/.config/containers/systemd/) -----------------
-[[quadlets]]
-name = "filebrowser.container"
-
 [[quadlets]]
 name = "comfylab.container"
 

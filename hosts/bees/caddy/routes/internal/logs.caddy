@@ -1,7 +1,0 @@
-# Central logging — OpenObserve quadlet on bees (@bees.nebula@:5080,
-# published on the Nebula IP only). Caddy runs Network=host, so it
-# reaches the published overlay port directly.
-@logs host logs.internal.crussell.io
-handle @logs {
-    reverse_proxy @bees.nebula@:5080
-}

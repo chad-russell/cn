@@ -1,8 +1,8 @@
 # Weekly upstream version check for non-flake pinned dependencies in cn.
 #
 # Acts as a lightweight Dependabot-style alert for manually-pinned packages,
-# flake tags, and quadlet container images (dsh, bubblebox, hermes-agent,
-# immich, kaneo, jellyfin, zot, openobserve, rustfs).
+# flake tags, and quadlet container images (bubblebox, hermes-agent,
+# immich, kaneo, jellyfin, zot).
 #
 # Runs scripts/check-updates.sh against main and pings ntfy cn-ci ONLY when
 # at least one newer stable release exists (silent when everything is up to

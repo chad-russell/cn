@@ -1,6 +1,6 @@
 # bee — dev server + Nebula lighthouse
 
-Dev host running the local Nebula lighthouse, Hermes Agent, dsh web UI, and rootless user quadlets. See [AGENTS.md](../../AGENTS.md) for fleet rules and change workflow, and [docs/service-map.md](../../docs/service-map.md) for the full route map.
+Dev host running the local Nebula lighthouse, Hermes Agent, and rootless user quadlets. See [AGENTS.md](../../AGENTS.md) for fleet rules and change workflow, and [docs/service-map.md](../../docs/service-map.md) for the full route map.
 
 ## Host Details
 
@@ -23,10 +23,8 @@ Dev host running the local Nebula lighthouse, Hermes Agent, dsh web UI, and root
 | `nebula@lighthouse.service` | system | `10.10.0.1` (UDP `4243`) | Local LAN discovery lighthouse (`tun.disable = true`; certs in `/etc/nebula-lh/`) |
 | `hermes-agent.service` | system | outbound (Discord) | Hermes Agent gateway (`crussell:users`, supplementary `hermes`; state `/var/lib/hermes/.hermes`; built-in `MEMORY.md`/`USER.md` scratchpad; Discord `#general` + DMs; daily `hermes-checkpoints-prune.timer` at `04:41`) |
 | `hermes-serve.service` | system | `10.10.0.12:9119` | Hermes JSON-RPC/WebSocket API over Nebula for desktop/mobile remote clients (basic-auth plugin); since v1.0 it relays each client session to `hermes-agent.service` |
-| `dsh-web.service` + `dsh-web-proxy.socket` | system | `127.0.0.1:3080` → `10.10.0.12:3080` | DeepSeek Harness web UI (`dsh.internal.crussell.io`, relay `:3443`); default model `zai-coding/glm-5.3`; `DSH_HOME=/var/lib/dsh` is a local git repo (commit config edits in place; runtime state gitignored, restic-backed) |
 | `artifacts-server.service` | system | `10.10.0.12:8910` | Static artifact host (`artifacts.internal.crussell.io`); serves `~/artifacts` + catalog + `/-/publish` (used by the fleet-wide `publish-artifact` CLI), `/-/delete`, `/-/reindex`, `/-/health`; keep-forever retention, restic-backed |
 | `hindsight.service` | user (`crussell`) | `10.10.0.12:8888` (API/MCP), `:9999` (UI) | Agent-memory server (`hindsight.internal.crussell.io`, `hindsight-ui.internal.crussell.io`); local BGE embeddings + MiniLM reranker, OpenRouter `deepseek/deepseek-v4-flash` extraction; embedded pg0 in volume `hindsight-data`; UI gated by `HINDSIGHT_CP_ACCESS_KEY`; policy `~/.hindsight/coding-agent.json` |
-| `filebrowser.service` | user (`crussell`) | `10.10.0.12:8093` | FileBrowser Quantum (`files.internal.crussell.io`); state `~/filebrowser/data` |
 | `comfylab.service` | user (`crussell`) | `10.10.0.12:3350` | Mobile ComfyUI front-end (`comfylab.internal.crussell.io`); CI-built zot image `comfylab/app:main`; state `~/comfylab-data` (incl. restricted SSH key for bees ComfyUI power toggle) |
 | `tastyquant-{desk,site,gateway,market}.service` | user (`crussell`) | `:3320` (desk), `:8808` (site), `127.0.0.1:8810` (gw), `:8811` (mkt) | Options quant desk (`trades.internal.crussell.io`); CI-built zot image `tastyquant/app:main`; state `~/tastyquant-data`; weekday timers `tastyquant-{scan,capture,sweep}` (`10:15`, `17:10`, `17:35` ET) |
 | `t3code-nix.service` | user (`crussell`) | `127.0.0.1:3773` | Headless T3 Code server (`modules/ai-harnesses.nix`); skips start if `:3773` is already bound |
@@ -38,14 +36,13 @@ Dev host running the local Nebula lighthouse, Hermes Agent, dsh web UI, and root
 | `bubblebox-mount.service` + `bubblebox-system-apply.service` + `bubblebox-system-check.timer` | system | boot + on switch + daily | Runs `bubblebox --system` (`hosts/system-bubblebox/`): kernel composefs mounts at `/run/bubblebox/<pkg>`, 0 ms direct-exec symlinks in `/usr/local/bin`, and daily drift/update checks (`modules/bubblebox-host.nix`) |
 | `wol-watch.timer` | system | timer every 2 min | Pings `bees`/`nas` LAN IPs; sends WoL magic packets after 3 consecutive misses (~6 min) |
 | `beszel-agent.service` | system | outbound WebSocket | Host metrics pushed to `beszel.internal.crussell.io` (no inbound port) |
-| `vector.service` | system | outbound (`10.10.0.6:5080`) | Journald → OpenObserve log shipper |
 | `restic-backups-*.timer` | system | daily | Restic backups to NAS `/mnt/backups` + AWS S3 (`backup.nix`) |
 | `podman-auto-update.timer` | user (`crussell`) | nightly | Updates rootless quadlets labeled `AutoUpdate=registry` |
 | `tailscaled.service` | system | on-demand | Tailscale (not enabled at boot) |
 
 ## Operations & Traps
 
-- **Rootless user quadlets:** `hindsight`, `filebrowser`, `comfylab`, and `tastyquant-*` run in `crussell`'s user manager (linger enabled). Operate them over root SSH with:
+- **Rootless user quadlets:** `hindsight`, `comfylab`, and `tastyquant-*` run in `crussell`'s user manager (linger enabled). Operate them over root SSH with:
   ```bash
   systemctl --machine=crussell@.host --user <status|restart|...> <unit>
   ```
@@ -65,9 +62,9 @@ All paths are relative to `hosts/bee/`; `configuration.nix` imports each host mo
 - `disk-config.nix` — NVMe disk layout
 - `backup.nix` — Restic backup to NAS + S3
 - `tailscale.nix` — on-demand Tailscale
-- `bubblebox/` — bee-specific bubblebox overlay (inherits `hosts/server-bubblebox/`, adds `filebrowser`, `comfylab`, and `hindsight` rootless quadlets, `hindsight-env` tmpfs secret, coding-agent policy, and state dirs)
+- `bubblebox/` — bee-specific bubblebox overlay (inherits `hosts/server-bubblebox/`, adds `comfylab` and `hindsight` rootless quadlets, `hindsight-env` tmpfs secret, coding-agent policy, and state dirs)
 - `artifacts.nix` + `artifacts-server.py` — static artifact server + catalog API
 - `tastyquant.nix` + `tastyquant-quadlets/` — tastyquant quadlets + weekday timers
 - `forgejo-runner.nix` — Forgejo Actions runner
 - `wol-watch.nix` — WoL watcher for `bees`/`nas`
-- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `paseo.nix`, `forgery.nix`, `quadview.nix`, `dsh.nix`, `nebula-client.nix`, `podman-auto-update.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `freshness-checks.nix`
+- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `paseo.nix`, `forgery.nix`, `quadview.nix`, `nebula-client.nix`, `podman-auto-update.nix`, `beszel-agent.nix`, `freshness-checks.nix`

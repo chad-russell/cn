@@ -43,16 +43,3 @@
     # these; see routes/preview/ in the repo.
     import /etc/caddy/imports/routes/preview/*.caddy
 }
-
-# dsh-relay management pages on the standard relay port — the dsh web UI's
-# "Relay" corner link points at host:3443, so it must answer on the DNS name.
-# Caddy terminates TLS with the same wildcard cert; the relay behind does its
-# own self-signed TLS (skip verify, SNI = the public hostname it accepts).
-dsh.internal.crussell.io:3443 {
-    reverse_proxy https://@bee.nebula@:3443 {
-        transport http {
-            tls_insecure_skip_verify
-            tls_server_name dsh.internal.crussell.io
-        }
-    }
-}

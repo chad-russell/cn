@@ -1,7 +1,7 @@
 # modules/agent-skills.nix — agent skills that ship inside Nix-packaged tools.
 #
 # Two sources feed the harness skill roots (~/.agents/skills, read by Codex,
-# Antigravity, Cursor, and dsh/Hermes; ~/.claude/skills, read by Claude Code,
+# Antigravity, Cursor, and Hermes; ~/.claude/skills, read by Claude Code,
 # OpenCode, and Cursor):
 #
 #   - Our own skills are vendored in hosts/*/bubblebox/files/agent-skills/ and

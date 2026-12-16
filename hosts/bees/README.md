@@ -20,15 +20,13 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | Unit | Type | Bind / Port | Purpose & Operational Notes |
 | --- | --- | --- | --- |
 | `nebula@homelab.service` | system | `10.10.0.6` (UDP `4242`) | Nebula overlay client |
-| `caddy.service` | quadlet (`systemd-caddy`) | `Network=host` (`:80`, `:443`, `:3443`; admin `127.0.0.1:2020`) | Internal Caddy with Route53 DNS-01 wildcard certs (`*.internal.crussell.io`, `*.preview.internal.crussell.io`, `dsh.internal.crussell.io:3443`); also serves `/var/lib/bubblebox-cache` |
+| `caddy.service` | quadlet (`systemd-caddy`) | `Network=host` (`:80`, `:443`; admin `127.0.0.1:2020`) | Internal Caddy with Route53 DNS-01 wildcard certs (`*.internal.crussell.io`, `*.preview.internal.crussell.io`); also serves `/var/lib/bubblebox-cache` |
 | `ntfy-sh.service` | system | `0.0.0.0:8090` | Push notifications (`ntfy.internal.crussell.io`) |
 | `beszel.service` | system | `127.0.0.1:8091` | Beszel monitoring hub (`beszel.internal.crussell.io`; uses `8091` because `ntfy-sh` holds `8090`) |
 | `nsfw-suite.service` | system | `127.0.0.1:8097` | Private image suite (`nsfw.internal.crussell.io`; code at `~/nsfw-suite`) |
 | `linkding.service` | quadlet | `30080 -> 9090` | Bookmark manager (`linkding.internal.crussell.io`; managed via `hosts/bees/system-bubblebox/`) |
 | `papra.service` | quadlet | `30083 -> 1221` | Document manager (`papra.internal.crussell.io`) |
 | `kaneo.service` + `kaneo-postgres.service` | quadlets | `:5173` (bridge `kaneo.network`) | Project management (public via gateway `kaneo.crussell.io`; daily `kaneo-db-dump.timer`; see [docs/kaneo/](../../docs/kaneo/README.md)) |
-| `chex-mix-timer-{frontend,backend,redis}.service` | quadlets | `:8732` (frontend; bridge `chex-mix-timer.network`) | Holiday party-timer PWA (public via gateway `chex-mix-timer.crussell.io`; VAPID keys in `chex-mix-timer-env.age`; `chex-mix-timer-secret-sync` restarts backend on key rotation) |
-| `openobserve.service` | quadlet | `10.10.0.6:5080` | Central log search + OTLP/JSON ingest (`logs.internal.crussell.io`; parquet stored in nas RustFS `10.10.0.3:9000`) |
 | `harmonia.socket` + `harmonia.service` | system | `127.0.0.1:5001` | Signed Nix binary cache (`nix-cache.internal.crussell.io`; priority `30`; port `5001` because `zot` holds `5000`) |
 | `zot.service` | quadlet | `10.10.0.6:5000` | Nebula-only OCI registry for CI-built images (`comfylab/app`, `tastyquant/app`) |
 | `jellyfin.service` | quadlet | `:8096` | Media server (`jellyfin.crussell.io` via gateway + `jellyfin.internal.crussell.io`) |
@@ -52,7 +50,6 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `e610-link-watchdog.timer` | system | timer every 2 min | Bounces `enp196s0f1` on 5 missed pings; single warm reboot per episode at 10 misses (Intel E610 firmware wedge mitigation) |
 | `forgejo-backup-pull.timer` | system | nightly | Pulls gateway Forgejo dumps into bees restic scope ([docs/forgejo-backup/](../../docs/forgejo-backup/README.md)) |
 | `beszel-agent.service` | system | outbound WebSocket | Local host metrics agent |
-| `vector.service` | system | outbound (`10.10.0.6:5080`) | Journald → OpenObserve log shipper |
 | `restic-backups-*.timer` | system | daily | Restic backups to NAS `/mnt/backups` + AWS S3 |
 | `podman-auto-update.timer` | system | nightly | Updates system quadlets labeled `AutoUpdate=registry` |
 | `caddy-image-refresh.timer` | system | monthly | Rebuilds `localhost/caddy-route53:latest` with `--pull=newer` and restarts `caddy.service` only if the image ID changed |
@@ -92,12 +89,12 @@ NFS mounts from `nas` (`192.168.20.31`, option policy in `lib/nfs-mount.nix`):
 
 ### Other Traps & Quick Checks
 
-- **Never override quadlet units with bare `systemd.services.<name>`:** NixOS writes a top-level stub that shadows `/run/systemd/generator/<name>.service` and breaks `systemctl restart`. Use `overrideStrategy = "asDropin"` (like `zot.service`) or put `[Unit]` lines in the `.container` file (like `immich-server` and `openobserve`).
+- **Never override quadlet units with bare `systemd.services.<name>`:** NixOS writes a top-level stub that shadows `/run/systemd/generator/<name>.service` and breaks `systemctl restart`. Use `overrideStrategy = "asDropin"` (like `zot.service`) or put `[Unit]` lines in the `.container` file (like `immich-server`).
 - **GPU VRAM exclusivity:** `llama-server@*` and `comfyui` share the 64 GB BIOS VRAM reservation — stop one before starting the other.
 - **Quick health check:**
   ```bash
   ssh -o IdentitiesOnly=yes crussell@10.10.0.6 '
-    systemctl status caddy ntfy-sh beszel linkding papra jellyfin sonarr radarr prowlarr qbittorrent immich-server openobserve zot --no-pager -n 0
+    systemctl status caddy ntfy-sh beszel linkding papra jellyfin sonarr radarr prowlarr qbittorrent immich-server zot --no-pager -n 0
     sudo podman ps
   '
   ```
@@ -114,13 +111,11 @@ All paths are relative to `hosts/bees/`; `configuration.nix` imports each host m
 - `system-bubblebox/` — per-host system-scope bubblebox overlay (inherits `hosts/system-bubblebox/` direct-exec binaries, manages `linkding.container` rootful quadlet and `/var/lib/linkding/data`)
 - `immich-native.nix`, `immich-quadlet.nix` + `immich/` — Immich stack + nightly `pg_dump`
 - `kaneo.nix` + `kaneo/` — Kaneo PM stack + nightly `pg_dump`
-- `chex-mix-timer.nix` + `chex-mix-timer/` — Chex Mix Timer PWA stack + secret-sync
 - `ntfy.nix`, `nsfw-suite.nix`, `beszel.nix`, `harmonia.nix` — native host services
-- `openobserve.nix` + `openobserve/` — central log search
 - `zot-registry.nix` + `zot/` — Nebula-only OCI registry (`zot.container`, `zot-config.json`)
 - `comfyui.nix`, `llama-server.nix` — on-demand Strix Halo GPU workloads
 - `e610-watchdog.nix` — Intel E610 NIC link watchdog
 - `forgejo-runner.nix` — `nix-host` Forgejo Actions runner
 - `forgejo-backup-pull.nix` — nightly rsync pull of gateway Forgejo dumps
 - `backup.nix` — Restic backup to NAS + S3
-- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `paseo.nix`, `forgery.nix`, `quadview.nix`, `nebula-client.nix`, `podman-auto-update.nix`, `beszel-agent.nix`, `vector-log-shipper.nix`, `wol-enable.nix`, `freshness-checks.nix`
+- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `paseo.nix`, `forgery.nix`, `quadview.nix`, `nebula-client.nix`, `podman-auto-update.nix`, `beszel-agent.nix`, `wol-enable.nix`, `freshness-checks.nix`

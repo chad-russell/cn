@@ -100,11 +100,6 @@
       hostMeta = import ./lib/host-meta.nix;
       deployable = lib.filterAttrs (_: h: h ? deployUser) hostMeta;
 
-      # ── DeepSeek Harness (dsh) ────────────────────────────────────
-      # Official npm dist, packaged via buildNpmPackage. Imported by
-      # modules/dsh.nix (services.dsh on bee).
-      dshPkg = pkgs.callPackage ./pkgs/dsh { };
-
       # ── bubblebox ─────────────────────────────────────────────────
       # Prebuilt portable engine release (bubblebox + bubblebox-fuse +
       # shell helpers). Imported by modules/bubblebox-host.nix.
@@ -131,7 +126,6 @@
 
       # ── Shared args passed to all NixOS hosts ────────────────────
       specialArgs = {
-        dsh = dshPkg;
         bubblebox = bubbleboxPkg;
         inherit llm-agents;
       };
@@ -233,7 +227,6 @@
       };
 
       # ── Packages ─────────────────────────────────────────────────
-      packages.x86_64-linux.dsh = dshPkg;
       packages.x86_64-linux.bubblebox = bubbleboxPkg;
       # ── Eval gate (nix flake check) ──────────────────────────────
       # Eval the full system toplevel for each NixOS host. Catches syntax

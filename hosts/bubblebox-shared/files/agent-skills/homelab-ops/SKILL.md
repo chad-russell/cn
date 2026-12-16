@@ -36,21 +36,7 @@ After any restart, verify EVERY time: `systemctl is-active <unit>` plus
 `Restart=on-failure`, so a caught SIGTERM exits cleanly with no revival —
 the unit stays DOWN. Never run a service's launcher by hand outside
 systemd; a detached rescue sourcing the unit's EnvironmentFiles is a LAST
-resort — log to a file, announce it, fold it back under the unit. Before
-restarting anything that serves sessions, commit pending `/var/lib/dsh`
-changes (`git -C /var/lib/dsh`) so a restart that eats your own session
-loses nothing.
-
-## DSH_HOME is data, not nix (reload semantics)
-
-`/var/lib/dsh` (settings.yaml, presets, `@glen/*` packages) is read at
-process start; a cn deploy does NOT restart anything that only changed
-there. `settings.yaml` hot-reloads (effective next request). Preset and
-plugin edits need process restarts — Node's ESM cache pins the old
-module. `dsh-web.service` serves every web session: restarting it kills
-the invoking session, so schedule it LAST in any batch (detached `setsid
-nohup bash -c 'sleep 10; … restart' &` or root-SSH `systemd-run`), warn
-that the GUI blips, finish the reply first.
+resort — log to a file, announce it, fold it back under the unit.
 
 ## Deploys — what the cn AGENTS.md doesn't say
 
@@ -59,7 +45,7 @@ that the GUI blips, finish the reply first.
   re-evaluates drift and deploys only what changed. Watch via the
   Actions UI or `~/Code/cn/scripts/ci-log.sh`.
 - **bee self-deploy bounce:** activating a new generation on bee
-  restarts dsh-web mid-activation. Finish decoupled via root SSH:
+  can bounce services mid-activation. Finish decoupled via root SSH:
   `systemd-run --collect --unit=finish-bee-switch /nix/store/<new-gen>/
   bin/switch-to-configuration switch`. If the deploy died before the
   profile was set, also pin the GC root (`nix-env --profile

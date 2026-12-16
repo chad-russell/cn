@@ -3,8 +3,7 @@
 # Employer-paid Gloo platform (WORK ONLY — never for personal tasks).
 # Direct to platform.ai.gloo.com; the self-hosted proxy on bees is retired.
 # /models returns 403 on the platform API, so the catalog is hand-declared
-# here and consumed by both:
-#   - modules/dsh.nix        (derives input = [ "text" "image" ] when vision)
+# here and consumed by:
 #   - hosts/bee/hermes.nix   (derives supports_vision = true when vision)
 #
 # contextWindow/maxTokens are advisory sizing sourced from 9router /v1/models

@@ -29,13 +29,6 @@
       # copy beyond the checkout.
       "/home/crussell/brain"
 
-      # glen agent state (dsh): memory log, session logs, skills,
-      # presets + profiles incl. the hand-maintained @glen plugin sources,
-      # vendored dsh-relay, the acp-* agent profiles — edited directly in place.
-      # /var/lib/dsh is also a local git repo for the hand-maintained
-      # subset (no remote); THIS backup remains its off-machine copy.
-      "/var/lib/dsh"
-
       # Published artifacts (keep-forever, served by artifacts-server).
       # Added 2026-09-19 (D-015) — cn AGENTS.md had claimed this for a
       # while, but the path was never actually listed until now.
@@ -69,10 +62,7 @@
       # pattern and stay backed up.
       "/home/crussell/.local/share/containers/storage/overlay*"
 
-      # Home-dir node modules (rebuildable). Deliberately NOT a blanket
-      # pattern: /var/lib/dsh/profiles/glen/node_modules holds the only
-      # copies of the @glen plugin sources + vendored dsh-relay — those
-      # must be backed up.
+      # Home-dir node modules (rebuildable).
       "/home/crussell/**/node_modules"
       ".npm"
       "*.log"

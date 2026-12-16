@@ -87,8 +87,6 @@ comfyui between Qwen↔Flux2). Chat-driven editing lives in the sibling
   "llama.cpp"/OpenAI-compatible, URL `http://10.10.0.6:8888/v1`, API key
   blank. Raise `max_tokens` above the 2048 default (silent truncation).
 - **comfy-edit** skill — chat-driven image editing pipeline.
-- **dsh** `bees-llamacpp` provider — seed wiring lives in cn
-  `modules/dsh.nix` (compat flags there).
 
 The server speaks OpenAI `/v1/*` ONLY — `/api/tags` and other Ollama
 routes 404 (verified live). Never configure a client in Ollama mode.

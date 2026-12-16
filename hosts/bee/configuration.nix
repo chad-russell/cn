@@ -20,12 +20,11 @@ in
     ../../modules/freshness-checks.nix
     ./disk-config.nix
     ../../modules/nebula-client.nix
-    ../../modules/dsh.nix
     # Hermes Agent gateway + hermes-serve API (pinned to v1.0.0 in flake.nix)
     ./hermes.nix
     # Per-host bubblebox overlay (inherits hosts/server-bubblebox/ and adds
     # bee-only [[dirs]], [[secrets]], dotfiles, and rootless [[quadlets]]:
-    # filebrowser, comfylab, hindsight), plus shared system-scope bubblebox
+    # comfylab, hindsight), plus shared system-scope bubblebox
     # (hosts/system-bubblebox/: kernel composefs direct-exec static binaries).
     {
       services.homelab-bubblebox = {
@@ -34,12 +33,12 @@ in
         systemProfile.enable = true;
       };
     }
-    # Static artifact host (artifacts.internal.crussell.io) — dsh skills
+    # Static artifact host (artifacts.internal.crussell.io) — agent skills
     # `artifacts` + `design` publish into ~/artifacts; this serves them
     ./artifacts.nix
     # Sweatshop retired 2026-12-12 (superseded by Orca + sagent).
     # Nightly podman auto-update for rootless quadlets that set
-    # AutoUpdate=registry (hindsight, filebrowser, comfylab, tastyquant-*)
+    # AutoUpdate=registry (hindsight, comfylab, tastyquant-*)
     ../../modules/podman-auto-update.nix
     {
       services.homelab-podman-auto-update = {
@@ -47,15 +46,7 @@ in
         mode = "user";
       };
     }
-    {
-      # DeepSeek Harness web UI — loopback on bee, exposed at
-      # https://dsh.internal.crussell.io via bees Caddy (route in
-      # hosts/bees/caddy/routes/internal/services.caddy).
-      services.dsh.enable = true;
-    }
     ../../modules/beszel-agent.nix
-    # Journald → OpenObserve shipper (central logs on bees)
-    ../../modules/vector-log-shipper.nix
     ./tastyquant.nix
     # sagent + preview CLIs and sagent serve user unit on 10.10.0.12:7474
     ../../modules/sagent.nix

@@ -57,7 +57,7 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 ├── lib/host-meta.nix         # Single source of truth: host → IPs + deploy metadata
 ├── lib/fleet.nix             # Addresses for Nix code + `@bees.nebula@`/`@registry@` placeholders in quadlets and Caddy routes
 ├── nebula/                   # Overlay network: PKI, config templates, scripts, README
-├── pkgs/                     # In-repo packages (dsh, bubblebox, publish-artifact, monarch)
+├── pkgs/                     # In-repo packages (bubblebox, publish-artifact, monarch)
 ├── scripts/                  # deploy.sh, ci-log.sh, check-repo.sh, check-updates.sh, verify-immich.sh
 ├── docs/                     # change-workflow, adding-a-service, home-directory-layout, service-map, agent-skills; topic runbooks
 ├── secrets/                  # Agenix-encrypted secrets, secrets.nix, README
@@ -90,7 +90,7 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
   ┌──────────┴──────────────────────────┴───────────┐
   │ nas — NFS storage                               │
   │ 192.168.20.31 / Nebula 10.10.0.3                │
-  │ media, photos, backups; shared RustFS S3        │
+  │ media, photos, backups                          │
   └─────────────────────────────────────────────────┘
 
 Also on LAN: homeassistant / HAOS at 192.168.20.51, Nebula 10.10.0.51.
@@ -103,10 +103,10 @@ Public DNS: `*.crussell.io` → `178.156.171.212` (gateway). Internal DNS: `*.in
 
 | Host | LAN IP | Nebula IP | OS | Config | Purpose / services |
 | --- | --- | --- | --- | --- | --- |
-| `bees` | `192.168.20.41` | `10.10.0.6` | NixOS 26.11 | `hosts/bees/` | Production server and deploy origin: Caddy (**internal `*.internal.crussell.io` only**), Forgejo Actions runner (`nix-host`), Harmonia Nix cache (`nix-cache.internal`), zot OCI registry, Beszel hub, Paseo, toolkit (`sagent`, `forgery`, `quadview`), ntfy, linkding, papra, Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, Immich, OpenObserve (central logs), Kaneo, Chex Mix Timer, nsfw-suite, on-demand ComfyUI / llama-server, Forgejo dump pull, restic backup. |
-| `bee` | `192.168.20.105` | `10.10.0.12` + lighthouse `10.10.0.1` | NixOS 26.11 | `hosts/bee/` | Dev server: Nebula lighthouse (local LH `10.10.0.1` + Hetzner relay), Forgejo Actions runner (`ubuntu-latest:host`), Hermes Agent gateway, dsh web UI, Paseo, toolkit (`sagent`, `forgery`, `quadview`), hindsight, filebrowser, artifacts, comfylab, tastyquant, Tailscale, `wol-watch` (wakes nas/bees), restic backup. |
+| `bees` | `192.168.20.41` | `10.10.0.6` | NixOS 26.11 | `hosts/bees/` | Production server and deploy origin: Caddy (**internal `*.internal.crussell.io` only**), Forgejo Actions runner (`nix-host`), Harmonia Nix cache (`nix-cache.internal`), zot OCI registry, Beszel hub, Paseo, toolkit (`sagent`, `forgery`, `quadview`), ntfy, linkding, papra, Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, Immich, Kaneo, nsfw-suite, on-demand ComfyUI / llama-server, Forgejo dump pull, restic backup. |
+| `bee` | `192.168.20.105` | `10.10.0.12` + lighthouse `10.10.0.1` | NixOS 26.11 | `hosts/bee/` | Dev server: Nebula lighthouse (local LH `10.10.0.1` + Hetzner relay), Forgejo Actions runner (`ubuntu-latest:host`), Hermes Agent gateway, Paseo, toolkit (`sagent`, `forgery`, `quadview`), hindsight, artifacts, comfylab, tastyquant, Tailscale, `wol-watch` (wakes nas/bees), restic backup. |
 | `think` | varies | `10.10.0.10` | NixOS 26.11 | `hosts/think/` | Laptop: GNOME, bubblebox tools + Flatpaks, native Nebula (`nebula@homelab`), Hermes Desktop (client for `bee`'s agent), Paseo daemon + Desktop, restic to S3. Not a deploy target — applied on the laptop with `nixos-rebuild`. |
-| `nas` | `192.168.20.31` | `10.10.0.3` | NixOS 26.11 | `hosts/nas/` | NFS storage: media, photos, backups. Btrfs RAID1, btrfs-maintenance. Shared RustFS S3 (`10.10.0.3:9000`, logs parquet). |
+| `nas` | `192.168.20.31` | `10.10.0.3` | NixOS 26.11 | `hosts/nas/` | NFS storage: media, photos, backups. Btrfs RAID1, btrfs-maintenance. |
 | `homeassistant` | `192.168.20.51` | `10.10.0.51` | HAOS | `hosts/homeassistant/` (add-on + docs) | Home Assistant OS. Nebula via local add-on. |
 | `gateway` | `178.156.171.212` | `10.10.0.2` | NixOS 26.11 | `hosts/gateway/` | Hetzner Cloud VPS: **Caddy public TLS ingress** for `*.crussell.io` (HTTP-01, reverse-proxies to backends over Nebula). Nebula lighthouse/relay. Forgejo (`git.crussell.io`). |
 
@@ -199,6 +199,6 @@ Inventory, key placement, and rotation: [secrets/README.md](secrets/README.md).
 
 ## Skills
 
-Agent skills are vendored in this repo and linked into `~/.agents/skills` and `~/.claude/skills` on bee, bees, and think: our own through bubblebox (`hosts/bubblebox-shared/files/agent-skills/`, host-only ones in a host profile), tool-bundled ones (forgery, quadview, sagent, preview) through `modules/agent-skills.nix`. Among them: `homelab-ops`, `forgejo-pr`, `logs`, `outage-triage`, `homelab-health-monitoring`, `artifacts`, `design`, and on bee `proton-pass`. Adding or changing one, and the rules for skill content: [docs/agent-skills.md](docs/agent-skills.md). This repo's own docs stay self-sufficient; skills add procedure detail.
+Agent skills are vendored in this repo and linked into `~/.agents/skills` and `~/.claude/skills` on bee, bees, and think: our own through bubblebox (`hosts/bubblebox-shared/files/agent-skills/`, host-only ones in a host profile), tool-bundled ones (forgery, quadview, sagent, preview) through `modules/agent-skills.nix`. Among them: `homelab-ops`, `forgejo-pr`, `outage-triage`, `homelab-health-monitoring`, `artifacts`, `design`, and on bee `proton-pass`. Adding or changing one, and the rules for skill content: [docs/agent-skills.md](docs/agent-skills.md). This repo's own docs stay self-sufficient; skills add procedure detail.
 
 For lightweight personal apps, stateful dashboards, and prototypes (Cloudflare Workers + SQLite Durable Objects on `crussell.dev` via the `chad/lab` monorepo, rather than opening `cn` PRs), see the [`prototype-app` skill](hosts/bubblebox-shared/files/agent-skills/prototype-app/SKILL.md). One-shot static pages go to `artifacts.internal.crussell.io` with `publish-artifact` (on PATH on bee, bees, and think).

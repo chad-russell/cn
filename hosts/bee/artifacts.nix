@@ -13,7 +13,7 @@
 #
 # Replaces the hermes-era off-repo `python -m http.server` user unit
 # (2026-09-07, ~/.config/systemd/user/artifacts-server.service — FBQ
-# pattern) now that the catalog needs delete/reindex. The dsh skill
+# pattern) now that the catalog needs delete/reindex. The agent skill
 # `artifacts` documents the publishing workflow.
 { config, pkgs, ... }:
 let
