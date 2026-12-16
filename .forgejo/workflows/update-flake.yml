@@ -12,10 +12,10 @@
 #   3. push branch flakebot/weekly-<date> (Glen as author) and open the
 #      PR via /run/agenix/forgejo-token (glen's PAT with write:repository
 #      and write:issue scopes; falls back to the job token only if absent).
-#      If PR creation fails, the ntfy ping says the branch is ready so a
+#      If PR creation fails, the Discord ping says the branch is ready so a
 #      human can open the PR manually
-#   4. ping ntfy cn-ci (http://127.0.0.1:8090/cn-ci) on PR/branch ready
-#      OR on failure so broken runs never go silent
+#   4. ping Discord #infra (/run/agenix/discord-infra-webhook) on PR/branch
+#      ready OR on failure so broken runs never go silent
 #
 # Merging the PR rolls out via deploy.yml's drift detection.
 # Reboots/rollbacks stay Chad's call: the PR waits for review like any
@@ -156,6 +156,18 @@ jobs:
             --arg body "$BODY" \
             '{base: $base, head: $head, title: $title, body: $body}')"
 
+          notify_discord() {
+            if [ -z "${DISCORD_WEBHOOK_URL:-}" ] && [ -r /run/agenix/discord-infra-webhook ]; then
+              set -a
+              . /run/agenix/discord-infra-webhook
+              set +a
+            fi
+            [ -n "${DISCORD_WEBHOOK_URL:-}" ] || return 0
+            curl -fsS --max-time 15 -X POST -H 'Content-Type: application/json' \
+              --data-binary "$(jq -cn --arg c "$1" '{content: $c}')" \
+              "$DISCORD_WEBHOOK_URL" >/dev/null || true
+          }
+
           if PR_RESP="$(curl -fsS -X POST "https://git.crussell.io/api/v1/repos/chad/cn/pulls" \
                -H "Authorization: token ${PR_TOKEN}" \
                -H "Content-Type: application/json" \
@@ -163,27 +175,25 @@ jobs:
             PR_URL="$(printf '%s' "$PR_RESP" | jq -r '.html_url // empty')"
             echo "Opened PR: ${PR_URL:-<unknown>}"
             if [ -n "$PR_URL" ]; then
-              curl -fsS \
-                -H "Title: flake bump PR ready" \
-                -H "Click: ${PR_URL}" \
-                -d "Weekly flake bump validated and PR opened (${BRANCH}): ${BUMP_SUMMARY} — ${PR_URL}" \
-                http://127.0.0.1:8090/cn-ci >/dev/null || true
+              notify_discord "ℹ️ **flake bump PR ready** — Weekly flake bump validated and PR opened (\`${BRANCH}\`): ${BUMP_SUMMARY} — ${PR_URL}"
             else
-              curl -fsS \
-                -H "Title: flake bump PR ready" \
-                -d "Weekly flake bump validated and PR opened (${BRANCH}): ${BUMP_SUMMARY}" \
-                http://127.0.0.1:8090/cn-ci >/dev/null || true
+              notify_discord "ℹ️ **flake bump PR ready** — Weekly flake bump validated and PR opened (\`${BRANCH}\`): ${BUMP_SUMMARY}"
             fi
           else
             echo "PR creation failed; branch ${BRANCH} pushed for manual PR creation" >&2
-            curl -fsS -H "Title: flake bump branch ready" \
-              -d "Weekly flake bump validated and pushed as ${BRANCH} (${BUMP_SUMMARY}) — PR API call failed, open manually." \
-              http://127.0.0.1:8090/cn-ci >/dev/null || true
+            notify_discord "⚠️ **flake bump branch ready** — Weekly flake bump validated and pushed as \`${BRANCH}\` (${BUMP_SUMMARY}) — PR API call failed, open manually."
           fi
 
-      - name: Notify failure (ntfy cn-ci)
+      - name: Notify failure (Discord #infra)
         if: failure()
         run: |
-          curl -s -H "Title: update-flake FAILED" -H "Priority: urgent" -H "Tags: warning" \
-            -d "Weekly flake update job failed — logs: https://git.crussell.io/chad/cn/actions" \
-            http://127.0.0.1:8090/cn-ci >/dev/null || true
+          if [ -r /run/agenix/discord-infra-webhook ]; then
+            set -a
+            . /run/agenix/discord-infra-webhook
+            set +a
+          fi
+          [ -n "${DISCORD_WEBHOOK_URL:-}" ] || exit 0
+          msg="🚨 **update-flake FAILED** — Weekly flake update job failed — logs: https://git.crussell.io/chad/cn/actions"
+          curl -fsS --max-time 15 -X POST -H 'Content-Type: application/json' \
+            --data-binary "$(jq -cn --arg c "$msg" '{content: $c}')" \
+            "$DISCORD_WEBHOOK_URL" >/dev/null || true

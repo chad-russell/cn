@@ -11,7 +11,7 @@
 #   - mode = "system": rootful quadlets in the system systemd manager (e.g. bees)
 #   - mode = "user":   rootless quadlets in the user systemd manager (e.g. bee)
 #
-# Requires modules/freshness-checks.nix for the `ntfy-failure@` template
+# Requires modules/freshness-checks.nix for the `alert-failure@` template
 # (both system and user variants live there).
 
 {
@@ -51,8 +51,8 @@ in
           description = "podman auto-update (system quadlets with AutoUpdate=registry)";
           after = [ "network-online.target" ];
           wants = [ "network-online.target" ];
-          # ntfy-failure@ template from modules/freshness-checks.nix
-          onFailure = [ "ntfy-failure@podman-auto-update.service" ];
+          # alert-failure@ template from modules/freshness-checks.nix
+          onFailure = [ "alert-failure@podman-auto-update.service" ];
           serviceConfig = {
             Type = "oneshot";
             ExecStart = "${pkgs.podman}/bin/podman auto-update";
@@ -72,8 +72,8 @@ in
       (lib.mkIf (cfg.mode == "user") {
         systemd.user.services.podman-auto-update = {
           description = "podman auto-update (rootless quadlets with AutoUpdate=registry)";
-          # user-manager ntfy-failure@ template from modules/freshness-checks.nix
-          onFailure = [ "ntfy-failure@podman-auto-update.service" ];
+          # user-manager alert-failure@ template from modules/freshness-checks.nix
+          onFailure = [ "alert-failure@podman-auto-update.service" ];
           unitConfig.ConditionUser = cfg.user;
           serviceConfig = {
             Type = "oneshot";

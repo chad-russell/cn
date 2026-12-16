@@ -64,7 +64,7 @@ in
       pkgs.coreutils
     ];
     after = [ "kaneo-postgres.service" ];
-    onFailure = [ "ntfy-failure@kaneo-db-dump.service" ];
+    onFailure = [ "alert-failure@kaneo-db-dump.service" ];
 
     serviceConfig = {
       Type = "oneshot";
@@ -82,7 +82,7 @@ in
 
       # Verify archive integrity and non-empty payload (>100 B, well above an
       # empty ~20 B gzip stream) before promoting so a truncated/corrupt dump
-      # never replaces good dumps and triggers ntfy-failure@.
+      # never replaces good dumps and triggers alert-failure@.
       ${pkgs.gzip}/bin/gzip -t "$out.tmp"
       size="$(stat -c%s "$out.tmp")"
       if [ "$size" -le 100 ]; then

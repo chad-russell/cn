@@ -7,7 +7,7 @@ Requires=postgresql.service redis-immich.service
 # override). A plain override here would write a stub unit shadowing the
 # podman-system-generator output (same trap as caddy) — [Unit] lines in
 # the .container file land in the generated unit instead.
-OnFailure=ntfy-failure@immich-server.service
+OnFailure=alert-failure@immich-server.service
 # RestartSec=5 + default StartLimitBurst=5/10s can never trip the start
 # limit, so the OnFailure above was unreachable for crash loops. See the
 # matching comment in caddy.container.

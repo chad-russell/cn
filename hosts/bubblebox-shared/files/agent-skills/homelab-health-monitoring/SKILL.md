@@ -23,7 +23,7 @@ when the live script changes. Test-run `bash <snapshot>` (empty output =
 healthy); `env -i HOME=/var/lib/hermes bash <script>` reproduces the
 scheduler's minimal environment. Hermes decommissioning kills this
 scheduling: landing spot is a nix systemd timer in cn `hosts/bee/`
-(script vendored in-repo), delivery via ntfy (bees :8090) or an agenix
+(script vendored in-repo), delivery via Discord `#infra` webhook (`/run/agenix/discord-infra-webhook`) or an agenix
 Telegram bot token — DECISION PENDING (Chad).
 
 New checks: ssh to the host (`ssh_check`/`ssh_reachable`) → a command

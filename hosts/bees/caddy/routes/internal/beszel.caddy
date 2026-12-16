@@ -1,5 +1,4 @@
-# Beszel monitoring hub (bees — localhost). Hub listens on 8091, not its
-# default 8090, because ntfy-sh already uses 8090 on this host.
+# Beszel monitoring hub (bees — localhost). Hub listens on 8091.
 #
 # WebSocket proxying is handled automatically by Caddy's reverse_proxy;
 # the read_timeout matches Beszel's reverse-proxy docs so long-lived

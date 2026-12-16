@@ -14,7 +14,7 @@ runbooks (`hosts/*/README.md`) and reference docs under `docs/`.
 | Host | Hardware | Role |
 | --- | --- | --- |
 | `bee` | Beelink mini PC | Dev server + local Nebula lighthouse (Hermes, hindsight, toolkit services) |
-| `bees` | Production server | Shared + media + internal services behind Caddy ingress (Immich, Jellyfin, *arr, linkding, papra, ntfy, Kaneo, …) |
+| `bees` | Production server | Shared + media + internal services behind Caddy ingress (Immich, Jellyfin, *arr, linkding, papra, Kaneo, …) |
 | `gateway` | Hetzner Cloud VPS | Public TLS ingress (Caddy, HTTP-01), Nebula lighthouse/relay |
 | `nas` | NFS storage server | NFS + Samba exports, btrfs maintenance |
 | `homeassistant` | HAOS appliance | Home Assistant OS + local Nebula add-on, incident notes |

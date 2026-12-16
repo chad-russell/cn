@@ -13,7 +13,7 @@
 # into the Nix store, pins ~/.config/bubblebox/profile.toml to the deployed
 # generation, automatically applies the committed profile + lock on NixOS
 # switch and boot (`server-bubblebox-apply.service`), and runs a daily
-# drift + update check with ntfy alerting (`server-bubblebox-check.timer`).
+# drift + update check with Discord alerting (`server-bubblebox-check.timer`).
 #
 # Optional `systemProfile` mode (default-disabled; enabled on bee and bees) enables
 # root/system-scope bubblebox (`bubblebox --system`) using kernel-native
@@ -39,7 +39,125 @@
 let
   cfg = config.services.homelab-bubblebox;
   hostname = config.networking.hostName;
-  ntfyUrl = config.homelab.ntfyUrl or "https://ntfy.internal.crussell.io/homelab-alerts";
+  notifyBin = config.homelab.notifyBin or "/run/current-system/sw/bin/homelab-notify";
+
+  # Wrapper around `bubblebox check --json` that handles fingerprint-deduplicated
+  # Discord #infra alerting via `homelab-notify`.
+  mkCheckScript =
+    {
+      name,
+      system ? false,
+      preSnippet ? "",
+      profilePath,
+      stateDirDefault,
+      driftSource,
+      driftFix,
+      upgradeHint,
+    }:
+    pkgs.writeShellScript name ''
+      set -euo pipefail
+
+      ${preSnippet}
+
+      if [ ! -r "${profilePath}" ]; then
+        echo "==> ${profilePath} not linked — skipping"
+        exit 0
+      fi
+
+      JQ="${pkgs.jq}/bin/jq"
+      STATE_DIR="''${BUBBLEBOX_STATE_DIR:-${stateDirDefault}}"
+      DRY_RUN=false
+      JSON_MODE=false
+      PASSTHROUGH=()
+
+      while [ $# -gt 0 ]; do
+        case "$1" in
+          --dry-run)
+            DRY_RUN=true
+            PASSTHROUGH+=("$1")
+            ;;
+          --json)
+            JSON_MODE=true
+            ;;
+          *)
+            PASSTHROUGH+=("$1")
+            ;;
+        esac
+        shift
+      done
+
+      json_out="$("${bubblebox}/bin/bubblebox" ${lib.optionalString system "--system "}check \
+        --json \
+        --host "${hostname}" \
+        --state-dir "$STATE_DIR" \
+        --drift-source "${driftSource}" \
+        --drift-fix "${driftFix}" \
+        --upgrade-hint "${upgradeHint}" \
+        "''${PASSTHROUGH[@]}")"
+
+      if [ "$JSON_MODE" = true ]; then
+        printf '%s\n' "$json_out"
+        exit 0
+      fi
+
+      skipped="$("$JQ" -r '.skipped_cache // false' <<<"$json_out")"
+      if [ "$skipped" = "true" ]; then
+        echo "==> bubblebox cache unreachable — skipping"
+        exit 0
+      fi
+
+      notify_dedup() {
+        local key="$1" fp="$2" severity="$3" title="$4" body="$5"
+        local sf="$STATE_DIR/$key"
+        if [ "$DRY_RUN" = true ]; then
+          echo "==> DRY-RUN ALERT ($key): $title [severity=$severity fp=$fp]"
+          printf '%s\n' "$body" | sed 's/^/    /'
+          return 0
+        fi
+        mkdir -p "$STATE_DIR"
+        if [ -r "$sf" ] && [ "$(cat "$sf")" = "$fp" ]; then
+          echo "==> $key: alert already sent for fingerprint $fp"
+          return 0
+        fi
+        if "${notifyBin}" --severity "$severity" "$title" "$body"; then
+          printf '%s' "$fp" >"$sf"
+        else
+          echo "warn: failed to post Discord alert for $key" >&2
+        fi
+      }
+
+      clear_state() {
+        [ "$DRY_RUN" = true ] && return 0
+        rm -f "$STATE_DIR/$1"
+      }
+
+      has_drift="$("$JQ" -r '.drift // false' <<<"$json_out")"
+      if [ "$has_drift" = "true" ]; then
+        drift_fp="$("$JQ" -r '(.alerts[] | select(.key == "drift") | .fingerprint) // .drift_fingerprint // "drift"' <<<"$json_out")"
+        drift_title="$("$JQ" -r '(.alerts[] | select(.key == "drift") | .title) // "${hostname} bubblebox: drift detected"' <<<"$json_out")"
+        echo "==> drift detected: $drift_title"
+        notify_dedup drift "$drift_fp" warn "$drift_title" \
+          "Source: ${driftSource}
+      Fix: ${driftFix}"
+      else
+        echo "==> drift: clean"
+        clear_state drift
+      fi
+
+      upd_count="$("$JQ" -r '.updates_available // 0' <<<"$json_out")"
+      if [ "$upd_count" -gt 0 ]; then
+        upd_fp="$("$JQ" -r '(.alerts[] | select(.key == "updates") | .fingerprint) // .updates_fingerprint // "updates"' <<<"$json_out")"
+        upd_title="$("$JQ" -r '(.alerts[] | select(.key == "updates") | .title) // "${hostname} bubblebox: updates available"' <<<"$json_out")"
+        upd_list="$("$JQ" -r '(.updates // []) | join(", ")' <<<"$json_out")"
+        echo "==> updates ($upd_count): $upd_list"
+        notify_dedup updates "$upd_fp" info "$upd_title" \
+          "Packages: $upd_list
+      Upgrade: ${upgradeHint}"
+      else
+        echo "==> updates: none"
+        clear_state updates
+      fi
+    '';
 
   # Bundle hosts/server-bubblebox/ alongside its included hosts/bubblebox-shared/
   # base, optional per-host overlay (e.g. hosts/bee/bubblebox/), and any
@@ -203,25 +321,15 @@ let
     "${repointScript}"
   '';
 
-  serverCheckScript = pkgs.writeShellScript "server-bubblebox-check" ''
-    set -euo pipefail
-
-    ${linkServerProfileSnippet}
-
-    if [ ! -r "$profile_dst" ]; then
-      echo "==> $profile_dst not linked — skipping"
-      exit 0
-    fi
-
-    exec "${bubblebox}/bin/bubblebox" check \
-      --host "${hostname}" \
-      --ntfy "''${BUBBLEBOX_NTFY:-${ntfyUrl}}" \
-      --state-dir "''${BUBBLEBOX_STATE_DIR:-$HOME/.local/state/server-bubblebox-check}" \
-      --drift-source "deployed hosts/server-bubblebox (profile.toml + lock)" \
-      --drift-fix "systemctl --user start server-bubblebox-apply.service" \
-      --upgrade-hint "bubblebox source update personal && bubblebox --profile ~/Code/cn/hosts/server-bubblebox/profile.toml apply --refresh, then commit hosts/server-bubblebox/profile.lock" \
-      "$@"
-  '';
+  serverCheckScript = mkCheckScript {
+    name = "server-bubblebox-check";
+    preSnippet = linkServerProfileSnippet;
+    profilePath = "$profile_dst";
+    stateDirDefault = "$HOME/.local/state/server-bubblebox-check";
+    driftSource = "deployed hosts/server-bubblebox (profile.toml + lock)";
+    driftFix = "systemctl --user start server-bubblebox-apply.service";
+    upgradeHint = "bubblebox source update personal && bubblebox --profile ~/Code/cn/hosts/server-bubblebox/profile.toml apply --refresh, then commit hosts/server-bubblebox/profile.lock";
+  };
 
   systemApplyScript = pkgs.writeShellScript "bubblebox-system-apply" ''
         set -euo pipefail
@@ -320,23 +428,15 @@ let
         "$BB" --system mount --all
   '';
 
-  systemCheckScript = pkgs.writeShellScript "bubblebox-system-check" ''
-    set -euo pipefail
-
-    if [ ! -r /etc/bubblebox/profile.toml ]; then
-      echo "==> /etc/bubblebox/profile.toml not linked — skipping"
-      exit 0
-    fi
-
-    exec "${bubblebox}/bin/bubblebox" --system check \
-      --host "${hostname}" \
-      --ntfy "''${BUBBLEBOX_NTFY:-${ntfyUrl}}" \
-      --state-dir "''${BUBBLEBOX_STATE_DIR:-/var/lib/bubblebox/check-state}" \
-      --drift-source "deployed hosts/${cfg.systemProfile.profileDir} (profile.toml + lock)" \
-      --drift-fix "sudo systemctl start bubblebox-system-apply.service" \
-      --upgrade-hint "sudo bubblebox --system source update personal && sudo bubblebox --system --profile ~/Code/cn/hosts/${cfg.systemProfile.profileDir}/profile.toml apply --refresh, then commit hosts/${cfg.systemProfile.profileDir}/profile.lock" \
-      "$@"
-  '';
+  systemCheckScript = mkCheckScript {
+    name = "bubblebox-system-check";
+    system = true;
+    profilePath = "/etc/bubblebox/profile.toml";
+    stateDirDefault = "/var/lib/bubblebox/check-state";
+    driftSource = "deployed hosts/${cfg.systemProfile.profileDir} (profile.toml + lock)";
+    driftFix = "sudo systemctl start bubblebox-system-apply.service";
+    upgradeHint = "sudo bubblebox --system source update personal && sudo bubblebox --system --profile ~/Code/cn/hosts/${cfg.systemProfile.profileDir}/profile.toml apply --refresh, then commit hosts/${cfg.systemProfile.profileDir}/profile.lock";
+  };
 in
 {
   options.services.homelab-bubblebox = {
@@ -428,7 +528,7 @@ in
           description = "Apply deployed hosts/server-bubblebox profile and lock";
           wantedBy = [ "default.target" ];
           after = [ "network-online.target" ];
-          onFailure = [ "ntfy-failure@server-bubblebox-apply.service" ];
+          onFailure = [ "alert-failure@server-bubblebox-apply.service" ];
           unitConfig = {
             ConditionUser = "crussell";
             StartLimitBurst = 3;
@@ -484,13 +584,13 @@ in
         '';
 
         systemd.user.services.server-bubblebox-check = {
-          description = "server-bubblebox drift + update check (read-only plan) with ntfy alert";
+          description = "server-bubblebox drift + update check (read-only plan) with Discord alert";
           after = [
             "network-online.target"
             "server-bubblebox-apply.service"
           ];
-          # user-manager ntfy-failure@ template from modules/freshness-checks.nix
-          onFailure = [ "ntfy-failure@server-bubblebox-check.service" ];
+          # user-manager alert-failure@ template from modules/freshness-checks.nix
+          onFailure = [ "alert-failure@server-bubblebox-check.service" ];
           unitConfig.ConditionUser = "crussell";
           environment.PATH = lib.mkForce "/run/wrappers/bin:${
             lib.makeBinPath [
@@ -556,8 +656,8 @@ in
           after = [ "local-fs.target" ];
           before = [ "multi-user.target" ];
           unitConfig.DefaultDependencies = false;
-          onFailure = lib.optionals (config.systemd.units ? "ntfy-failure@.service") [
-            "ntfy-failure@bubblebox-mount.service"
+          onFailure = lib.optionals (config.systemd.units ? "alert-failure@.service") [
+            "alert-failure@bubblebox-mount.service"
           ];
           path = [
             bubblebox
@@ -582,8 +682,8 @@ in
             "network-online.target"
             "bubblebox-mount.service"
           ];
-          onFailure = lib.optionals (config.systemd.units ? "ntfy-failure@.service") [
-            "ntfy-failure@bubblebox-system-apply.service"
+          onFailure = lib.optionals (config.systemd.units ? "alert-failure@.service") [
+            "alert-failure@bubblebox-system-apply.service"
           ];
           unitConfig = {
             StartLimitBurst = 3;
@@ -626,14 +726,14 @@ in
         '';
 
         systemd.services.bubblebox-system-check = {
-          description = "System bubblebox drift + update check (read-only plan) with ntfy alert";
+          description = "System bubblebox drift + update check (read-only plan) with Discord alert";
           wants = [ "network-online.target" ];
           after = [
             "network-online.target"
             "bubblebox-system-apply.service"
           ];
-          onFailure = lib.optionals (config.systemd.units ? "ntfy-failure@.service") [
-            "ntfy-failure@bubblebox-system-check.service"
+          onFailure = lib.optionals (config.systemd.units ? "alert-failure@.service") [
+            "alert-failure@bubblebox-system-check.service"
           ];
           environment.PATH = lib.mkForce "/run/wrappers/bin:${
             lib.makeBinPath [

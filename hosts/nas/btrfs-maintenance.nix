@@ -4,7 +4,7 @@
 # from mirror if corruption found. Critical for long-term data health.
 # Runs the first Sunday of each month at 03:00.
 #
-# Both jobs alert on failure via the ntfy-failure@ template (nas
+# Both jobs alert on failure via the alert-failure@ template (nas
 # imports freshness-checks): detected corruption or a dead job is a
 # page, not a journal line — these two are the pool's only integrity
 # checks.
@@ -20,7 +20,7 @@
   # Monthly btrfs scrub on the data pool
   systemd.services.btrfs-scrub = {
     description = "Btrfs scrub on data pool";
-    onFailure = [ "ntfy-failure@btrfs-scrub.service" ];
+    onFailure = [ "alert-failure@btrfs-scrub.service" ];
     path = with pkgs; [ btrfs-progs ];
     serviceConfig = {
       Type = "oneshot";
@@ -45,7 +45,7 @@
   # Balance check — reclaims unused chunk space quarterly
   systemd.services.btrfs-balance = {
     description = "Btrfs balance on data pool";
-    onFailure = [ "ntfy-failure@btrfs-balance.service" ];
+    onFailure = [ "alert-failure@btrfs-balance.service" ];
     path = with pkgs; [ btrfs-progs ];
     serviceConfig = {
       Type = "oneshot";

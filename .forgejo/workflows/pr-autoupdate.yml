@@ -9,7 +9,7 @@
 #      on the PR, so the merged result is re-checked (a clean text merge
 #      can still break the build).
 #   2. If the merge has a real textual conflict, comment on the PR with the
-#      conflicting files and ping ntfy cn-ci. One comment per (PR head,
+#      conflicting files and ping Discord #infra. One comment per (PR head,
 #      main) pair, so a PR that stays conflicted isn't spammed.
 #
 # Auth: glen's PAT from /run/agenix/forgejo-token (same as update-flake.yml).
@@ -91,15 +91,29 @@ jobs:
                   "$marker" "$(printf '%s\n' "${files:-(could not determine)}" | sed 's/^/- `/; s/$/`/')")"
                 api -X POST -H "Content-Type: application/json" \
                   -d "$(jq -n --arg b "$body" '{body: $b}')" "$API/issues/${n}/comments" >/dev/null
-                curl -fsS -H "Title: PR #${n} conflicts with main" -H "Tags: warning" \
-                  -H "Click: https://git.crussell.io/chad/cn/pulls/${n}" \
-                  -d "#${n} ${title}: merging main conflicts in $(printf '%s' "${files:-?}" | tr '\n' ' ')" \
-                  http://127.0.0.1:8090/cn-ci >/dev/null || true
+                if [ -z "${DISCORD_WEBHOOK_URL:-}" ] && [ -r /run/agenix/discord-infra-webhook ]; then
+                  set -a
+                  . /run/agenix/discord-infra-webhook
+                  set +a
+                fi
+                if [ -n "${DISCORD_WEBHOOK_URL:-}" ]; then
+                  msg="⚠️ **PR #${n} conflicts with main** — #${n} ${title}: merging main conflicts in $(printf '%s' "${files:-?}" | tr '\n' ' ') — https://git.crussell.io/chad/cn/pulls/${n}"
+                  curl -fsS --max-time 15 -X POST -H 'Content-Type: application/json' \
+                    --data-binary "$(jq -cn --arg c "$msg" '{content: $c}')" \
+                    "$DISCORD_WEBHOOK_URL" >/dev/null || true
+                fi
               done
 
-      - name: Notify failure (ntfy cn-ci)
+      - name: Notify failure (Discord #infra)
         if: failure()
         run: |
-          curl -s -H "Title: pr-autoupdate FAILED" -H "Priority: high" -H "Tags: warning" \
-            -d "Keeping open PRs current with main failed — logs: https://git.crussell.io/chad/cn/actions" \
-            http://127.0.0.1:8090/cn-ci >/dev/null || true
+          if [ -r /run/agenix/discord-infra-webhook ]; then
+            set -a
+            . /run/agenix/discord-infra-webhook
+            set +a
+          fi
+          [ -n "${DISCORD_WEBHOOK_URL:-}" ] || exit 0
+          msg="🚨 **pr-autoupdate FAILED** — Keeping open PRs current with main failed — logs: https://git.crussell.io/chad/cn/actions"
+          curl -fsS --max-time 15 -X POST -H 'Content-Type: application/json' \
+            --data-binary "$(jq -cn --arg c "$msg" '{content: $c}')" \
+            "$DISCORD_WEBHOOK_URL" >/dev/null || true

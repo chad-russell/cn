@@ -22,7 +22,6 @@
     ./media-services.nix
     ./immich-native.nix
     ./immich-quadlet.nix
-    ./ntfy.nix
     ./nsfw-suite.nix
     ./caddy.nix
     ./services.nix
@@ -253,7 +252,7 @@
   # Surface prolonged failures of the most critical services (they auto-restart,
   # so this only fires when the restart limit is exhausted).
   #
-  # immich-server is a podman quadlet — its OnFailure → ntfy alerting ships as
+  # immich-server is a podman quadlet — its OnFailure → Discord alerting ships as
   # an [Unit] line in hosts/bees/immich/immich-server.container (a
   # `systemd.services.immich-server.*` override here would write a stub unit
   # that shadows the podman-system-generator output — same trap as caddy).
@@ -269,7 +268,7 @@
       mkdir -p $out/etc/systemd/system/caddy.service.d
       cat > $out/etc/systemd/system/caddy.service.d/10-on-failure.conf <<'EOF'
       [Unit]
-      OnFailure=ntfy-failure@caddy.service
+      OnFailure=alert-failure@caddy.service
       EOF
     '')
   ];

@@ -16,7 +16,7 @@ Every file is encrypted to the `crussell` admin age key **plus** the SSH ed25519
 | `aws-env.age` | Route53 DNS-challenge credentials for bees's internal wildcard certs (`/run/agenix/aws-env`) | `hosts/bees/` (Caddy) |
 | `beszel-agent-env.age` | `KEY` + `TOKEN` shared by every beszel-agent | `modules/beszel-agent.nix` (bees, bee, nas, gateway) |
 | `cloudflare-lab-token.age` | `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` — scoped `glen` token for `crussell.dev` Workers/DO deploys (no Access perms) | `modules/agent-secrets.nix` (`bee`, `bees`, `think`), `modules/ai-harnesses.nix`, `modules/sagent.nix` |
-| `discord-infra-webhook.age` | Discord webhook for the bees liveness watch | `hosts/gateway/bees-watch.nix` |
+| `discord-infra-webhook.age` | Discord `#infra` webhook (`DISCORD_WEBHOOK_URL`) for all homelab, CI, backup, and liveness alerts | `modules/freshness-checks.nix` (all hosts), `hosts/gateway/bees-watch.nix`, `.forgejo/workflows/` |
 | `forgejo-cli-keys.age` | Forgejo CLI (`fj`) `keys.json` (`glen` Application token for `git.crussell.io` + `:2222` SSH alias, materialized to `~/.local/share/forgejo-cli/keys.json` for T3 Code PR browsing) | `modules/agent-secrets.nix` (`bee`, `bees`, `think`) |
 | `forgejo-runner-auth-bee.age` | Runner auth token for `bee` (`services.forgejo-runner`, raw token for UUID `f1515d10-...`) | `hosts/bee/forgejo-runner.nix` |
 | `forgejo-runner-auth-bees.age` | Runner auth token for `bees` (`services.forgejo-runner`, raw token for UUID `b683cec3-...`) | `hosts/bees/forgejo-runner.nix` |
@@ -42,7 +42,7 @@ Every file is encrypted to the `crussell` admin age key **plus** the SSH ed25519
 Each secret in `secrets/secrets.nix` is encrypted to:
 
 - **`crussell`** (`~/.config/age/key.txt`) — included on every secret so Chad only ever has to back up one key and can always re-encrypt (and so bubblebox user-level `[[secrets]]` on `bee` and `think` can decrypt as `crussell`).
-- **Only the consuming host(s)' SSH ed25519 host key** (`/etc/ssh/ssh_host_ed25519_key.pub`) — `modules/common.nix` sets `age.identityPaths = [ "/etc/ssh/ssh_host_ed25519_key" ]`, so each host decrypts only its own secrets at activation. For example, `gateway` can only decrypt `beszel-agent-env.age` and `discord-infra-webhook.age`, and `nas` can only decrypt `beszel-agent-env.age`.
+- **Only the consuming host(s)' SSH ed25519 host key** (`/etc/ssh/ssh_host_ed25519_key.pub`) — `modules/common.nix` sets `age.identityPaths = [ "/etc/ssh/ssh_host_ed25519_key" ]`, so each host decrypts only its own secrets at activation. For example, `gateway` and `nas` can only decrypt `beszel-agent-env.age` and `discord-infra-webhook.age`.
 
 ### Reinstalling a Host
 

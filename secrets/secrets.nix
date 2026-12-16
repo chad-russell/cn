@@ -77,14 +77,19 @@ in
   # hermes-bee-env-glen.age at the 2026-09-06 single-brain collapse).
   "gloo-api-key.age".publicKeys = agentHosts;
 
-  # ── Discord webhook for bees-watch (see hosts/gateway/bees-watch.nix) ──
+  # ── Discord webhook for homelab alerts (#infra) ──────────────────
   # One line: DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/<id>/<token>
-  # Webhook "bees-watch alerts" in the #infra channel (created by
-  # hermes-glen 2026-09-09). Deliberate exception to the "no secrets on
-  # the VPS" invariant — see the bees-watch.nix header for rationale.
+  # Shared across every NixOS host (modules/freshness-checks.nix) for
+  # service failure alerts, freshness checks, restic backup alerts,
+  # bubblebox drift/update checks, SMART alerts, CI/deploy notifications,
+  # and the off-box gateway liveness watch (hosts/gateway/bees-watch.nix).
   "discord-infra-webhook.age".publicKeys = [
     crussell
+    bees
+    bee
+    nas
     gateway
+    think
   ];
 
   # ── Beszel monitoring ──────────────────────────────────────────

@@ -7,7 +7,7 @@
 #   - users.users.crussell.linger = true
 #   - systemd.user.services.<name> with ConditionUser = "crussell",
 #     Restart = "on-failure", RestartSec = "5s",
-#     onFailure = [ "ntfy-failure@<name>.service" ],
+#     onFailure = [ "alert-failure@<name>.service" ],
 #     --static-dir UI serving, and /run/wrappers/bin first on PATH
 #   - networking.firewall.interfaces."nebula.homelab".allowedTCPPorts
 #   - homelab.agentSkills.fromNix for skills bundled with the tool
@@ -103,8 +103,8 @@ in
           description = "${serviceDescription} (${cfg.bindAddress}:${portStr})";
           after = [ "network-online.target" ];
           wantedBy = [ "default.target" ];
-          # User-manager ntfy-failure@ template from modules/freshness-checks.nix.
-          onFailure = [ "ntfy-failure@${name}.service" ];
+          # User-manager alert-failure@ template from modules/freshness-checks.nix.
+          onFailure = [ "alert-failure@${name}.service" ];
           unitConfig.ConditionUser = "crussell";
           # Keep /run/wrappers/bin first so rootless podman resolves setuid
           # newuidmap/newgidmap alongside the tool's own binary + extraPath.
