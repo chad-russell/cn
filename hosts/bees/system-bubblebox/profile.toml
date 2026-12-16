@@ -37,6 +37,12 @@ mode = 0o755
 path = "/var/lib/papra/data"
 mode = 0o777
 
+# Excalidraw agent canvas state (canvas-state-v1.json + blobs/). Created 0700;
+# the quadlet's `:U` volume flag chowns it to the image user (uid 1001).
+[[dirs]]
+path = "/var/lib/excalidraw-canvas"
+mode = 0o700
+
 # Jellyfin media server data & cache directories (existing mode 0700 on bees;
 # owned by jellyfin 995:994).
 [[dirs]]
@@ -84,6 +90,14 @@ name = "linkding.container"
 # host key, while bubblebox's secrets.rs only accepts native X25519 age keys.
 [[quadlets]]
 name = "papra.container"
+
+# Excalidraw: stock editor + agent-driven canvas (mcp_excalidraw). Internal
+# Caddy routes in hosts/bees/caddy/routes/internal/services.caddy.
+[[quadlets]]
+name = "excalidraw.container"
+
+[[quadlets]]
+name = "excalidraw-canvas.container"
 
 # Media stack (UID/GID reservations pinned in hosts/bees/configuration.nix).
 [[quadlets]]

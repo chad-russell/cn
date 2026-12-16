@@ -23,6 +23,8 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `beszel.internal.crussell.io` | `bees` (`127.0.0.1:8091`) | `beszel.service` | `hosts/bees/caddy/routes/internal/beszel.caddy`, `hosts/bees/beszel.nix` |
 | `bubblebox.internal.crussell.io` | `bees` (static `/var/lib/bubblebox-cache`) | `caddy.service` | `hosts/bees/caddy/routes/internal/bubblebox.caddy`, `hosts/bees/caddy.nix` |
 | `comfylab.internal.crussell.io` | `bee` (`10.10.0.12:3350`) | `comfylab.service` (user quadlet) | `hosts/bees/caddy/routes/internal/comfylab.caddy`, `hosts/bee/bubblebox/profile.toml` |
+| `excalidraw.internal.crussell.io` | `bees` (`127.0.0.1:30090`) | `excalidraw.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
+| `excalidraw-canvas.internal.crussell.io` | `bees` (`127.0.0.1:30091`) | `excalidraw-canvas.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `forgery.internal.crussell.io` | `bees` (`10.10.0.6:7475`) | `forgery.service` (user) | `hosts/bees/caddy/routes/internal/forgery.caddy`, `modules/forgery.nix` |
 | `hindsight.internal.crussell.io` | `bee` (`10.10.0.12:8888`) | `hindsight.service` (user quadlet) | `hosts/bees/caddy/routes/internal/hindsight.caddy`, `hosts/bee/bubblebox/profile.toml` |
 | `hindsight-ui.internal.crussell.io` | `bee` (`10.10.0.12:9999`) | `hindsight.service` (user quadlet) | `hosts/bees/caddy/routes/internal/hindsight.caddy`, `hosts/bee/bubblebox/profile.toml` |
