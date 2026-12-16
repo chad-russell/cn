@@ -69,7 +69,7 @@ A "successful" job can back up a STALE file forever. Architecture
 (`modules/restic-backup.nix` + per-host `hosts/<h>/backup.nix`): two
 repos daily (NAS `/mnt/backups/<host>` keep-30; S3 keep-30 +
 keep-monthly-12), weekly `restic check --read-data-subset=5%`, failure →
-ntfy; bees has a freshness watchdog (S3 snapshot >36h → alert). The
+Discord `#infra`; bees has a freshness watchdog (S3 snapshot >36h → alert). The
 restic binary is not on the SSH-shell PATH — take it from the unit's
 `ExecStart` (`systemctl show restic-backups-homelab-s3.service -p
 ExecStart`); the include list is readable from `ExecStartPre`

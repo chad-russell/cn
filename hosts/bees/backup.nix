@@ -28,7 +28,6 @@
       "/var/lib/radarr"
       "/var/lib/prowlarr"
       "/var/lib/qBittorrent"
-      "/var/lib/ntfy-sh"
       "/var/lib/redis-immich"
       # Beszel hub (SQLite: users, tokens, alert config, history) —
       # without this a bees rebuild loses the whole monitoring setup.

@@ -8,7 +8,7 @@ restic backup skips. The backup itself is NixOS config,
 
 S3-only restic backup of `/home/crussell`: a daily backup plus forget/prune
 (`--keep-daily 30 --keep-monthly 12`), and a weekly integrity check that
-reads 5% of the repo. Failures notify the `homelab-backups` ntfy topic.
+reads 5% of the repo. Failures notify Discord `#infra`.
 
 - Units: `restic-backups-think.service` / `.timer`,
   `restic-backups-think-check.service` / `.timer`.

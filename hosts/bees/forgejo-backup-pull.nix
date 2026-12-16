@@ -63,7 +63,7 @@ in
       echo "dumps on bees:"
       ls -l ${dumpDir}
     '';
-    onFailure = [ "ntfy-failure@forgejo-dump-pull.service" ];
+    onFailure = [ "alert-failure@forgejo-dump-pull.service" ];
   };
 
   systemd.timers.forgejo-dump-pull = {
@@ -80,7 +80,7 @@ in
   # ── Output-layer monitoring: pulled dumps must stay fresh ────────
   # Covers BOTH legs of the pipeline: a gateway dump that silently stops
   # producing zips OR a dead/disabled pull timer both leave stale files
-  # here → ntfy (the silent-staleness class modules/freshness-checks.nix
+  # here → Discord #infra (the silent-staleness class modules/freshness-checks.nix
   # exists for). That makes a gateway-side dump-temp check redundant.
   homelab.freshnessChecks.forgejo-dumps = {
     description = "Forgejo dumps pulled from gateway";

@@ -118,8 +118,8 @@ in
     systemd.user.services.t3code-nix = lib.mkIf cfg.enable {
       description = "T3 Code server (Nix)";
       wantedBy = [ "default.target" ];
-      # User-manager ntfy-failure@ template from modules/freshness-checks.nix.
-      onFailure = [ "ntfy-failure@t3code-nix.service" ];
+      # User-manager alert-failure@ template from modules/freshness-checks.nix.
+      onFailure = [ "alert-failure@t3code-nix.service" ];
       unitConfig.ConditionUser = "crussell";
       # Clear T3 Code's 1h negative unknown-remote cache when forgejo-cli changes.
       restartTriggers = [ pkgs.forgejo-cli ];

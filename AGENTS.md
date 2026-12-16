@@ -103,7 +103,7 @@ Public DNS: `*.crussell.io` → `178.156.171.212` (gateway). Internal DNS: `*.in
 
 | Host | LAN IP | Nebula IP | OS | Config | Purpose / services |
 | --- | --- | --- | --- | --- | --- |
-| `bees` | `192.168.20.41` | `10.10.0.6` | NixOS 26.11 | `hosts/bees/` | Production server and deploy origin: Caddy (**internal `*.internal.crussell.io` only**), Forgejo Actions runner (`nix-host`), Harmonia Nix cache (`nix-cache.internal`), zot OCI registry, Beszel hub, Paseo, toolkit (`sagent`, `forgery`, `quadview`), ntfy, linkding, papra, Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, Immich, Kaneo, nsfw-suite, on-demand ComfyUI / llama-server, Forgejo dump pull, restic backup. |
+| `bees` | `192.168.20.41` | `10.10.0.6` | NixOS 26.11 | `hosts/bees/` | Production server and deploy origin: Caddy (**internal `*.internal.crussell.io` only**), Forgejo Actions runner (`nix-host`), Harmonia Nix cache (`nix-cache.internal`), zot OCI registry, Beszel hub, Paseo, toolkit (`sagent`, `forgery`, `quadview`), linkding, papra, Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, Immich, Kaneo, nsfw-suite, on-demand ComfyUI / llama-server, Forgejo dump pull, restic backup. |
 | `bee` | `192.168.20.105` | `10.10.0.12` + lighthouse `10.10.0.1` | NixOS 26.11 | `hosts/bee/` | Dev server: Nebula lighthouse (local LH `10.10.0.1` + Hetzner relay), Forgejo Actions runner (`ubuntu-latest:host`), Hermes Agent gateway, Paseo, toolkit (`sagent`, `forgery`, `quadview`), hindsight, artifacts, comfylab, tastyquant, Tailscale, `wol-watch` (wakes nas/bees), restic backup. |
 | `think` | varies | `10.10.0.10` | NixOS 26.11 | `hosts/think/` | Laptop: GNOME, bubblebox tools + Flatpaks, native Nebula (`nebula@homelab`), Hermes Desktop (client for `bee`'s agent), Paseo daemon + Desktop, restic to S3. Not a deploy target — applied on the laptop with `nixos-rebuild`. |
 | `nas` | `192.168.20.31` | `10.10.0.3` | NixOS 26.11 | `hosts/nas/` | NFS storage: media, photos, backups. Btrfs RAID1, btrfs-maintenance. |
@@ -153,7 +153,7 @@ Infrastructure changes go through Forgejo Actions (`.forgejo/workflows/`):
 1. **Branch + PR.** Push a branch and open a PR against `main`, acting as the agent identity below.
 2. **PR checks** (`ci.yml`, bees runner): `treefmt --ci`, then `nix flake check`, which builds every host toplevel — a real build gate, incremental on bees's persistent store. Branch protection on `main` requires it before merging.
 3. **Merge → deploy** (`deploy.yml`): each host's new toplevel is compared with `/run/current-system` on the target, and only hosts that differ are deployed. A `modules/` change fans out to every host it touches; a `hosts/bee/`-only change deploys just bee.
-4. **Watch / retry.** Runs: https://git.crussell.io/chad/cn/actions. Job logs: `scripts/ci-log.sh [run]`. Failures ping the `cn-ci` ntfy topic. Retry with **Run workflow** in the Actions UI — this Forgejo build has no re-run API. Rollback on a target: `sudo nixos-rebuild --rollback`.
+4. **Watch / retry.** Runs: https://git.crussell.io/chad/cn/actions. Job logs: `scripts/ci-log.sh [run]`. Failures ping Discord `#infra`. Retry with **Run workflow** in the Actions UI — this Forgejo build has no re-run API. Rollback on a target: `sudo nixos-rebuild --rollback`.
 
 **Chad reviews every PR before merge (2026-09-24).** Agents open PRs and watch checks — never merge, never self-approve. After his merge, the deploy/image-build follow-up is agent work again.
 

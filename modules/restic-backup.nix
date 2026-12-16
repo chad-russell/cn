@@ -8,7 +8,7 @@
 #
 # Both run daily via systemd timers, with weekly 5% integrity checks and
 # a built-in daily S3 snapshot freshness check (homelab.freshnessChecks).
-# On failure, a notification is pushed to ntfy.
+# On failure, a notification is pushed to Discord #infra.
 #
 # Usage (per-host):
 #
@@ -29,20 +29,21 @@ let
   cfg = config.services.homelab-backup;
   hostname = config.networking.hostName;
 
-  # ── ntfy notification helper ────────────────────────────────────
-  ntfyUrl = config.homelab.ntfyUrl;
-  ntfyScript = pkgs.writeShellScript "restic-ntfy-notify" ''
+  # ── Discord notification helper ─────────────────────────────────
+  notifyScript = pkgs.writeShellScript "restic-discord-notify" ''
     STATUS=$1
     TARGET=$2
     shift 2
     MSG="$*"
 
-    ${pkgs.curl}/bin/curl -s \
-      -H "Title: Backup $STATUS on ${hostname}" \
-      -H "Tags: $([ "$STATUS" = "FAILED" ] && echo rotating_light || echo white_check_mark)" \
-      -H "Priority: $([ "$STATUS" = "FAILED" ] && echo high || echo default)" \
-      -d "$TARGET on ${hostname}: $MSG" \
-      "${cfg.ntfyUrl}" > /dev/null 2>&1 || true
+    SEVERITY="info"
+    if [ "$STATUS" = "FAILED" ]; then
+      SEVERITY="error"
+    fi
+
+    ${config.homelab.notifyBin} --severity "$SEVERITY" \
+      "Backup $STATUS on ${hostname}" \
+      "$TARGET on ${hostname}: $MSG" >/dev/null 2>&1 || true
   '';
 
   # ── Shared restic options ───────────────────────────────────────
@@ -127,7 +128,7 @@ let
         };
         inherit requires;
         after = requires;
-        onFailure = [ "restic-ntfy-failure@${name}-check.service" ];
+        onFailure = [ "restic-alert-failure@${name}-check.service" ];
         script = ''
           echo "Starting restic check (${name}) on ${hostname} at $(date)"
           ${resticPkg}/bin/restic check --read-data-subset=5%
@@ -189,12 +190,6 @@ in
       default = "/mnt/backups";
       description = "Local mount point for NAS backup target.";
     };
-
-    ntfyUrl = lib.mkOption {
-      type = lib.types.str;
-      default = ntfyUrl;
-      description = "ntfy topic URL for backup notifications.";
-    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -245,7 +240,7 @@ in
       };
     };
 
-    # ── ntfy notifications on failure ─────────────────────────────
+    # ── Discord notifications on failure ──────────────────────────
     systemd.services =
       let
         nasRequires = [ "mnt-backups.automount" ];
@@ -258,19 +253,19 @@ in
         "restic-backups-homelab-nas" = {
           requires = nasRequires;
           after = nasRequires;
-          onFailure = [ "restic-ntfy-failure@nas.service" ];
+          onFailure = [ "restic-alert-failure@nas.service" ];
         };
       })
       // {
         "restic-backups-homelab-s3" = {
-          onFailure = [ "restic-ntfy-failure@s3.service" ];
+          onFailure = [ "restic-alert-failure@s3.service" ];
         };
-        "restic-ntfy-failure@" = {
-          description = "Send ntfy notification on restic backup failure";
+        "restic-alert-failure@" = {
+          description = "Send Discord alert on restic backup failure";
           serviceConfig.Type = "oneshot";
           script = ''
             TARGET=$1
-            ${ntfyScript} "FAILED" "$TARGET" "Check journalctl for details"
+            ${notifyScript} "FAILED" "$TARGET" "Check journalctl for details"
           '';
           scriptArgs = "%i";
         };
@@ -315,7 +310,7 @@ in
 
     # ── Output-layer monitoring: a fresh S3 snapshot must appear daily ──
     # Catches "restic job silently stopped running" (job failure itself is
-    # already covered by restic-ntfy-failure@ above).
+    # already covered by restic-alert-failure@ above).
     homelab.freshnessChecks = lib.mkIf cfg.enableFreshnessCheck {
       "${hostname}-restic" = {
         description = "${hostname} restic S3 backup";

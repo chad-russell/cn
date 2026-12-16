@@ -9,47 +9,58 @@
 # the current pin itself is a prerelease.
 #
 # Usage:
-#   ./scripts/check-updates.sh [--notify-ntfy <url>]
+#   ./scripts/check-updates.sh [--notify-discord] [--notify-discord-env <file>]
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_ROOT"
 
-NTFY_URL=""
+NOTIFY_DISCORD=0
+DISCORD_ENV_FILE="/run/agenix/discord-infra-webhook"
 
 usage() {
   cat <<'EOF'
-Usage: scripts/check-updates.sh [--notify-ntfy <url>]
+Usage: scripts/check-updates.sh [--notify-discord] [--notify-discord-env <file>]
 
 Checks non-flake pinned versions in cn against latest upstream stable releases,
 private toolkit flake inputs against git.crussell.io main, and bubblebox
 profile.lock digests against the internal bubblebox cache.
 
 Options:
-  --notify-ntfy <url>  Post one concise ntfy notification listing outdated
-                       components when at least one update is available
-                       (silent when everything is up to date).
-  -h, --help           Show this help message and exit.
+  --notify-discord             Post one concise Discord #infra notification
+                               listing outdated components when at least one
+                               update is available (silent when up to date).
+                               Reads DISCORD_WEBHOOK_URL from
+                               /run/agenix/discord-infra-webhook by default.
+  --notify-discord-env <file>  Same as --notify-discord, sourcing
+                               DISCORD_WEBHOOK_URL from <file>.
+  -h, --help                   Show this help message and exit.
 EOF
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --notify-ntfy)
+    --notify-discord)
+      NOTIFY_DISCORD=1
+      shift
+      ;;
+    --notify-discord-env)
       if [[ $# -lt 2 || -z "$2" ]]; then
-        echo "ERROR: --notify-ntfy requires a URL argument." >&2
+        echo "ERROR: --notify-discord-env requires a file path argument." >&2
         exit 2
       fi
-      NTFY_URL="$2"
+      NOTIFY_DISCORD=1
+      DISCORD_ENV_FILE="$2"
       shift 2
       ;;
-    --notify-ntfy=*)
-      NTFY_URL="${1#--notify-ntfy=}"
-      if [[ -z "$NTFY_URL" ]]; then
-        echo "ERROR: --notify-ntfy requires a non-empty URL." >&2
+    --notify-discord-env=*)
+      DISCORD_ENV_FILE="${1#--notify-discord-env=}"
+      if [[ -z "$DISCORD_ENV_FILE" ]]; then
+        echo "ERROR: --notify-discord-env requires a non-empty file path." >&2
         exit 2
       fi
+      NOTIFY_DISCORD=1
       shift
       ;;
     -h|--help)
@@ -807,20 +818,33 @@ fi
 printf '\nSummary: %d checked, %d updates available, %d unreachable\n' \
   "$TOTAL_COUNT" "$UPDATES_COUNT" "$UNREACHABLE_COUNT"
 
-if [[ -n "$NTFY_URL" && "$UPDATES_COUNT" -gt 0 ]]; then
+if [[ "$NOTIFY_DISCORD" -eq 1 && "$UPDATES_COUNT" -gt 0 ]]; then
+  if [[ -z "${DISCORD_WEBHOOK_URL:-}" && -r "$DISCORD_ENV_FILE" ]]; then
+    set -a
+    # shellcheck disable=SC1090
+    . "$DISCORD_ENV_FILE"
+    set +a
+  fi
+  if [[ -z "${DISCORD_WEBHOOK_URL:-}" ]]; then
+    echo "ERROR: DISCORD_WEBHOOK_URL not set (checked ${DISCORD_ENV_FILE})." >&2
+    exit 1
+  fi
   title_noun="updates"
   if [[ "$UPDATES_COUNT" -eq 1 ]]; then
     title_noun="update"
   fi
   body="$(printf '%s\n' "${OUTDATED_LINES[@]}")"
+  content="$(printf '📦 **cn: %d upstream %s available**\n%s\n<https://git.crussell.io/chad/cn/actions>' \
+    "$UPDATES_COUNT" "$title_noun" "$body")"
+  payload="$(jq -cn --arg c "$content" \
+    '{content: ($c | if length > 1990 then .[0:1987] + "..." else . end)}')"
   curl -fsS \
     --connect-timeout 10 \
     --max-time 20 \
-    -H "Title: cn: ${UPDATES_COUNT} upstream ${title_noun} available" \
-    -H "Tags: package" \
-    -H "Click: https://git.crussell.io/chad/cn/actions" \
-    -d "$body" \
-    "$NTFY_URL" >/dev/null
+    -X POST \
+    -H 'Content-Type: application/json' \
+    --data-binary "$payload" \
+    "$DISCORD_WEBHOOK_URL" >/dev/null
 fi
 
 if (( TOTAL_COUNT > 0 && UNREACHABLE_COUNT == TOTAL_COUNT )); then

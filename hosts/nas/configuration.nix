@@ -174,14 +174,12 @@
       mail = {
         enable = true;
         recipient = "homelab";
-        mailer = pkgs.writeShellScript "smartd-ntfy-mailer" ''
-          ${pkgs.curl}/bin/curl -fsS --max-time 10 \
-            -H "Title: SMART alert on nas (''${SMARTD_FAILTYPE:-warning})" \
-            -H "Tags: warning,hard_drive" \
-            -H "Priority: high" \
-            -d "Disk: ''${SMARTD_DEVICESTRING:-unknown}
+        mailer = pkgs.writeShellScript "smartd-discord-mailer" ''
+          ${config.homelab.notifyBin} --severity warn \
+            "SMART alert on nas (''${SMARTD_FAILTYPE:-warning})" \
+            "Disk: ''${SMARTD_DEVICESTRING:-unknown}
           ''${SMARTD_MESSAGE:-Check journalctl -u smartd on nas}" \
-            "${config.homelab.ntfyUrl}" >/dev/null 2>&1 || true
+            >/dev/null 2>&1 || true
         '';
       };
       # Keep test = false so restarts/reboots don't fire a test alert per disk.

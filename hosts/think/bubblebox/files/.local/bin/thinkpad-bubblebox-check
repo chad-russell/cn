@@ -2,10 +2,10 @@
 # thinkpad-bubblebox-check — daily drift + update check for the bubblebox
 # user layer on think, run by thinkpad-bubblebox-check.timer (bubblebox [[units]]).
 #
-# Delegates read-only drift (`plan`, including convergent unit wants-symlink
-# checks in bubblebox >= 0.6.0), update (`plan --refresh`), and
-# fingerprint-deduplicated ntfy alerting to native `bubblebox check`, then runs
-# think-only desktop checks (dconf overrides).
+# Runs read-only drift (`plan`, including convergent unit wants-symlink checks
+# in bubblebox >= 0.6.0) and update (`plan --refresh`) via `bubblebox check --json`,
+# handles fingerprint-deduplicated Discord #infra alerting via `homelab-notify`,
+# then runs think-only desktop checks (dconf overrides).
 #
 # Applying stays manual on purpose: the lock is a committed artifact, so an
 # upgrade is a reviewed `cjust bubblebox-upgrade` + commit, not a silent
@@ -13,8 +13,12 @@
 set -euo pipefail
 
 BB="${BUBBLEBOX_BIN:-bubblebox}"
-NTFY="${BUBBLEBOX_NTFY:-https://ntfy.internal.crussell.io/homelab-alerts}"
+NOTIFY="${HOMELAB_NOTIFY_BIN:-homelab-notify}"
 STATE_DIR="${BUBBLEBOX_STATE_DIR:-$HOME/.local/state/thinkpad-bubblebox-check}"
+
+DRIFT_SOURCE="hosts/think/bubblebox (profile.toml + lock)"
+DRIFT_FIX="cjust bubblebox-apply (preview: cjust bubblebox-plan)"
+UPGRADE_HINT="cjust bubblebox-upgrade, then commit hosts/think/bubblebox/profile.lock"
 
 DRY_RUN=false
 PASSTHROUGH=()
@@ -31,27 +35,11 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-check_out="$("$BB" check \
-  --host "think" \
-  --ntfy "$NTFY" \
-  --state-dir "$STATE_DIR" \
-  --drift-source "hosts/think/bubblebox (profile.toml + lock)" \
-  --drift-fix "cjust bubblebox-apply (preview: cjust bubblebox-plan)" \
-  --upgrade-hint "cjust bubblebox-upgrade, then commit hosts/think/bubblebox/profile.lock" \
-  "${PASSTHROUGH[@]}")"
-printf '%s\n' "$check_out"
-
-# If the cache was unreachable (away from home / Nebula down), skip the extra
-# checks too because ntfy is also internal-only.
-if printf '%s\n' "$check_out" | grep -q 'unreachable — skipping'; then
-  exit 0
-fi
-
-dconf_notify() {
-  local key="$1" fp="$2" title="$3" tags="$4" body="$5"
+notify_dedup() {
+  local key="$1" fp="$2" severity="$3" title="$4" body="$5"
   local sf="$STATE_DIR/$key"
   if [ "$DRY_RUN" = true ]; then
-    echo "==> DRY-RUN ALERT ($key): $title [tags=$tags fp=$fp]"
+    echo "==> DRY-RUN ALERT ($key): $title [severity=$severity fp=$fp]"
     printf '%s\n' "$body" | sed 's/^/    /'
     return 0
   fi
@@ -60,25 +48,63 @@ dconf_notify() {
     echo "==> $key: alert already sent for fingerprint $fp"
     return 0
   fi
-  if curl -fsS --max-time 10 \
-    -H "Title: $title" \
-    -H "Tags: $tags" \
-    -d "$body" \
-    "$NTFY" >/dev/null; then
+  if "$NOTIFY" --severity "$severity" "$title" "$body"; then
     printf '%s' "$fp" >"$sf"
   else
-    echo "warn: failed to post ntfy alert for $key" >&2
+    echo "warn: failed to post Discord alert for $key" >&2
   fi
 }
 
-dconf_clear_state() {
+clear_state() {
   local key="$1"
   [ "$DRY_RUN" = true ] && return 0
   rm -f "$STATE_DIR/$key"
 }
 
+json_out="$("$BB" check \
+  --json \
+  --host "think" \
+  --state-dir "$STATE_DIR" \
+  --drift-source "$DRIFT_SOURCE" \
+  --drift-fix "$DRIFT_FIX" \
+  --upgrade-hint "$UPGRADE_HINT" \
+  "${PASSTHROUGH[@]}")"
+
+skipped="$(jq -r '.skipped_cache // false' <<<"$json_out")"
+if [ "$skipped" = "true" ]; then
+  echo "==> bubblebox cache unreachable — skipping"
+  exit 0
+fi
+
+has_drift="$(jq -r '.drift // false' <<<"$json_out")"
+if [ "$has_drift" = "true" ]; then
+  drift_fp="$(jq -r '(.alerts[] | select(.key == "drift") | .fingerprint) // .drift_fingerprint // "drift"' <<<"$json_out")"
+  drift_title="$(jq -r '(.alerts[] | select(.key == "drift") | .title) // "think bubblebox: drift detected"' <<<"$json_out")"
+  echo "==> drift detected: $drift_title"
+  notify_dedup drift "$drift_fp" warn "$drift_title" \
+    "Source: ${DRIFT_SOURCE}
+Fix: ${DRIFT_FIX}"
+else
+  echo "==> drift: clean"
+  clear_state drift
+fi
+
+upd_count="$(jq -r '.updates_available // 0' <<<"$json_out")"
+if [ "$upd_count" -gt 0 ]; then
+  upd_fp="$(jq -r '(.alerts[] | select(.key == "updates") | .fingerprint) // .updates_fingerprint // "updates"' <<<"$json_out")"
+  upd_title="$(jq -r '(.alerts[] | select(.key == "updates") | .title) // "think bubblebox: updates available"' <<<"$json_out")"
+  upd_list="$(jq -r '(.updates // []) | join(", ")' <<<"$json_out")"
+  echo "==> updates ($upd_count): $upd_list"
+  notify_dedup updates "$upd_fp" info "$upd_title" \
+    "Packages: ${upd_list}
+Upgrade: ${UPGRADE_HINT}"
+else
+  echo "==> updates: none"
+  clear_state updates
+fi
+
 # Clean up legacy state file from the retired <0.6.0 wants-symlink check.
-dconf_clear_state units-enabled
+clear_state units-enabled
 
 # ---- dconf: declared defaults the user-db overrides -------------------------
 # (dconf-bubblebox status exits 1 when a declared key carries a DIFFERENT
@@ -88,12 +114,12 @@ dconf_clear_state units-enabled
 if [ -x "$HOME/.local/bin/dconf-bubblebox" ] && [ -d "$HOME/.config/dconf/bubblebox.d" ]; then
   if out=$("$HOME/.local/bin/dconf-bubblebox" status 2>&1); then
     echo "==> dconf: no overrides ($(sed -n 's/^shadowed.*: //p' <<<"$out") shadowed)"
-    dconf_clear_state dconf
+    clear_state dconf
   else
     ov=$(grep '^  ~ ' <<<"$out" || true)
     echo "==> dconf overrides:"
     printf '%s\n' "$ov" | sed 's/^/  /'
-    dconf_notify dconf "$(sha256sum <<<"$ov" | cut -c1-16)" "think dconf: settings diverge from repo" "gear" \
+    notify_dedup dconf "$(sha256sum <<<"$ov" | cut -c1-16)" warn "think dconf: settings diverge from repo" \
       "Local values differ from hosts/think/bubblebox/files/.config/dconf/bubblebox.d:
 ${ov}
 Keep them: copy into the keyfile + commit. Drop them: dconf-bubblebox accept <key>"
