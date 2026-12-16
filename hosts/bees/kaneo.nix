@@ -3,21 +3,17 @@
 # Self-hosted Kaneo behind the gateway's public Caddy at
 # https://kaneo.crussell.io (no basic_auth — Kaneo's own login is the
 # gate, with public sign-ups locked via DISABLE_REGISTRATION=true in
-# kaneo/kaneo.container). Runs as podman
-# quadlets on bees:
+# hosts/bees/system-bubblebox/quadlets/kaneo.container).
 #
-#   kaneo.network          — bridge network (DNS: kaneo ↔ kaneo-postgres)
-#   kaneo-postgres.service — Postgres 16-alpine, named volume
-#                            kaneo_postgres_data, Notify=healthy
-#   kaneo.service          — ghcr.io/usekaneo/kaneo (tag pinned in
-#                            kaneo/kaneo.container) on :5173
-#                            (all-interfaces PublishPort — house pattern
-#                            for the gateway's Nebula proxy)
+# The Podman quadlets (`kaneo.network`, `kaneo-postgres.container`,
+# `kaneo.container`) and `/var/lib/kaneo/db-dumps` live in
+# hosts/bees/system-bubblebox/profile.toml. This NixOS module owns the
+# host-level pieces:
+#   - agenix secret `/run/agenix/kaneo-env` (POSTGRES_PASSWORD, AUTH_SECRET)
+#   - nightly `kaneo-db-dump.{service,timer}`
+#   - `homelab.freshnessChecks.kaneo-db`
 #
-# The app runs its own DB migrations on start (no separate migrate unit).
-# Secrets in /run/agenix/kaneo-env (agenix): POSTGRES_PASSWORD,
-# AUTH_SECRET. Runbook: docs/kaneo/README.md.
-#
+# Runbook: docs/kaneo/README.md.
 # Verify: https://kaneo.crussell.io → Kaneo sign-in page.
 
 {
@@ -27,31 +23,10 @@
   ...
 }:
 
-let
-  fleet = import ../../lib/fleet.nix;
-in
 {
   age.secrets.kaneo-env = {
     file = ../../secrets/kaneo-env.age;
     mode = "0600";
-  };
-
-  environment.etc."containers/systemd/kaneo.container" = {
-    text = fleet.render ./kaneo/kaneo.container;
-    mode = "0644";
-  };
-  environment.etc."containers/systemd/kaneo-postgres.container" = {
-    source = ./kaneo/kaneo-postgres.container;
-    mode = "0644";
-  };
-  environment.etc."containers/systemd/kaneo.network" = {
-    source = ./kaneo/kaneo.network;
-    mode = "0644";
-  };
-
-  services.homelab-quadlet-reload.extraWatchFiles = {
-    kaneo = [ config.age.secrets.kaneo-env.path ];
-    kaneo-postgres = [ config.age.secrets.kaneo-env.path ];
   };
 
   # Nightly logical dump of the kaneo DB (podman exec into the postgres
@@ -118,9 +93,4 @@ in
     glob = "kaneo-pgdump-*.sql.gz";
     maxAgeHours = 36;
   };
-
-  system.activationScripts.kaneo-dirs = lib.stringAfter [ "users" ] ''
-    mkdir -p /var/lib/kaneo/db-dumps
-    chmod 755 /var/lib/kaneo
-  '';
 }

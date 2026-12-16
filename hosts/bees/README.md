@@ -45,7 +45,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `wankbank.service` | user quadlet (`crussell`) | `3098 -> 3000` | Private video catalog (`wankbank.internal.crussell.io`, `spankbank.internal.crussell.io`; managed via `hosts/bees/bubblebox/profile.toml`) |
 | `forgejo-runner-bees.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`nix-host:host`, runs as `crussell` for CI & deploys) |
 | `server-bubblebox-apply.service` + `server-bubblebox-check.timer` | user (`crussell`) | on switch/boot + daily | Auto-applies deployed `hosts/bees/bubblebox/` overlay (inheriting `hosts/server-bubblebox/`) + lock and checks for drift/CI updates (`modules/bubblebox-host.nix`) |
-| `bubblebox-mount.service` + `bubblebox-system-apply.service` + `bubblebox-system-check.timer` | system | boot + on switch + daily | Runs `bubblebox --system` (`hosts/bees/system-bubblebox/`, inheriting `hosts/system-bubblebox/`): kernel composefs mounts at `/run/bubblebox/<pkg>`, 0 ms direct-exec symlinks in `/usr/local/bin`, rootful `linkding.container` and `papra.container` quadlets, and daily drift/update checks (`modules/bubblebox-host.nix`) |
+| `bubblebox-mount.service` + `bubblebox-system-apply.service` + `bubblebox-system-check.timer` | system | boot + on switch + daily | Runs `bubblebox --system` (`hosts/bees/system-bubblebox/`, inheriting `hosts/system-bubblebox/`): kernel composefs mounts at `/run/bubblebox/<pkg>`, 0 ms direct-exec symlinks in `/usr/local/bin`, rootful quadlets (`linkding`, `papra`, media stack, `kaneo`, `zot`), and daily drift/update checks (`modules/bubblebox-host.nix`) |
 | `e610-link-watchdog.timer` | system | timer every 2 min | Bounces `enp196s0f1` on 5 missed pings; single warm reboot per episode at 10 misses (Intel E610 firmware wedge mitigation) |
 | `forgejo-backup-pull.timer` | system | nightly | Pulls gateway Forgejo dumps into bees restic scope ([docs/forgejo-backup/](../../docs/forgejo-backup/README.md)) |
 | `beszel-agent.service` | system | outbound WebSocket | Local host metrics agent |
@@ -105,13 +105,11 @@ All paths are relative to `hosts/bees/`; `configuration.nix` imports each host m
 - `configuration.nix` — host config, E610 networking, cert freshness check, Caddy `OnFailure` drop-in
 - `disk-config.nix` — NVMe disk layout
 - `caddy.nix` + `caddy/` — internal Caddy quadlet, Dockerfile, Caddyfile, route snippets, auto-restart activation
-- `media-services.nix` + `media/` — media stack quadlets (`jellyfin`, `sonarr`, `radarr`, `prowlarr`, `qbittorrent`)
 - `bubblebox/` — per-host user-scope bubblebox overlay (inherits `hosts/server-bubblebox/`, manages `wankbank.container` rootless quadlet and `~/.local/share/wankbank`)
-- `system-bubblebox/` — per-host system-scope bubblebox overlay (inherits `hosts/system-bubblebox/` direct-exec binaries, manages `linkding.container` and `papra.container` rootful quadlets plus `/var/lib/linkding/data` and `/var/lib/papra/data`)
-- `immich-native.nix`, `immich-quadlet.nix` + `immich/` — Immich stack + nightly `pg_dump`
-- `kaneo.nix` + `kaneo/` — Kaneo PM stack + nightly `pg_dump`
+- `system-bubblebox/` — per-host system-scope bubblebox overlay (inherits `hosts/system-bubblebox/` direct-exec binaries, manages rootful quadlets for `linkding`, `papra`, media stack, `kaneo`, and `zot`, `/etc/zot/config.json`, and durable state dirs)
+- `immich.nix` + `immich/` — Immich stack (native Postgres/Redis + quadlets + nightly `pg_dump`)
+- `kaneo.nix` — Kaneo agenix secret (`kaneo-env`), nightly `pg_dump`, and freshness check (quadlets in `system-bubblebox/`)
 - `nsfw-suite.nix`, `beszel.nix`, `harmonia.nix` — native host services
-- `zot-registry.nix` + `zot/` — Nebula-only OCI registry (`zot.container`, `zot-config.json`)
 - `comfyui.nix`, `llama-server.nix` — on-demand Strix Halo GPU workloads
 - `e610-watchdog.nix` — Intel E610 NIC link watchdog
 - `forgejo-runner.nix` — `nix-host` Forgejo Actions runner

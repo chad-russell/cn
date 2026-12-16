@@ -58,5 +58,5 @@ All paths are relative to `hosts/gateway/`; `configuration.nix` imports each hos
 - `disk-config.nix` — Hetzner BIOS/GRUB disk layout
 - `forgejo.nix` — Forgejo (`git.crussell.io`, built-in SSH `:2222`)
 - `forgejo-dump-bounded.nix` — nightly bounded Forgejo dump (retain 3)
-- `bees-watch.nix` — off-box fleet liveness probe (`bees`, `bee`, `nas`) → Discord `#infra`
+- `fleet-watch.nix` — off-box fleet liveness probe (`bees`, `bee`, `nas`) → Discord `#infra`
 - **Shared modules (`modules/`):** `base-server.nix`, `beszel-agent.nix`, `freshness-checks.nix` (does **not** import `nebula-client.nix`)

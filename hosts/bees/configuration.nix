@@ -19,9 +19,7 @@
     ../../modules/freshness-checks.nix
     ./disk-config.nix
     ../../modules/nebula-client.nix
-    ./media-services.nix
-    ./immich-native.nix
-    ./immich-quadlet.nix
+    ./immich.nix
     ./nsfw-suite.nix
     ./caddy.nix
     # Kaneo PM (kaneo.crussell.io) — version-pinned quadlet stack +
@@ -92,7 +90,6 @@
     ./backup.nix
     ./beszel.nix
     ./harmonia.nix
-    ./zot-registry.nix
     ./e610-watchdog.nix
     ./forgejo-runner.nix
     # Nightly rsync pull of gateway's Forgejo dumps into restic scope
@@ -100,7 +97,7 @@
     ./forgejo-backup-pull.nix
     ../../modules/wol-enable.nix
     # ── NFS mounts from NAS (shared option policy in lib/nfs-mount.nix) ──
-    # Media library (Jellyfin/*arr stack) — see hosts/bees/media-services.nix
+    # Media library (Jellyfin/*arr stack — quadlets in hosts/bees/system-bubblebox/)
     (import ../../lib/nfs-mount.nix {
       device = "192.168.20.31:/pool/media";
       mountPoint = "/mnt/media";
@@ -165,11 +162,60 @@
   # ── System-scope bubblebox (kernel composefs + direct-exec + quadlets) ─
   # Runs `bubblebox --system` via per-host overlay `hosts/bees/system-bubblebox/`
   # (inherits shared static direct-exec binaries from `hosts/system-bubblebox/`
-  # and manages bees rootful Podman quadlets such as `linkding.container` and
-  # `papra.container`).
+  # and manages bees rootful Podman quadlets: linkding, papra, media stack,
+  # kaneo, and zot).
   services.homelab-bubblebox.systemProfile = {
     enable = true;
     profileDir = "bees/system-bubblebox";
+  };
+
+  # ── Media stack UID/GID reservations ──────────────────────────────
+  # Quadlets live in hosts/bees/system-bubblebox/quadlets/; keep the host
+  # UID/GID reservations and shared `media` group (GID 2000 for NFS access)
+  # pinned in NixOS so nothing can re-allocate them.
+  users.groups.media = {
+    gid = 2000;
+  };
+  users.users.crussell.extraGroups = [ "media" ];
+
+  users.groups.jellyfin = {
+    gid = 994;
+  };
+  users.users.jellyfin = {
+    uid = 995;
+    isSystemUser = true;
+    group = "jellyfin";
+    extraGroups = [ "media" ];
+    home = "/var/lib/jellyfin";
+    createHome = false;
+  };
+  users.users.sonarr = {
+    uid = 274;
+    isSystemUser = true;
+    group = "media";
+    home = "/var/lib/sonarr";
+    createHome = false;
+  };
+  users.users.radarr = {
+    uid = 275;
+    isSystemUser = true;
+    group = "media";
+    home = "/var/lib/radarr";
+    createHome = false;
+  };
+  users.users.prowlarr = {
+    uid = 993;
+    isSystemUser = true;
+    group = "media";
+    home = "/var/lib/prowlarr";
+    createHome = false;
+  };
+  users.users.qbittorrent = {
+    uid = 992;
+    isSystemUser = true;
+    group = "media";
+    home = "/var/lib/qBittorrent";
+    createHome = false;
   };
 
   # Papra's AUTH_SECRET stays in agenix because bees decrypts secrets with its

@@ -49,7 +49,7 @@ in
     # kaneo.crussell.io — Kaneo PM quadlet on bees (all-interfaces
     # PublishPort 5173). No basic_auth: Kaneo's own login is the gate
     # (public registration locked via DISABLE_REGISTRATION=true in
-    # hosts/bees/kaneo/kaneo.container).
+    # hosts/bees/system-bubblebox/quadlets/kaneo.container).
     # WebSockets (live board updates) pass through plain reverse_proxy.
     virtualHosts."kaneo.crussell.io".extraConfig = ''
       reverse_proxy ${fleet.hosts.bees.nebula}:5173

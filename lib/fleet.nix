@@ -19,7 +19,7 @@ let
   hosts = import ./host-meta.nix;
   names = builtins.attrNames hosts;
 
-  # zot on bees (hosts/bees/zot-registry.nix): plain HTTP, Nebula-only.
+  # zot on bees (hosts/bees/system-bubblebox/quadlets/zot.container): plain HTTP, Nebula-only.
   registry = "${hosts.bees.nebula}:5000";
 
   placeholders = map (n: "@${n}.nebula@") names ++ [ "@registry@" ];

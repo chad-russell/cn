@@ -16,11 +16,11 @@ Never hard-code a Nebula IP or the registry address. In Nix code, use `fleet = i
 
 ## System Podman Quadlet on bees
 
-Existing examples: `hosts/bees/system-bubblebox/quadlets/{linkding,papra}.container` (managed by `bubblebox --system` via `hosts/bees/system-bubblebox/profile.toml`), `hosts/bees/caddy/caddy.container`.
+Existing examples: `hosts/bees/system-bubblebox/quadlets/{linkding,papra,jellyfin,kaneo,zot}.container` (managed by `bubblebox --system` via `hosts/bees/system-bubblebox/profile.toml`, with `[vars]` for `@<host>.nebula@` and `restart_triggers` for config/network reloads), `hosts/bees/caddy/caddy.container`.
 
 1. Add a `.container` (and optional `.network` / `.volume`) file under `hosts/<host>/`.
-2. Add an `environment.etc."containers/systemd/<name>.container"` entry in a Nix module.
-3. If the container reads a bind-mounted config file or an agenix `EnvironmentFile`, register it with `services.homelab-quadlet-reload.extraWatchFiles.<name> = [ "/etc/..." ];` (e.g. `zot` watching `/etc/zot/config.json` in `hosts/bees/zot-registry.nix`).
+2. Add an `environment.etc."containers/systemd/<name>.container"` entry in a Nix module (or declare it in `hosts/bees/system-bubblebox/profile.toml` if it doesn't need NixOS-only glue).
+3. For NixOS-declared quadlets, if the container reads a bind-mounted config file or an agenix `EnvironmentFile`, register it with `services.homelab-quadlet-reload.extraWatchFiles.<name> = [ "/etc/..." ];`. For `bubblebox --system` quadlets, declare `restart_triggers = [...]` in `profile.toml` (e.g. `zot.container` watching `zot/config.json`, or `kaneo.container` watching `quadlet:kaneo.network`).
 4. Ensure data directories/volumes in activation scripts or `systemd.tmpfiles.rules` if needed.
 5. Deploy the host. `modules/quadlet-reload.nix` (`services.homelab-quadlet-reload`, enabled on `bees`) automatically hashes every NixOS-declared `/etc/containers/systemd/*.{container,network,volume}` plus `extraWatchFiles`, runs `systemctl daemon-reload`, and calls `systemctl try-restart` on changed units (and `systemctl start` on newly added `[Install]` containers).
 6. Add a Caddy route if externally reachable.

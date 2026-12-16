@@ -29,7 +29,7 @@ Btrfs RAID1 storage server exporting NFS/SMB shares for media, photos, backups, 
 ## Operations & Traps
 
 - **Manual state after reinstall:** Nebula certs (`/etc/nebula/{ca.crt,host.crt,host.key}`) must be placed by hand after `nixos-anywhere` ([nebula/README.md](../../nebula/README.md)). For agenix (`beszel-agent`), paste the reinstalled host's new `/etc/ssh/ssh_host_ed25519_key.pub` into `secrets/secrets.nix`, re-encrypt `beszel-agent-env.age`, and deploy — no manual `~/.config/age/key.txt` copy is needed ([secrets/README.md](../../secrets/README.md)).
-- **NFS photos ownership contract:** `/pool/photos` is owned `immich(991):photos(985)` (dirs `2770` setgid, files `0640`). GID `985` is pinned identically in `hosts/nas/configuration.nix` and `hosts/bees/immich-native.nix`; `crussell` belongs to `photos` so SMB (`force user = crussell`) can read it.
+- **NFS photos ownership contract:** `/pool/photos` is owned `immich(991):photos(985)` (dirs `2770` setgid, files `0640`). GID `985` is pinned identically in `hosts/nas/configuration.nix` and `hosts/bees/immich.nix`; `crussell` belongs to `photos` so SMB (`force user = crussell`) can read it.
 - **Consumer mounts:** `bees` mounts `/mnt/media`, `/mnt/photos`, and `/mnt/backups` ([hosts/bees/README.md](../bees/README.md#storage)); `bee` mounts `/mnt/backups`.
 - **Unplugged fallback NIC & WoL:** `systemd.network.wait-online.anyInterface = true` prevents boots/deploys from stalling on unplugged `enp2s0`. Both NICs are WoL-armed for `bee`'s `wol-watch.timer` — stop `wol-watch.timer` on `bee` before deliberate power-off.
 

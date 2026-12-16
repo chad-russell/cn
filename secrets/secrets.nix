@@ -82,7 +82,7 @@ in
   # Shared across every NixOS host (modules/freshness-checks.nix) for
   # service failure alerts, freshness checks, restic backup alerts,
   # bubblebox drift/update checks, SMART alerts, CI/deploy notifications,
-  # and the off-box gateway liveness watch (hosts/gateway/bees-watch.nix).
+  # and the off-box gateway liveness watch (hosts/gateway/fleet-watch.nix).
   "discord-infra-webhook.age".publicKeys = [
     crussell
     bees
