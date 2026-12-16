@@ -44,8 +44,9 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `paseo.service` | user (`crussell`) | `127.0.0.1:6767`, `10.10.0.6:6767` | Paseo coding-agent daemon and bundled web UI (`paseo.internal.crussell.io`, `paseo-bees.internal.crussell.io`, Nebula-only, relay off, no password, `modules/paseo.nix`) |
 | `forgery.service` | user (`crussell`) | `10.10.0.6:7475` | `forgery` unified GitHub/Forgejo PR inbox and web UI (`forgery.internal.crussell.io`, `modules/forgery.nix`) |
 | `quadview.service` | user (`crussell`) | `10.10.0.6:7476` | `quadview` unified multi-host Podman/Quadlet/systemd fleet hub and HTTP/SSE API (`quadview.internal.crussell.io`, aggregates `bee`, `modules/quadview.nix`) |
+| `wankbank.service` | user quadlet (`crussell`) | `3098 -> 3000` | Private video catalog (`wankbank.internal.crussell.io`, `spankbank.internal.crussell.io`; managed via `hosts/bees/bubblebox/profile.toml`) |
 | `forgejo-runner-bees.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`nix-host:host`, runs as `crussell` for CI & deploys) |
-| `server-bubblebox-apply.service` + `server-bubblebox-check.timer` | user (`crussell`) | on switch/boot + daily | Auto-applies deployed `hosts/server-bubblebox/` profile + lock and checks for drift/CI updates (`modules/bubblebox-host.nix`) |
+| `server-bubblebox-apply.service` + `server-bubblebox-check.timer` | user (`crussell`) | on switch/boot + daily | Auto-applies deployed `hosts/bees/bubblebox/` overlay (inheriting `hosts/server-bubblebox/`) + lock and checks for drift/CI updates (`modules/bubblebox-host.nix`) |
 | `bubblebox-mount.service` + `bubblebox-system-apply.service` + `bubblebox-system-check.timer` | system | boot + on switch + daily | Runs `bubblebox --system` (`hosts/bees/system-bubblebox/`, inheriting `hosts/system-bubblebox/`): kernel composefs mounts at `/run/bubblebox/<pkg>`, 0 ms direct-exec symlinks in `/usr/local/bin`, rootful `linkding.container` quadlet, and daily drift/update checks (`modules/bubblebox-host.nix`) |
 | `e610-link-watchdog.timer` | system | timer every 2 min | Bounces `enp196s0f1` on 5 missed pings; single warm reboot per episode at 10 misses (Intel E610 firmware wedge mitigation) |
 | `forgejo-backup-pull.timer` | system | nightly | Pulls gateway Forgejo dumps into bees restic scope ([docs/forgejo-backup/](../../docs/forgejo-backup/README.md)) |
@@ -108,6 +109,7 @@ All paths are relative to `hosts/bees/`; `configuration.nix` imports each host m
 - `caddy.nix` + `caddy/` — internal Caddy quadlet, Dockerfile, Caddyfile, route snippets, auto-restart activation
 - `media-services.nix` + `media/` — media stack quadlets (`jellyfin`, `sonarr`, `radarr`, `prowlarr`, `qbittorrent`)
 - `services.nix` + `services/` — Papra quadlet
+- `bubblebox/` — per-host user-scope bubblebox overlay (inherits `hosts/server-bubblebox/`, manages `wankbank.container` rootless quadlet and `~/.local/share/wankbank`)
 - `system-bubblebox/` — per-host system-scope bubblebox overlay (inherits `hosts/system-bubblebox/` direct-exec binaries, manages `linkding.container` rootful quadlet and `/var/lib/linkding/data`)
 - `immich-native.nix`, `immich-quadlet.nix` + `immich/` — Immich stack + nightly `pg_dump`
 - `kaneo.nix` + `kaneo/` — Kaneo PM stack + nightly `pg_dump`
