@@ -74,6 +74,24 @@ let
         --cache-type-k q8_0 --cache-type-v q8_0 \
         --alias "$MODEL"
   '';
+  # GPU VRAM + port 8888 mutual-exclusion guard: refuse to start if comfyui or
+  # another llama-server@* model instance is already active/activating.
+  gpuGuard = pkgs.writeShellScript "llama-server-gpu-guard" ''
+    set -euo pipefail
+    SELF="llama-server@$1.service"
+    if ${config.systemd.package}/bin/systemctl is-active --quiet comfyui.service \
+       || [ "$(${config.systemd.package}/bin/systemctl is-active comfyui.service 2>/dev/null || true)" = "activating" ]; then
+      echo "ERROR: refusing to start $SELF while comfyui.service is active; stop comfyui first to avoid GPU OOM" >&2
+      exit 1
+    fi
+    others="$(${config.systemd.package}/bin/systemctl list-units \
+      --type=service --state=active,activating --no-legend --plain \
+      'llama-server@*.service' | ${pkgs.gawk}/bin/awk -v self="$SELF" '$1 != self {print $1}')"
+    if [ -n "$others" ]; then
+      echo "ERROR: refusing to start $SELF while another llama-server is active ($others); stop it first" >&2
+      exit 1
+    fi
+  '';
 in
 {
   # Model storage on local NVMe (1.7 TB free — never use NFS for model loading)
@@ -94,8 +112,11 @@ in
 
     serviceConfig = {
       Type = "simple";
-      # Clean up any stale container with the same name before starting
-      ExecStartPre = "-${pkgs.podman}/bin/podman rm -f llama-server-%i";
+      # Enforce GPU + port mutual exclusion before cleaning up/starting container
+      ExecStartPre = [
+        "${gpuGuard} %i"
+        "-${pkgs.podman}/bin/podman rm -f llama-server-%i"
+      ];
       ExecStart = "${llama-run}/bin/llama-run %i";
       # Graceful stop: let llama-server finish in-flight requests
       ExecStop = "-${pkgs.podman}/bin/podman stop --time 30 llama-server-%i";

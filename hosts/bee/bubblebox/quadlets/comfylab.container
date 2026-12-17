@@ -26,6 +26,8 @@
 Description=comfylab (mobile ComfyUI front-end, 10.10.0.12:3350 → comfylab.internal)
 After=network-online.target
 Wants=network-online.target
+StartLimitIntervalSec=60
+OnFailure=alert-failure@comfylab.service
 
 [Container]
 Image=10.10.0.6:5000/comfylab/app:main
@@ -52,6 +54,7 @@ Exec=node server/dist/index.js
 ExecStartPre=/run/current-system/sw/bin/touch /home/crussell/comfylab-data/env/overrides.env
 Restart=always
 RestartSec=5
+MemoryMax=1G
 TimeoutStartSec=120
 
 [Install]

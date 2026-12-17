@@ -104,6 +104,24 @@ let
         ;;
     esac
   '';
+  # GPU VRAM mutual-exclusion guard: refuse to start ComfyUI if any
+  # llama-server@* instance is active or activating (both share the 64 GB
+  # BIOS VRAM reservation; systemd Conflicts= does not support template globs).
+  # Also protects ComfyLab's remote Start button (comfylabPower runs
+  # `systemctl start comfyui.service`).
+  gpuGuard = pkgs.writeShellScript "comfyui-gpu-guard" ''
+    set -euo pipefail
+    active="$(${config.systemd.package}/bin/systemctl list-units \
+      --type=service --state=active,activating --no-legend --plain \
+      'llama-server@*.service' | ${pkgs.gawk}/bin/awk '{print $1}')"
+    if [ -n "$active" ]; then
+      echo "ERROR: refusing to start comfyui while llama-server is running ($active); stop it first to avoid GPU OOM" >&2
+      exit 1
+    fi
+  '';
+
+  # On-demand systemd service — no [Install] section, not auto-started.
+  # Toggle with: sudo systemctl start/stop comfyui
 in
 {
   # ── comfylab power button (bee → bees) ─────────────────────────────
@@ -136,8 +154,11 @@ in
 
     serviceConfig = {
       Type = "simple";
-      # Clean up any stale container with the same name before starting
-      ExecStartPre = "-${pkgs.podman}/bin/podman rm -f comfyui";
+      # Enforce GPU mutual exclusion before cleaning up/starting container
+      ExecStartPre = [
+        "${gpuGuard}"
+        "-${pkgs.podman}/bin/podman rm -f comfyui"
+      ];
       ExecStart = "${comfy-run}/bin/comfy-run";
       # Graceful stop attempt; ComfyUI ignores SIGTERM until podman escalates
       # to SIGKILL — `podman run` then exits with propagated code 137. Treat

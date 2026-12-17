@@ -3,6 +3,8 @@
 Description=Linkding Bookmark Manager
 After=network-online.target
 Wants=network-online.target
+StartLimitIntervalSec=60
+OnFailure=alert-failure@linkding.service
 
 [Container]
 Image=docker.io/sissbruecker/linkding:latest
@@ -19,6 +21,7 @@ Volume=/var/lib/linkding/data:/etc/linkding/data
 [Service]
 Restart=always
 RestartSec=5
+MemoryMax=1G
 
 [Install]
 WantedBy=multi-user.target

@@ -2,6 +2,8 @@
 Description=Immich Machine Learning (see docs/immich/)
 After=network-online.target
 Wants=network-online.target
+StartLimitIntervalSec=60
+OnFailure=alert-failure@immich-machine-learning.service
 
 [Container]
 Image=ghcr.io/immich-app/immich-machine-learning:v3.4.2
@@ -31,6 +33,7 @@ Volume=/var/lib/immich-quadlet/ml-cache:/cache
 [Service]
 Restart=always
 RestartSec=5
+MemoryMax=8G
 
 [Install]
 WantedBy=multi-user.target

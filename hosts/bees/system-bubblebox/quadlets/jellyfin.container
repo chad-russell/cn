@@ -2,6 +2,8 @@
 Description=Jellyfin Media Server
 After=network-online.target mnt-media.mount
 Wants=network-online.target
+StartLimitIntervalSec=60
+OnFailure=alert-failure@jellyfin.service
 
 [Container]
 Image=jellyfin/jellyfin:12.4
@@ -21,6 +23,7 @@ Exec=--datadir /var/lib/jellyfin --configdir /var/lib/jellyfin/config --cachedir
 # equivalent: it restarts on crash/exit but not after an explicit stop.
 Restart=always
 RestartSec=5
+MemoryMax=8G
 
 [Install]
 WantedBy=multi-user.target

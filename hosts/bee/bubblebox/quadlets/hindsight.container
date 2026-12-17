@@ -2,6 +2,8 @@
 Description=hindsight (ghcr.io/vectorize-io/hindsight) - agent memory API+MCP on Nebula 10.10.0.12:8888, UI :9999
 After=network-online.target
 Wants=network-online.target
+StartLimitIntervalSec=60
+OnFailure=alert-failure@hindsight.service
 
 [Container]
 Image=ghcr.io/vectorize-io/hindsight:latest
@@ -70,6 +72,7 @@ Volume=hindsight-data:/home/hindsight/.pg0
 ExecStartPre=/run/current-system/sw/bin/bubblebox secrets unlock
 Restart=always
 RestartSec=5
+MemoryMax=8G
 # First start pulls ~9 GB; the systemd default 90s would kill mid-pull.
 # (Pre-pull manually when convenient: runuser -u crussell -- podman pull
 # ghcr.io/vectorize-io/hindsight:latest)
