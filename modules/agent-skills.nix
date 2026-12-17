@@ -6,10 +6,9 @@
 #
 #   - Our own skills are vendored in hosts/*/bubblebox/files/agent-skills/ and
 #     linked file-by-file by bubblebox (hosts/bubblebox-shared/profile.toml).
-#   - Skills bundled with a tool from a flake input (forgery, quadview, sagent,
-#     preview) are versioned with that tool, so the tool's module declares them
-#     here (via lib/mk-toolkit-service.nix `skills`) and activation links each
-#     one as a whole-directory symlink into the Nix store.
+#   - Skills bundled with a tool from a flake input (e.g. preview) are
+#     versioned with that tool, so the tool's module declares them here and
+#     activation links each one as a whole-directory symlink into the Nix store.
 #
 # Ownership: names linked by this module are recorded in
 # ~/.local/state/agent-skills/nix-managed; a name dropped from the config is
@@ -41,9 +40,14 @@ let
     ".config/opencode/skills"
     ".gemini/config/skills"
   ];
-  # Formerly Nix-linked, now a bubblebox-managed skill: its old store link
-  # must go before bubblebox creates a real directory at the same path.
-  retired = [ "prototype-app" ];
+  # Formerly Nix-linked skills (now bubblebox-managed or retired): sweep any
+  # leftover store links from both the primary and legacy skill roots.
+  retired = [
+    "prototype-app"
+    "forgery"
+    "quadview"
+    "sagent"
+  ];
 
   linkScript = pkgs.writeShellScript "agent-skills-link" ''
     set -u
@@ -102,7 +106,7 @@ in
   options.homelab.agentSkills.fromNix = lib.mkOption {
     type = lib.types.attrsOf lib.types.path;
     default = { };
-    example = lib.literalExpression ''{ forgery = "''${forgery}/skills/forgery"; }'';
+    example = lib.literalExpression ''{ preview = "''${preview}/skills/preview"; }'';
     description = ''
       Skills shipped inside Nix-packaged tools, linked as
       ~/.agents/skills/<name> and ~/.claude/skills/<name>. Our own skills are

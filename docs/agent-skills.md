@@ -8,7 +8,7 @@ How coding-agent skills (`SKILL.md` folders) reach `bee`, `bees`, and `think`, a
 | --- | --- | --- | --- |
 | Our own, all hosts | `hosts/bubblebox-shared/files/agent-skills/<name>/` | bubblebox `[[files]]` in `hosts/bubblebox-shared/profile.toml` | bee, bees, think |
 | Our own, one host | `hosts/<host>/bubblebox/files/agent-skills/<name>/` | per-skill `[[files]]` in that host's profile | that host (today: bee — `proton-pass`, `smart-home-control`) |
-| Bundled with a Nix-packaged tool | the tool's flake input (`skills/<name>/`) | `homelab.agentSkills.fromNix` in `modules/agent-skills.nix`, set by the tool's module through `lib/mk-toolkit-service.nix` (`skills = …`) | wherever the tool is enabled (forgery, quadview, sagent, preview: bee, bees) |
+| Bundled with a Nix-packaged tool | the tool's flake input (`skills/<name>/`) | `homelab.agentSkills.fromNix` in `modules/agent-skills.nix`, set by the tool's module (e.g. `modules/preview.nix`) | wherever the tool is enabled (`preview`: bee, bees) |
 | Installed by other tools at runtime | not in this repo | Paseo, the hindsight plugin | untouched by both mechanisms |
 
 Everything lands in two roots, which between them cover every harness we run:

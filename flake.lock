@@ -111,27 +111,6 @@
         "type": "github"
       }
     },
-    "forgery": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs-unstable"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797001461,
-        "narHash": "sha256-59YY+pca5UNbg72CBZPGVAkTt5oWgtBcmYtZCu4lgic=",
-        "ref": "main",
-        "rev": "ebea5af29817c8be2cd4bbaa14e5ca0a37a3ec0f",
-        "revCount": 6,
-        "type": "git",
-        "url": "ssh://git@git.crussell.io:2222/chad/forgery.git"
-      },
-      "original": {
-        "ref": "main",
-        "type": "git",
-        "url": "ssh://git@git.crussell.io:2222/chad/forgery.git"
-      }
-    },
     "hermes-agent": {
       "inputs": {
         "flake-parts": "flake-parts",
@@ -367,68 +346,16 @@
         "type": "github"
       }
     },
-    "quadview": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs-unstable"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797090496,
-        "narHash": "sha256-/QUuC4K2/mVt3A681ZVw//7xaFpsNJTKpKSq52TIGZg=",
-        "ref": "main",
-        "rev": "2c338db57e8315c0308db97b4b60cf61f3a9641f",
-        "revCount": 6,
-        "type": "git",
-        "url": "ssh://git@git.crussell.io:2222/chad/quadview.git"
-      },
-      "original": {
-        "ref": "main",
-        "type": "git",
-        "url": "ssh://git@git.crussell.io:2222/chad/quadview.git"
-      }
-    },
     "root": {
       "inputs": {
         "agenix": "agenix",
         "disko": "disko",
-        "forgery": "forgery",
         "hermes-agent": "hermes-agent",
         "llm-agents": "llm-agents",
         "nixpkgs": "nixpkgs_3",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "paseo": "paseo",
-        "preview": "preview",
-        "quadview": "quadview",
-        "sagent": "sagent",
-        "toolkit-ui": "toolkit-ui"
-      }
-    },
-    "sagent": {
-      "inputs": {
-        "llm-agents": [
-          "llm-agents"
-        ],
-        "nixpkgs": [
-          "nixpkgs-unstable"
-        ],
-        "preview": [
-          "preview"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796999678,
-        "narHash": "sha256-2ClQ830DrPSumyn+TmKrw/85UHyF5PPkrhS9xL7Czjo=",
-        "ref": "main",
-        "rev": "d6c276751c8f61c23bb22b464ce42cf2fc234944",
-        "revCount": 17,
-        "type": "git",
-        "url": "ssh://git@git.crussell.io:2222/chad/sagent.git"
-      },
-      "original": {
-        "ref": "main",
-        "type": "git",
-        "url": "ssh://git@git.crussell.io:2222/chad/sagent.git"
+        "preview": "preview"
       }
     },
     "systems": {
@@ -444,27 +371,6 @@
         "owner": "nix-systems",
         "repo": "default",
         "type": "github"
-      }
-    },
-    "toolkit-ui": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs-unstable"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797090502,
-        "narHash": "sha256-f5Wz1FL1ReHQhX3XlSG06dWPoIrJhsDBqOw2dD9UQ4c=",
-        "ref": "main",
-        "rev": "bb8765952d63ead44e75dd54dc4452beb53b0717",
-        "revCount": 6,
-        "type": "git",
-        "url": "ssh://git@git.crussell.io:2222/chad/toolkit-ui.git"
-      },
-      "original": {
-        "ref": "main",
-        "type": "git",
-        "url": "ssh://git@git.crussell.io:2222/chad/toolkit-ui.git"
       }
     },
     "uv2nix": {

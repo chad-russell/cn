@@ -25,7 +25,6 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `comfylab.internal.crussell.io` | `bee` (`10.10.0.12:3350`) | `comfylab.service` (user quadlet) | `hosts/bees/caddy/routes/internal/comfylab.caddy`, `hosts/bee/bubblebox/profile.toml` |
 | `excalidraw.internal.crussell.io` | `bees` (`127.0.0.1:30090`) | `excalidraw.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `excalidraw-canvas.internal.crussell.io` | `bees` (`127.0.0.1:30091`) | `excalidraw-canvas.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
-| `forgery.internal.crussell.io` | `bees` (`10.10.0.6:7475`) | `forgery.service` (user) | `hosts/bees/caddy/routes/internal/forgery.caddy`, `modules/forgery.nix` |
 | `hindsight.internal.crussell.io` | `bee` (`10.10.0.12:8888`) | `hindsight.service` (user quadlet) | `hosts/bees/caddy/routes/internal/hindsight.caddy`, `hosts/bee/bubblebox/profile.toml` |
 | `hindsight-ui.internal.crussell.io` | `bee` (`10.10.0.12:9999`) | `hindsight.service` (user quadlet) | `hosts/bees/caddy/routes/internal/hindsight.caddy`, `hosts/bee/bubblebox/profile.toml` |
 | `jellyfin.internal.crussell.io` | `bees` (`127.0.0.1:8096`) | `jellyfin.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
@@ -38,10 +37,7 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `paseo-think.internal.crussell.io` | `think` (`10.10.0.10:6767`) | `paseo.service` (user) | `hosts/bees/caddy/routes/internal/paseo.caddy`, `modules/paseo.nix` |
 | `prowlarr.internal.crussell.io` | `bees` (`127.0.0.1:9696`) | `prowlarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `qbittorrent.internal.crussell.io` | `bees` (`127.0.0.1:8080`) | `qbittorrent.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
-| `quadview.internal.crussell.io` (redirects: `quadview-bees.internal.crussell.io`, `quadview-bee.internal.crussell.io`) | `bees` (`10.10.0.6:7476`, aggregates `bee` `10.10.0.12:7476`) | `quadview.service` (user) | `hosts/bees/caddy/routes/internal/quadview.caddy`, `modules/quadview.nix` |
 | `radarr.internal.crussell.io` | `bees` (`127.0.0.1:7878`) | `radarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
-| `sagent.internal.crussell.io`, `sagent-bees.internal.crussell.io` | `bees` (`10.10.0.6:7474`) | `sagent.service` (user) | `hosts/bees/caddy/routes/internal/sagent.caddy`, `modules/sagent.nix` |
-| `sagent-bee.internal.crussell.io` | `bee` (`10.10.0.12:7474`) | `sagent.service` (user) | `hosts/bees/caddy/routes/internal/sagent.caddy`, `modules/sagent.nix` |
 | `sonarr.internal.crussell.io` | `bees` (`127.0.0.1:8989`) | `sonarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `trades.internal.crussell.io` | `bee` (`10.10.0.12:3320`) | `tastyquant-desk.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bee/tastyquant.nix` |
 | `wankbank.internal.crussell.io`, `spankbank.internal.crussell.io` | `bees` (`127.0.0.1:3098`) | `wankbank.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/bubblebox/profile.toml` |

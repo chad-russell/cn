@@ -158,7 +158,7 @@ in
     };
 
     # Keep the Nebula firewall port declared in case the host firewall is
-    # enabled (mirrors lib/mk-toolkit-service.nix; follows tun.device on think).
+    # enabled (follows tun.device on think).
     networking.firewall.interfaces.${nebulaInterface}.allowedTCPPorts = lib.mkIf (
       cfg.bindAddress != "127.0.0.1"
     ) [ cfg.port ];

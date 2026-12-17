@@ -25,10 +25,10 @@
     # Kaneo PM (kaneo.crussell.io) — version-pinned quadlet stack +
     # containerized Postgres 16 + nightly pg_dump (docs/kaneo/README.md)
     ./kaneo.nix
-    # sagent + preview CLIs and sagent serve user unit on 10.10.0.6:7474
-    ../../modules/sagent.nix
+    # preview CLI and bundled skill
+    ../../modules/preview.nix
     {
-      services.sagent.enable = true;
+      services.preview.enable = true;
     }
     # Paseo coding-agent daemon, CLI, and bundled web UI on 127.0.0.1:6767 +
     # 10.10.0.6:6767 (Nebula-only, relay off, no password)
@@ -36,32 +36,6 @@
     {
       services.paseo.enable = true;
     }
-    # forgery CLI and forgery serve user unit on 10.10.0.6:7475
-    ../../modules/forgery.nix
-    {
-      services.forgery.enable = true;
-    }
-    # quadview CLI and unified multi-host fleet hub on 10.10.0.6:7476
-    # (aggregates local bees + peer bee over Nebula into one web UI)
-    ../../modules/quadview.nix
-    (
-      let
-        fleet = import ../../lib/fleet.nix;
-      in
-      {
-        services.quadview = {
-          enable = true;
-          hostRole = "production";
-          peers = [
-            {
-              name = "bee";
-              url = "http://${fleet.hosts.bee.nebula}:7476";
-              role = "dev";
-            }
-          ];
-        };
-      }
-    )
     # Nightly podman auto-update for system quadlets that set
     # AutoUpdate=registry (linkding, papra, sonarr, radarr, prowlarr,
     # qbittorrent); unlabeled quadlets are never touched

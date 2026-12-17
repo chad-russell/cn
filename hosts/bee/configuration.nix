@@ -36,7 +36,7 @@ in
     # Static artifact host (artifacts.internal.crussell.io) — agent skills
     # `artifacts` + `design` publish into ~/artifacts; this serves them
     ./artifacts.nix
-    # Sweatshop retired 2026-12-12 (superseded by Paseo + sagent).
+    # Sweatshop retired 2026-12-12 (superseded by Paseo).
     # Nightly podman auto-update for rootless quadlets that set
     # AutoUpdate=registry (hindsight, comfylab, tastyquant-*)
     ../../modules/podman-auto-update.nix
@@ -48,10 +48,10 @@ in
     }
     ../../modules/beszel-agent.nix
     ./tastyquant.nix
-    # sagent + preview CLIs and sagent serve user unit on 10.10.0.12:7474
-    ../../modules/sagent.nix
+    # preview CLI and bundled skill
+    ../../modules/preview.nix
     {
-      services.sagent.enable = true;
+      services.preview.enable = true;
     }
     # Paseo headless coding-agent daemon + CLI on 127.0.0.1:6767 +
     # 10.10.0.12:6767 (Nebula-only, relay off, no password; controlled from
@@ -61,24 +61,6 @@ in
       services.paseo = {
         enable = true;
         webUi.enable = false;
-      };
-    }
-    # forgery CLI (server runs on bees:7475)
-    ../../modules/forgery.nix
-    {
-      services.forgery = {
-        enable = true;
-        server.enable = false;
-      };
-    }
-    # quadview CLI and API-only peer unit on 10.10.0.12:7476
-    # (aggregated by the bees hub into https://quadview.internal.crussell.io)
-    ../../modules/quadview.nix
-    {
-      services.quadview = {
-        enable = true;
-        hostRole = "dev";
-        serveUi = false;
       };
     }
     ./forgejo-runner.nix # Actions runner for git.crussell.io (Forgejo on gateway)
@@ -215,8 +197,7 @@ in
 
   # ── Dev tools ───────────────────────────────────────────────────
   # git lives in modules/base-server.nix; gh lives in hosts/server-bubblebox
-  # (mcp-github in ./hermes.nix calls ${pkgs.gh}/bin/gh directly, and
-  # modules/forgery.nix puts pkgs.gh in its own unit extraPath).
+  # (mcp-github in ./hermes.nix calls ${pkgs.gh}/bin/gh directly).
   environment.systemPackages = [
     # System python3 for the hermes desktop app's SSH remote bootstrap. The
     # hermes-agent module ships its own venv Python (private, used by the
