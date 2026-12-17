@@ -15,6 +15,7 @@
   # ── Restic backups (NAS + S3) ──────────────────────────────────
   services.homelab-backup = {
     enable = true;
+    btrfsSnapshot.enable = true;
 
     paths = [
       "/home/crussell/Gloo"

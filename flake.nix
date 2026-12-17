@@ -178,6 +178,7 @@
           jq
           just
           nebula
+          sqlite
         ];
       };
 
