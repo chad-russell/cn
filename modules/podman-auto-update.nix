@@ -1,4 +1,4 @@
-# ── Unified Nightly Podman Auto-Update ─────────────────────────────
+# ── Unified Nightly Podman Auto-Update + Weekly Dangling Prune ───────
 #
 # Opt-in per container via `AutoUpdate=registry` in the .container file
 # (quadlet sets the io.containers.autoupdate=registry label). The nightly
@@ -6,6 +6,13 @@
 # tag against local storage; on drift it pulls and systemd restarts the
 # unit onto the new image. Containers WITHOUT the label are never
 # touched — pinned images stay where they are.
+#
+# Also runs a weekly `podman image prune -f` (dangling/untagged `<none>`
+# layers only — NEVER touches named/tagged images, even for stopped or
+# on-demand containers) at idle I/O priority to prevent CI and build
+# layers from accumulating unboundedly. Runs in the user manager for
+# rootless storage on every enabled host, and also in the system manager
+# when `mode = "system"`.
 #
 # Supports two modes:
 #   - mode = "system": rootful quadlets in the system systemd manager (e.g. bees)
@@ -67,6 +74,26 @@ in
             Persistent = true;
           };
         };
+
+        systemd.services.podman-image-prune = {
+          description = "Weekly dangling Podman image prune (system/rootful)";
+          onFailure = [ "alert-failure@podman-image-prune.service" ];
+          serviceConfig = {
+            Type = "oneshot";
+            Nice = 15;
+            IOSchedulingClass = "idle";
+            ExecStart = "${pkgs.podman}/bin/podman image prune -f";
+          };
+        };
+
+        systemd.timers.podman-image-prune = {
+          wantedBy = [ "timers.target" ];
+          timerConfig = {
+            OnCalendar = "Sun *-*-* 05:00";
+            RandomizedDelaySec = "30min";
+            Persistent = true;
+          };
+        };
       })
 
       (lib.mkIf (cfg.mode == "user") {
@@ -90,6 +117,31 @@ in
           };
         };
       })
+
+      # Always prune dangling rootless images on enabled hosts (bees runs
+      # rootful quadlets via mode="system" AND rootless builds/CI/wankbank).
+      {
+        systemd.user.services.podman-image-prune = {
+          description = "Weekly dangling Podman image prune (user/rootless)";
+          onFailure = [ "alert-failure@podman-image-prune.service" ];
+          unitConfig.ConditionUser = cfg.user;
+          serviceConfig = {
+            Type = "oneshot";
+            Nice = 15;
+            IOSchedulingClass = "idle";
+            ExecStart = "${pkgs.podman}/bin/podman image prune -f";
+          };
+        };
+
+        systemd.user.timers.podman-image-prune = {
+          wantedBy = [ "default.target" ];
+          timerConfig = {
+            OnCalendar = "Sun *-*-* 05:00";
+            RandomizedDelaySec = "30min";
+            Persistent = true;
+          };
+        };
+      }
     ]
   );
 }
