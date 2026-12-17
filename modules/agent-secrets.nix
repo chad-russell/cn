@@ -3,7 +3,7 @@
 # User-readable agenix secrets for coding harnesses (OpenCode, Codex,
 # Claude Code, Paseo) and zsh shells on bee, bees, and think.
 # Env files hold a single `KEY=value` line; owner crussell (0400) lets
-# systemd user units (paseo.service, sagent.service) and /etc/zshenv
+# systemd user units (paseo.service) and /etc/zshenv
 # read them directly from /run/agenix (tmpfs, never persistent disk).
 # System services (tastyquant) run as root and still read them cleanly.
 #
