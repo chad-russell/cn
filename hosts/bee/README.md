@@ -27,9 +27,7 @@ Dev host running the local Nebula lighthouse, Hermes Agent, and rootless user qu
 | `hindsight.service` | user (`crussell`) | `10.10.0.12:8888` (API/MCP), `:9999` (UI) | Agent-memory server (`hindsight.internal.crussell.io`, `hindsight-ui.internal.crussell.io`); local BGE embeddings + MiniLM reranker, OpenRouter `deepseek/deepseek-v4-flash` extraction; embedded pg0 in volume `hindsight-data`; UI gated by `HINDSIGHT_CP_ACCESS_KEY`; policy `~/.hindsight/coding-agent.json` |
 | `comfylab.service` | user (`crussell`) | `10.10.0.12:3350` | Mobile ComfyUI front-end (`comfylab.internal.crussell.io`); CI-built zot image `comfylab/app:main`; state `~/comfylab-data` (incl. restricted SSH key for bees ComfyUI power toggle) |
 | `tastyquant-{desk,site,gateway,market}.service` | user (`crussell`) | `:3320` (desk), `:8808` (site), `127.0.0.1:8810` (gw), `:8811` (mkt) | Options quant desk (`trades.internal.crussell.io`); CI-built zot image `tastyquant/app:main`; state `~/tastyquant-data`; weekday timers `tastyquant-{scan,capture,sweep}` (`10:15`, `17:10`, `17:35` ET) |
-| `sagent.service` | user (`crussell`) | `10.10.0.12:7474` | `sagent` HTTP/SSE API server and web UI (`sagent-bee.internal.crussell.io`, `modules/sagent.nix`) |
 | `paseo.service` | user (`crussell`) | `127.0.0.1:6767`, `10.10.0.12:6767` | Paseo headless coding-agent daemon (API/WSS at `paseo-bee.internal.crussell.io`, controlled from `paseo.internal.crussell.io` / Desktop / Mobile; Nebula-only, relay off, no password, `modules/paseo.nix`) |
-| `quadview.service` | user (`crussell`) | `10.10.0.12:7476` | `quadview` API-only peer for `bees`'s unified fleet dashboard (`quadview.internal.crussell.io/?host=bee`, `modules/quadview.nix`) |
 | `forgejo-runner-bee.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`seddit-rust:host`, `ubuntu-latest:host`; supplementary `podman` group) |
 | `server-bubblebox-apply.service` + `server-bubblebox-check.timer` | user (`crussell`) | on switch/boot + daily | Auto-applies deployed `hosts/server-bubblebox/` profile + lock and checks for drift/CI updates (`modules/bubblebox-host.nix`) |
 | `bubblebox-mount.service` + `bubblebox-system-apply.service` + `bubblebox-system-check.timer` | system | boot + on switch + daily | Runs `bubblebox --system` (`hosts/system-bubblebox/`): kernel composefs mounts at `/run/bubblebox/<pkg>`, 0 ms direct-exec symlinks in `/usr/local/bin`, and daily drift/update checks (`modules/bubblebox-host.nix`) |
@@ -66,4 +64,4 @@ All paths are relative to `hosts/bee/`; `configuration.nix` imports each host mo
 - `tastyquant.nix` + `tastyquant-quadlets/` — tastyquant quadlets + weekday timers
 - `forgejo-runner.nix` — Forgejo Actions runner
 - `wol-watch.nix` — WoL watcher for `bees`/`nas`
-- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `sagent.nix`, `paseo.nix`, `forgery.nix`, `quadview.nix`, `nebula-client.nix`, `podman-auto-update.nix`, `beszel-agent.nix`, `freshness-checks.nix`
+- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `preview.nix`, `paseo.nix`, `nebula-client.nix`, `podman-auto-update.nix`, `beszel-agent.nix`, `freshness-checks.nix`
