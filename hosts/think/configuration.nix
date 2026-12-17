@@ -133,11 +133,9 @@
   };
 
   # ── Nebula ───────────────────────────────────────────────────────
-  # Defaults come from modules/nebula-client.nix: dual
-  # lighthouses, Hetzner relay, roaming client — the same shape as the
-  # rootful-quadlet config think had on Bluefin. Certs are NOT managed by
-  # the module — place ca.crt / host.crt / host.key in /etc/nebula/
-  # (README.md, "Disk layout").
+  # Defaults come from modules/nebula-client.nix: dual lighthouses, Hetzner
+  # relay, roaming client, and declarative cert + agenix-decrypted key
+  # (nebula/pki/thinkpad.{crt,key.age}).
   services.nebula.networks.homelab.tun.device = "nebula0";
 
   # ── Tailscale: installed, on demand ──────────────────────────────

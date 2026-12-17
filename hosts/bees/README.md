@@ -102,7 +102,7 @@ NFS mounts from `nas` (`192.168.20.31`, option policy in `lib/nfs-mount.nix`):
 
 All paths are relative to `hosts/bees/`; `configuration.nix` imports each host module.
 
-- `configuration.nix` — host config, E610 networking, cert freshness check, Caddy `OnFailure` drop-in
+- `configuration.nix` — host config, E610 networking, cert freshness check
 - `disk-config.nix` — NVMe disk layout
 - `caddy.nix` + `caddy/` — internal Caddy quadlet, Dockerfile, Caddyfile, route snippets, auto-restart activation
 - `bubblebox/` — per-host user-scope bubblebox overlay (inherits `hosts/server-bubblebox/`, manages `wankbank.container` rootless quadlet and `~/.local/share/wankbank`)
