@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Nebula certificate generator helper
-# Usage: ./gen-certs.sh <hostname> <overlay-ip> <groups>
+# Usage: ./gen-certs.sh <hostname> <overlay-ip> [groups] [unsafe-networks]
 
 set -euo pipefail
 
@@ -21,7 +21,7 @@ if [[ ! -f "$PKI_DIR/ca.crt" || ! -f "$PKI_DIR/ca.key" ]]; then
 fi
 
 if [[ $# -lt 2 ]]; then
-    echo "Usage: $0 <hostname> <overlay-ip> [groups]"
+    echo "Usage: $0 <hostname> <overlay-ip> [groups] [unsafe-networks]"
     echo "Example: $0 k1 10.10.0.4 servers,media"
     exit 1
 fi
@@ -29,6 +29,7 @@ fi
 HOSTNAME="$1"
 IP="$2"
 CERT_GROUPS="${3:-servers}"
+UNSAFE_NETWORKS="${4:-}"
 
 # Validate IP format
 if ! [[ "$IP" =~ ^10\.10\.0\.[0-9]+$ ]]; then
@@ -42,15 +43,21 @@ echo "  Groups: $CERT_GROUPS"
 
 cd "$PKI_DIR"
 
-nebula-cert sign \
-    -name "$HOSTNAME" \
-    -ip "$IP/24" \
-    -groups "$CERT_GROUPS" \
-    -out-crt "$HOSTNAME.crt" \
-    -out-key "$HOSTNAME.key" \
-    -ca-crt ca.crt \
-    -ca-key ca.key \
+sign_args=(
+    -name "$HOSTNAME"
+    -networks "$IP/24"
+    -groups "$CERT_GROUPS"
+    -out-crt "$HOSTNAME.crt"
+    -out-key "$HOSTNAME.key"
+    -ca-crt ca.crt
+    -ca-key ca.key
     -duration 8760h  # 1 year
+)
+if [[ -n "$UNSAFE_NETWORKS" ]]; then
+    sign_args+=(-unsafe-networks "$UNSAFE_NETWORKS")
+fi
+
+nebula-cert sign "${sign_args[@]}"
 
 echo ""
 echo "Generated:"
