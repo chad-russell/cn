@@ -18,7 +18,7 @@
 # Env overrides:
 #   IMMICH_URL    default http://127.0.0.1:2283/api
 #   IMMICH_EXPECT_VERSION  default: the tag pinned in
-#                          hosts/bees/immich/immich-server.container
+#                          hosts/bees/system-bubblebox/quadlets/immich-server.container
 #   IMMICH_VERIFY_BASELINE  baseline counts (json '{"albums":N,"assets":N}') — skips state file
 #
 # Endpoints used: /server/ping /server/version /auth/login
@@ -30,7 +30,7 @@ set -uo pipefail
 IMMICH_URL="${IMMICH_URL:-http://127.0.0.1:2283/api}"
 API="${IMMICH_URL%/}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-SERVER_CONTAINER_FILE="$SCRIPT_DIR/../hosts/bees/immich/immich-server.container"
+SERVER_CONTAINER_FILE="$SCRIPT_DIR/../hosts/bees/system-bubblebox/quadlets/immich-server.container"
 PINNED_TAG="$(sed -n 's/^Image=.*:v\{0,1\}\([0-9][0-9.]*\)$/\1/p' "$SERVER_CONTAINER_FILE" 2>/dev/null | head -n1)"
 EXPECT_VERSION="${IMMICH_EXPECT_VERSION:-$PINNED_TAG}"
 IMMICH_EMAIL="${IMMICH_EMAIL:-}"

@@ -15,7 +15,7 @@
 # NOPASSWD via base-server) and refuses to start ComfyUI while
 # llama-server holds the GPU, so this unit must run as crussell with
 # sudo rights intact (no NoNewPrivileges).
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 {
   systemd.services.nsfw-suite = {
@@ -32,8 +32,9 @@
       Group = "users";
       ExecStart = "${pkgs.python3}/bin/python3 /home/crussell/nsfw-suite/app/serve.py";
       WorkingDirectory = "/home/crussell/nsfw-suite";
-      # env file (mode 600) holds OPENROUTER_API_KEY for image prompts
-      EnvironmentFile = "/home/crussell/.config/nsfw-suite/env";
+      # Shared agenix OPENROUTER_API_KEY env file (modules/agent-secrets.nix,
+      # owner crussell 0400) for image prompt generation.
+      EnvironmentFile = config.age.secrets.openrouter-api-key.path;
       Environment = [
         "NSFW_HOST=127.0.0.1"
         "NSFW_PORT=8097"

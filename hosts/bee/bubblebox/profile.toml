@@ -45,6 +45,9 @@ name = "comfylab.container"
 name = "hindsight.container"
 restart_triggers = ["secret:hindsight-env"]
 
+[[quadlets]]
+name = "tastyquant.container"
+
 # -- bee-only agent skills ----------------------------------------------------
 # Need bee-only state: pass-cli + /run/agenix/proton-pass-env (proton-pass,
 # smart-home-control). One entry per

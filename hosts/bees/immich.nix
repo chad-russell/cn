@@ -1,9 +1,9 @@
 # ── Immich (bees): native DB/Redis + Podman quadlets ─────────────────
 #
 # Runs Immich on bees as two rootful Podman quadlets (`immich-server` and
-# `immich-machine-learning`, files in hosts/bees/immich/) paired with
-# native PostgreSQL 17 (`pgvector` + `vectorchord`), `redis-immich`, a
-# nightly logical DB dump, and a dump freshness check (architecture:
+# `immich-machine-learning`, managed by hosts/bees/system-bubblebox/profile.toml)
+# paired with native PostgreSQL 17 (`pgvector` + `vectorchord`), `redis-immich`,
+# a nightly logical DB dump, and a dump freshness check (architecture:
 # docs/immich/README.md).
 #
 # Auth: the `immich` PG role has NO password (peer auth over the unix
@@ -54,18 +54,10 @@ in
   users.groups.immich.gid = 993;
   users.groups.photos.gid = 985;
 
-  # ── Podman quadlets (immich-server + immich-machine-learning) ────
-  environment.etc."containers/systemd/immich-server.container" = {
-    source = ./immich/immich-server.container;
-    mode = "0644";
-  };
-  environment.etc."containers/systemd/immich-machine-learning.container" = {
-    source = ./immich/immich-machine-learning.container;
-    mode = "0644";
-  };
-
   # DB-independent local state on NVMe: the ML model cache.
-  # (Media, thumbnails, profile, encoded video all stay in /mnt/photos.)
+  # (Media, thumbnails, profile, encoded video all stay in /mnt/photos.
+  # The immich-server and immich-machine-learning quadlets live in
+  # hosts/bees/system-bubblebox/quadlets/.)
   systemd.tmpfiles.rules = [
     "d /var/lib/immich-quadlet 0750 991 993 -"
     "d /var/lib/immich-quadlet/ml-cache 0750 991 993 -"

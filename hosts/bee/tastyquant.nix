@@ -1,23 +1,21 @@
-# ── bee: tastyquant v3 (trades.internal.crussell.io) ────────────────
+# ── bee: tastyquant (trades.internal.crussell.io) ───────────────────
 #
-# Replaces the 4-container tastyquant v2 stack (tq-desk, tq-site, tq-market,
-# tq-gateway) and its 3 weekday timers (scan/capture/sweep) with a single
-# rootless Podman quadlet serving both the Warm Charcoal & Bone Web UI and
-# the Agent read/propose API on 10.10.0.12:3320 → https://trades.internal.crussell.io.
+# Single-container portfolio analytics, review queue & executor serving
+# https://trades.internal.crussell.io via bees Caddy → 10.10.0.12:3320.
+# The rootless Podman quadlet lives in hosts/bee/bubblebox/quadlets/tastyquant.container
+# (managed declaratively by hosts/bee/bubblebox/profile.toml).
 #
-# State lives in ~/tastyquant-v3-data (SQLite WAL: daily_snapshots, proposals,
-# immutable audit_log, trade_journal, kill_switch). Historical v2 data remains
-# archived read-only in ~/tastyquant-data.
+# State lives in ~/tastyquant-data (SQLite WAL: daily_snapshots, proposals,
+# immutable audit_log, trade_journal, kill_switch).
 #
 # Credentials (agenix, never in the tastyquant repo):
 #   secrets/tastyquant-env.age → read-only .env + trade-enabled .env.production
-#   (MARKETDATA_APP_KEY stripped; .env.desk / Z.AI chat key retired).
-#   TQ_AGENT_TOKEN is generated once into ~/tastyquant-v3-data/env/agent.env
+#   (MARKETDATA_APP_KEY stripped).
+#   TQ_AGENT_TOKEN is generated once into ~/tastyquant-data/env/agent.env
 #   and mirrored to ~/.config/tastyquant/cli.env (0600) for Paseo agents.
 
 {
   config,
-  lib,
   pkgs,
   ...
 }:
@@ -31,13 +29,15 @@
   };
 
   systemd.services.tastyquant-env-deploy = {
-    description = "tastyquant v3 env & agent token materialization";
+    description = "tastyquant env & agent token materialization";
     after = [ "age-secret-tastyquant-env.service" ];
     wants = [ "age-secret-tastyquant-env.service" ];
     wantedBy = [ "multi-user.target" ];
+    onFailure = [ "alert-failure@tastyquant-env-deploy.service" ];
     path = [
       pkgs.gawk
       pkgs.openssl
+      pkgs.systemd
     ];
     serviceConfig = {
       Type = "oneshot";
@@ -56,10 +56,20 @@
         mv -f "$2.tmp" "$2"
       }
 
-      env_dir=/home/crussell/tastyquant-v3-data/env
+      data_dir=/home/crussell/tastyquant-data
+      legacy_dir=/home/crussell/tastyquant-v3-data
+      # One-time safe rename of ~/tastyquant-v3-data -> ~/tastyquant-data:
+      # stop the container first so SQLite WAL closes cleanly before moving;
+      # server-bubblebox-apply starts tastyquant.service on the new quadlet.
+      if [ -d "$legacy_dir" ] && [ ! -e "$data_dir" ]; then
+        systemctl --machine=crussell@.host --user stop tastyquant.service >/dev/null 2>&1 || true
+        mv "$legacy_dir" "$data_dir"
+      fi
+
+      env_dir="$data_dir/env"
       mkdir -p "$env_dir"
-      chown crussell:users /home/crussell/tastyquant-v3-data "$env_dir"
-      chmod 0750 /home/crussell/tastyquant-v3-data
+      chown crussell:users "$data_dir" "$env_dir"
+      chmod 0750 "$data_dir"
       chmod 0700 "$env_dir"
 
       awk_extract .env "$env_dir/.env"
@@ -87,32 +97,4 @@
       mv -f "$cli_dir/cli.env.tmp" "$cli_dir/cli.env"
     '';
   };
-
-  environment.etc."tastyquant-quadlets/tastyquant.container" = {
-    source = ./tastyquant-quadlets/tastyquant.container;
-    mode = "0644";
-  };
-
-  system.activationScripts.tastyquant-quadlets = lib.stringAfter [ "users" ] ''
-    dest=/home/crussell/.config/containers/systemd
-    mkdir -p "$dest"
-    ln -sfn /etc/tastyquant-quadlets/tastyquant.container "$dest/tastyquant.container"
-    chown -h crussell:users "$dest/tastyquant.container"
-
-    # Retire the 4 v2 quadlet symlinks & containers cleanly
-    rm -f "$dest"/tastyquant-{desk,market,gateway,site}.container
-    runuser -l crussell -- env XDG_RUNTIME_DIR=/run/user/1000 podman rm -f \
-      tq-desk tq-market tq-gateway tq-site >/dev/null 2>&1 || true
-
-    # Ensure env files exist before starting the v3 container
-    ${pkgs.systemd}/bin/systemctl start tastyquant-env-deploy.service >/dev/null 2>&1 || true
-
-    ${pkgs.systemd}/bin/systemctl --machine=crussell@.host --user stop \
-      tastyquant-desk.service tastyquant-market.service \
-      tastyquant-gateway.service tastyquant-site.service \
-      tastyquant-scan.timer tastyquant-capture.timer tastyquant-sweep.timer >/dev/null 2>&1 || true
-
-    ${pkgs.systemd}/bin/systemctl --machine=crussell@.host --user daemon-reload || true
-    ${pkgs.systemd}/bin/systemctl --machine=crussell@.host --user restart tastyquant.service >/dev/null 2>&1 || true
-  '';
 }

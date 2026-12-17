@@ -6,7 +6,6 @@ After=network-online.target
 
 [Container]
 Image=localhost/wankbank:latest
-AutoUpdate=registry
 
 # nebula-only bind — bees nebula IP
 PublishPort=3098:3000

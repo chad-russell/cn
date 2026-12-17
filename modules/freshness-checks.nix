@@ -353,17 +353,30 @@ in
 
     environment.systemPackages = [ homelabNotify ];
 
-    # Auto-register Nebula certificate expiry monitoring whenever this host
-    # has one or more enabled Nebula networks (homelab client, local
-    # lighthouse on bee, Hetzner lighthouse on gateway, think laptop).
-    # Alerts via Discord #infra if any host cert has <45 days remaining, any
-    # CA cert has <90 days remaining, or any configured cert is missing/unreadable.
-    homelab.freshnessChecks = lib.mkIf (enabledNebulaNetworks != { }) {
-      nebula-certs = lib.mkDefault {
-        description = "Nebula certificate expiry";
-        checkCommand = "${nebulaCertCheckScript}";
-      };
-    };
+    # Auto-register default fleet checks:
+    #   - root-space: alert if the root filesystem reaches >=90% usage (catches
+    #     runaway logs/caches/builds on gateway's 75 GB VPS, bee, bees, nas, think)
+    #   - nebula-certs: alert if any host cert has <45 days remaining, any CA
+    #     cert has <90 days remaining, or any configured cert is missing/unreadable
+    homelab.freshnessChecks = lib.mkMerge [
+      {
+        root-space = lib.mkDefault {
+          description = "root filesystem free space";
+          checkCommand = ''
+            p=$(df -P / 2>/dev/null | awk 'NR==2{print $5+0}')
+            [ -n "$p" ] || { echo "df / failed"; exit 1; }
+            echo "/ ''${p}% full"
+            [ "$p" -lt 90 ]
+          '';
+        };
+      }
+      (lib.mkIf (enabledNebulaNetworks != { }) {
+        nebula-certs = lib.mkDefault {
+          description = "Nebula certificate expiry";
+          checkCommand = "${nebulaCertCheckScript}";
+        };
+      })
+    ];
 
     assertions = [
       {

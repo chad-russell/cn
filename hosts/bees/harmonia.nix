@@ -25,4 +25,10 @@
       priority = 30;
     };
   };
+
+  # Alert Discord #infra if the binary cache daemon exhausts its restart limit.
+  systemd.services.harmonia = {
+    startLimitIntervalSec = 60;
+    onFailure = [ "alert-failure@harmonia.service" ];
+  };
 }

@@ -8,8 +8,8 @@ Immich runs as two rootful Podman quadlets backed by native PostgreSQL and Redis
 
 | Component | Unit / Runtime | Bind / Socket | Source Files |
 | --- | --- | --- | --- |
-| Immich Server | `immich-server.service` (quadlet, `Network=host`) | `:2283` (proxied by gateway `photos.crussell.io`) | `hosts/bees/immich.nix`, `hosts/bees/immich/immich-server.container` |
-| Immich Machine Learning | `immich-machine-learning.service` (quadlet, `Network=host`) | `127.0.0.1:3003` (loopback-only, no auth) | `hosts/bees/immich.nix`, `hosts/bees/immich/immich-machine-learning.container` |
+| Immich Server | `immich-server.service` (quadlet, `Network=host`) | `:2283` (proxied by gateway `photos.crussell.io`) | `hosts/bees/immich.nix`, `hosts/bees/system-bubblebox/quadlets/immich-server.container` |
+| Immich Machine Learning | `immich-machine-learning.service` (quadlet, `Network=host`) | `127.0.0.1:3003` (loopback-only, no auth) | `hosts/bees/immich.nix`, `hosts/bees/system-bubblebox/quadlets/immich-machine-learning.container` |
 | PostgreSQL 17 (`pgvector`, `vectorchord`) | `postgresql.service` (native NixOS) | `/run/postgresql` (local peer auth) | `hosts/bees/immich.nix` |
 | Redis | `redis-immich.service` (native NixOS) | `/run/redis-immich/redis.sock` | `hosts/bees/immich.nix` |
 | Nightly DB Dump | `immich-db-dump.timer` + `immich-db` freshness check | `/mnt/photos/backups/immich-pgdump-*.sql.gz` (keep 14) | `hosts/bees/immich.nix` |
@@ -25,7 +25,7 @@ NFS `sec=sys` and PostgreSQL peer auth match numeric IDs, so these IDs are pinne
 
 | Identity | Numeric ID | Role & Where Pinned |
 | --- | --- | --- |
-| `immich` user / group | `991:993` | Quadlet `User=991:993`, Postgres `peer` auth (`immich` role), `/var/lib/immich-quadlet` owner, `/pool/photos` owner (`hosts/bees/immich.nix`, `hosts/bees/immich/*.container`) |
+| `immich` user / group | `991:993` | Quadlet `User=991:993`, Postgres `peer` auth (`immich` role), `/var/lib/immich-quadlet` owner, `/pool/photos` owner (`hosts/bees/immich.nix`, `hosts/bees/system-bubblebox/quadlets/immich-*.container`) |
 | `photos` group | `985` | Shared NFS/SMB media group (`GroupAdd=985` on `immich-server.container`; `/pool/photos` dirs `2770` setgid, files `0640`); pinned identically in `hosts/bees/immich.nix` and `hosts/nas/configuration.nix` |
 | `redis-immich` group | `992` | Read/write access to `/run/redis-immich/redis.sock` (`0660`, `GroupAdd=992` on `immich-server.container`; managed by `services.redis.servers.immich`) |
 

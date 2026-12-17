@@ -344,49 +344,9 @@ in
             exec ${pkgs.nodejs_22}/bin/npx -y @modelcontextprotocol/server-github
           ''}";
         };
-        # Monarch Money (read-only), 2026-09-10 — replaces the manual CSV
-        # export path. Third-party stdio MCP (robcerda/monarch-mcp-server,
-        # clone at ~/Code/monarch-mcp-server on bee, uv-managed venv; the
-        # console entry point has an absolute shebang so no PATH needed).
-        # Auth: one-time interactive `uv run login_setup.py` (choice 1,
-        # browser cookie) → session blob at ~/.monarch-mcp-server/token
-        # (bee has no keyring backend — keyring.backends.fail — so the
-        # library's file fallback applies: 0700 dir, 0600 file, atomic
-        # writes; gateway runs as crussell with HOME=/home/crussell, so
-        # the MCP child finds it). Re-auth when the session expires:
-        #   1. Copy the `cookie:` request header from app.monarch.com
-        #      DevTools → Network → any graphql request.
-        #   2. ssh bee 'umask 077; mkdir -p ~/.config/monarch-mcp; cat >
-        #      ~/.config/monarch-mcp/cookie.txt'  (paste, Ctrl-D) — direct
-        #      terminal pastes truncate at ~1024 chars (MAX_CANON), which
-        #      is why the file route is required.
-        #   3. cd ~/Code/monarch-mcp-server &&
-        #      SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
-        #      uv run login_setup.py
-        #      (choice 1; reads the file automatically, keeps the old
-        #      session until the new one verifies. The SSL_CERT_FILE
-        #      prefix is REQUIRED — same uv-python CA gap as the wrapper
-        #      below; without it login fails with CERTIFICATE_VERIFY_FAILED,
-        #      observed 2026-09-11).
-        # MONARCH_MCP_READ_ONLY=1 makes the server never REGISTER its
-        # mutating tools (create/update/delete transactions, bulk ops,
-        # budget/rule/category edits, splits, tags, login/logout) —
-        # stronger than approval gating: unregistered tools cannot be
-        # invoked at all. If the repo is updated: `git pull && uv sync`,
-        # then redeploy is NOT needed (command points at the live venv).
-        monarch = {
-          command = "${pkgs.writeShellScript "mcp-monarch" ''
-            export MONARCH_MCP_READ_ONLY=1
-            export HOME=/home/crussell
-            # The venv python (uv cpython) hardcodes /etc/ssl/cert.pem as its
-            # OpenSSL CA default, which does not exist on NixOS; without this
-            # every api.monarch.com call dies with CERTIFICATE_VERIFY_FAILED
-            # (observed 2026-09-11). Set explicitly so the wrapper works from
-            # any parent env, not just the gateway's.
-            export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
-            exec /home/crussell/Code/monarch-mcp-server/.venv/bin/monarch-mcp-server
-          ''}";
-        };
+        # Legacy monarch stdio MCP retired 2026-12-17: superseded by the
+        # fleet-wide read-only `monarch` CLI (modules/monarch.nix +
+        # secrets/monarch-session.age + `monarch` skill).
       };
       # Web search backend: UNPINNED (retired searxng 2026-09-03). With no
       # web.search_backend configured and no keyed provider, Hermes resolves
@@ -488,6 +448,8 @@ in
   #    access as a login shell, and point HOME at /home/crussell so git/ssh
   #    find their configs (HERMES_HOME stays /var/lib/hermes/.hermes).
   systemd.services.hermes-agent = {
+    startLimitIntervalSec = 60;
+    onFailure = [ "alert-failure@hermes-agent.service" ];
     serviceConfig = {
       EnvironmentFile = [ config.age.secrets.hermes-bee-env-glen.path ];
       Group = lib.mkForce "users";
@@ -554,6 +516,7 @@ in
   # Args are pinned to the declared knobs above — keep them in sync.
   systemd.services.hermes-checkpoints-prune = {
     description = "Hermes checkpoint store retention prune (HML-4)";
+    onFailure = [ "alert-failure@hermes-checkpoints-prune.service" ];
     environment = {
       HERMES_HOME = "/var/lib/hermes/.hermes";
       HOME = "/home/crussell";
@@ -616,6 +579,10 @@ in
   systemd.services.hermes-serve = {
     description = "Hermes Serve API (Nebula ${fleet.hosts.bee.nebula}:9119)";
     wantedBy = [ "multi-user.target" ];
+    # Widen the start-limit window so RestartSec=5 crash loops can reach
+    # "failed" and trigger alert-failure@ (see hosts/bees/beszel.nix).
+    startLimitIntervalSec = 60;
+    onFailure = [ "alert-failure@hermes-serve.service" ];
     after = [
       "network-online.target"
       "hermes-agent.service"
