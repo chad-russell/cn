@@ -9,7 +9,7 @@ Shared NixOS modules. Each host's `configuration.nix` lists what it imports; ser
 - `nebula-client.nix` — shared Nebula client defaults (reads lighthouse IPs from `lib/host-meta.nix`)
 - `nebula-hosts.nix` — `/etc/hosts` entries for overlay names, generated from `lib/host-meta.nix` (imported by `base-server.nix`)
 - `podman-auto-update.nix` — unified nightly `podman auto-update` for quadlets with `AutoUpdate=registry` (`mode = "system"` or `"user"`)
-- `restic-backup.nix` — shared restic backup job builder (optional NAS + S3, optional `excludeFile`, weekly integrity checks, automatic daily S3 freshness check)
+- `restic-backup.nix` — shared restic backup job builder (optional NAS + S3, optional `excludeFile`, optional `btrfsSnapshot.enable` for crash-consistent read-only btrfs snapshot backups via private mount namespace, weekly integrity checks, automatic daily S3 freshness check)
 - `agent-backups.nix` — shared server restic backup paths and excludes for coding-agent state (Paseo) on `bee` and `bees`
 - `btrfs-snapshots.nix` — Btrfs snapshot management
 - `freshness-checks.nix` — periodic health checks (including default fleet `root-space` and `nebula-certs`), `homelab-notify` Discord `#infra` helper, and system/user `alert-failure@` alerting templates

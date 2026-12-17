@@ -49,6 +49,177 @@ let
   # ── Shared restic options ───────────────────────────────────────
   resticPkg = pkgs.restic;
 
+  # When btrfsSnapshot.enable is true, wrap `restic backup` so every
+  # btrfs-backed path in cfg.paths is served from a fresh, atomic read-only
+  # btrfs snapshot bind-mounted over its real path inside a private mount
+  # namespace (`unshare --mount`). Non-backup subcommands (unlock, forget,
+  # check, snapshots) exec the real restic directly.
+  #
+  # Why a wrapper instead of backupPrepareCommand: NixOS's restic module sets
+  # PrivateTmp=true, which gives ExecStartPre and ExecStart separate mount
+  # namespaces — mounts made in ExecStartPre vanish before ExecStart runs.
+  # Binding inside one `unshare --mount` process keeps the host mount table
+  # untouched, keeps /var/cache/restic-* writable, skips non-btrfs paths
+  # (e.g. NFS /mnt/photos), and preserves exact paths so existing restic
+  # parent snapshots and exclude patterns keep working unchanged.
+  mkResticPackage =
+    jobName:
+    if !cfg.btrfsSnapshot.enable then
+      resticPkg
+    else
+      pkgs.writeShellScriptBin "restic" ''
+        set -euo pipefail
+
+        if [ "''${1:-}" != "backup" ]; then
+          exec ${resticPkg}/bin/restic "$@"
+        fi
+
+        export PATH="${
+          lib.makeBinPath [
+            pkgs.btrfs-progs
+            pkgs.coreutils
+            pkgs.util-linux
+            pkgs.gnugrep
+            pkgs.gnused
+            pkgs.gawk
+          ]
+        }:$PATH"
+
+        BACKUP_PATHS=(
+          ${lib.concatMapStringsSep "\n          " lib.escapeShellArg cfg.paths}
+        )
+
+        JOB_TAG="${jobName}-$$"
+        declare -A DEV_TOPMOUNTS=()
+        declare -A SNAP_PATHS=()
+        declare -a CREATED_SNAPS=()
+        declare -a CREATED_SNAP_DIRS=()
+        declare -a BIND_SPECS=()
+
+        cleanup() {
+          local snap dir top
+          for snap in "''${CREATED_SNAPS[@]}"; do
+            btrfs subvolume delete "$snap" >/dev/null 2>&1 || true
+          done
+          for dir in "''${CREATED_SNAP_DIRS[@]}"; do
+            rmdir "$dir" >/dev/null 2>&1 || true
+          done
+          for top in "''${DEV_TOPMOUNTS[@]}"; do
+            umount "$top" >/dev/null 2>&1 || true
+            rmdir "$top" >/dev/null 2>&1 || true
+          done
+        }
+        trap cleanup EXIT
+
+        ensure_dev_top() {
+          local dev="$1"
+          if [ -z "''${DEV_TOPMOUNTS[$dev]+x}" ]; then
+            local top
+            top="$(mktemp -d "/run/restic-btrfs-top-${jobName}.XXXXXX")"
+            mount -o subvolid=5 "$dev" "$top"
+            DEV_TOPMOUNTS["$dev"]="$top"
+
+            # Reap any stale ephemeral snapshots from a crashed/power-cut run
+            # of this job whose PID is no longer alive.
+            if [ -d "$top/.restic-snapshots" ]; then
+              shopt -s nullglob
+              for stale_dir in "$top/.restic-snapshots/${jobName}-"*; do
+                [ -d "$stale_dir" ] || continue
+                local stale_pid="''${stale_dir##*-}"
+                if [[ "$stale_pid" =~ ^[0-9]+$ ]] && ! kill -0 "$stale_pid" 2>/dev/null; then
+                  for stale_sub in "$stale_dir"/*; do
+                    [ -d "$stale_sub" ] && btrfs subvolume delete "$stale_sub" >/dev/null 2>&1 || true
+                  done
+                  rmdir "$stale_dir" >/dev/null 2>&1 || true
+                fi
+              done
+              shopt -u nullglob
+            fi
+
+            mkdir -p "$top/.restic-snapshots/$JOB_TAG"
+            CREATED_SNAP_DIRS+=("$top/.restic-snapshots/$JOB_TAG")
+          fi
+        }
+
+        ensure_snapshot() {
+          local dev="$1" subvol="$2"
+          local key="$dev|$subvol"
+          if [ -z "''${SNAP_PATHS[$key]+x}" ]; then
+            ensure_dev_top "$dev"
+            local top="''${DEV_TOPMOUNTS[$dev]}"
+            local safe_subvol="''${subvol//\//__}"
+            local snap="$top/.restic-snapshots/$JOB_TAG/$safe_subvol"
+            btrfs subvolume snapshot -r "$top/$subvol" "$snap" >/dev/null
+            SNAP_PATHS["$key"]="$snap"
+            CREATED_SNAPS+=("$snap")
+          fi
+        }
+
+        # Discover btrfs subvolume for each existing backup path (shortest
+        # paths first so any nested path binds cleanly after its parent).
+        mapfile -t SORTED_PATHS < <(
+          for p in "''${BACKUP_PATHS[@]}"; do
+            printf '%d\t%s\n' "''${#p}" "$p"
+          done | sort -n | cut -f2-
+        )
+
+        for p in "''${SORTED_PATHS[@]}"; do
+          [ -e "$p" ] || continue
+          fstype="$(findmnt -n -o FSTYPE -T "$p" 2>/dev/null || true)"
+          [ "$fstype" = "btrfs" ] || continue
+
+          target="$(findmnt -n -o TARGET -T "$p")"
+          raw_source="$(findmnt -n -o SOURCE -T "$p")"
+          opts="$(findmnt -n -o OPTIONS -T "$p")"
+
+          dev="''${raw_source%%\[*}"
+          subvol="$(printf '%s\n' "$opts" | tr ',' '\n' | sed -n 's/^subvol=//p' | head -n1)"
+          subvol="''${subvol#/}"
+          if [ -z "$dev" ] || [ -z "$subvol" ]; then
+            echo "restic-btrfs: WARN: could not resolve device/subvol for $p (backing up live)" >&2
+            continue
+          fi
+
+          ensure_snapshot "$dev" "$subvol"
+          snap_root="''${SNAP_PATHS["$dev|$subvol"]}"
+
+          if [ "$p" = "$target" ]; then
+            snap_src="$snap_root"
+          elif [ "$target" = "/" ]; then
+            snap_src="$snap_root$p"
+          else
+            rel="''${p#"$target"}"
+            snap_src="$snap_root$rel"
+          fi
+
+          if [ -e "$snap_src" ]; then
+            BIND_SPECS+=("$snap_src"$'\t'"$p")
+          fi
+        done
+
+        echo "restic-btrfs: snapshotted ''${#CREATED_SNAPS[@]} subvolume(s), binding ''${#BIND_SPECS[@]} path(s) in private mount namespace"
+
+        # Bind-mount snapshots onto the real paths inside an isolated mount
+        # namespace so restic sees exact original paths (preserving parent
+        # snapshots and excludes) while the host mount table stays untouched.
+        spec_file="$(mktemp)"
+        trap 'rm -f "$spec_file"; cleanup' EXIT
+        if [ "''${#BIND_SPECS[@]}" -gt 0 ]; then
+          printf '%s\n' "''${BIND_SPECS[@]}" > "$spec_file"
+        fi
+
+        unshare --mount -- ${pkgs.bash}/bin/bash -euo pipefail -c '
+          spec_file="$1"
+          shift
+          ${pkgs.util-linux}/bin/mount --make-rprivate /
+          while IFS=$'"'"'\t'"'"' read -r src dst; do
+            [ -n "$src" ] || continue
+            ${pkgs.util-linux}/bin/mount --bind "$src" "$dst"
+          done < "$spec_file"
+          exec ${resticPkg}/bin/restic "$@"
+        ' _ "$spec_file" "$@"
+      '';
+
   makeBackupJob =
     {
       name,
@@ -62,7 +233,7 @@ let
     in
     {
       "${jobName}" = {
-        package = resticPkg;
+        package = mkResticPackage jobName;
         repository = repo;
         inherit passwordFile;
         environmentFile = lib.mkIf (environmentFile != null) environmentFile;
@@ -84,6 +255,10 @@ let
           "--cleanup-cache"
           "--one-file-system"
         ]
+        # Ephemeral btrfs snapshots get a fresh anonymous device ID on each
+        # run; --ignore-inode lets restic match parent snapshots by mtime+size
+        # instead of re-reading every unchanged file from disk.
+        ++ lib.optional cfg.btrfsSnapshot.enable "--ignore-inode"
         ++ lib.optional (cfg.excludeFile != null) "--exclude-file=${toString cfg.excludeFile}";
 
         backupPrepareCommand = ''
@@ -189,6 +364,18 @@ in
       type = lib.types.str;
       default = "/mnt/backups";
       description = "Local mount point for NAS backup target.";
+    };
+
+    btrfsSnapshot.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Snapshot btrfs subvolumes read-only before `restic backup` and
+        bind-mount each btrfs-backed path over its real path inside an isolated
+        `unshare --mount` namespace. Makes live SQLite/WAL backups
+        crash-consistent while preserving exact snapshot paths and parent-cache
+        deduplication.
+      '';
     };
   };
 

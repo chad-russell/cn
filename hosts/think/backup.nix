@@ -12,6 +12,7 @@
   services.homelab-backup = {
     enable = true;
     enableNas = false;
+    btrfsSnapshot.enable = true;
     paths = [ config.users.users.crussell.home ];
     # Interpolate so Nix copies only ./backup/excludes to the store and
     # preserves string context through restic-backup.nix's `toString`.
