@@ -1,12 +1,12 @@
-# Manual toolkit flake input bump — updates private toolkit repos together.
+# Manual private-input flake bump — updates the private `preview` repo input.
 #
-# Updates all private homelab toolkit inputs (preview, sagent, forgery,
-# quadview, toolkit-ui) while leaving nixpkgs and other inputs untouched:
+# Updates the private homelab `preview` input while leaving nixpkgs and other
+# inputs untouched:
 #
-#   1. `nix flake update preview sagent forgery quadview toolkit-ui`
+#   1. `nix flake update preview`
 #      on current ref
 #   2. `nix flake check` — real build gate on bees's persistent store
-#      (only bee and bees depend on toolkit inputs, so rebuilds stay fast)
+#      (only bee and bees depend on `preview`, so rebuilds stay fast)
 #   3. push branch flakebot/toolkit-<date> (Glen as author) and open the
 #      PR via /run/agenix/forgejo-token (glen's PAT with write:repository
 #      and write:issue scopes; falls back to the job token only if absent).
@@ -39,16 +39,12 @@ jobs:
         id: bump
         run: |
           set -eu
-          INPUTS="preview sagent forgery quadview toolkit-ui"
+          INPUTS="preview"
           OLD_JSON="$(jq '{
-            "preview": (.nodes[.nodes.root.inputs.preview].locked.rev // "" | .[0:12]),
-            "sagent": (.nodes[.nodes.root.inputs.sagent].locked.rev // "" | .[0:12]),
-            "forgery": (.nodes[.nodes.root.inputs.forgery].locked.rev // "" | .[0:12]),
-            "quadview": (.nodes[.nodes.root.inputs.quadview].locked.rev // "" | .[0:12]),
-            "toolkit-ui": (.nodes[.nodes.root.inputs["toolkit-ui"]].locked.rev // "" | .[0:12])
+            "preview": (.nodes[.nodes.root.inputs.preview].locked.rev // "" | .[0:12])
           }' flake.lock)"
 
-          nix flake update preview sagent forgery quadview toolkit-ui
+          nix flake update preview
 
           if git diff --quiet flake.lock; then
             echo "All toolkit flake inputs already current — nothing to do"
@@ -57,11 +53,7 @@ jobs:
           fi
 
           NEW_JSON="$(jq '{
-            "preview": (.nodes[.nodes.root.inputs.preview].locked.rev // "" | .[0:12]),
-            "sagent": (.nodes[.nodes.root.inputs.sagent].locked.rev // "" | .[0:12]),
-            "forgery": (.nodes[.nodes.root.inputs.forgery].locked.rev // "" | .[0:12]),
-            "quadview": (.nodes[.nodes.root.inputs.quadview].locked.rev // "" | .[0:12]),
-            "toolkit-ui": (.nodes[.nodes.root.inputs["toolkit-ui"]].locked.rev // "" | .[0:12])
+            "preview": (.nodes[.nodes.root.inputs.preview].locked.rev // "" | .[0:12])
           }' flake.lock)"
 
           NL="$(printf '\n_')"
