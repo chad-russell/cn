@@ -72,6 +72,11 @@
       nfs-utils
       ripgrep
       fd
+      # Host command runner — recipes invoke /bin/sh and arbitrary host/project
+      # toolchains (cargo, uv, nix, podman, bubblebox wrappers), so `just` must
+      # run in the host namespace rather than inside a bwrap sandbox (matches
+      # hosts/think/configuration.nix).
+      just
       # Python one-offs: `uv run --with <pkgs> python …` or PEP 723 inline
       # script metadata. Replaces ad-hoc `nix-shell -p python3.withPackages`
       # (quoting hell, eval cost per invocation). uv envs cache in ~/.cache/uv.

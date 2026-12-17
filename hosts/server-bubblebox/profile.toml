@@ -6,9 +6,10 @@
 # `include = [...]` (bubblebox >= 0.5.0). Applied automatically on bee and
 # bees at NixOS switch and boot via modules/bubblebox-host.nix.
 #
-# Bootstrap and systemd-unit tools (git, vim, curl, rg, fd, jq, uv) stay
-# host-native in Nix (modules/base-server.nix + modules/server-shell.nix) so
-# system units and recovery shells never depend on FUSE mounts.
+# Bootstrap, command-runner, and systemd-unit tools (git, vim, curl, rg, fd,
+# jq, just, uv) stay host-native in Nix (modules/base-server.nix +
+# modules/server-shell.nix) so system units, recovery shells, and Justfile
+# recipes invoking host toolchains never run inside a FUSE/bwrap sandbox.
 #
 # Refresh package digests against the bees cache and update profile.lock:
 #   bubblebox --profile ~/Code/cn/hosts/server-bubblebox/profile.toml apply --refresh
@@ -20,7 +21,6 @@ packages = [
   "btop",
   "delta",
   "fzf",
-  "just",
   "lazygit",
   "tree",
   "yq",
