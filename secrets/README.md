@@ -5,7 +5,7 @@ How secrets are stored, encrypted, and distributed in this repository. The rules
 ## Two Encrypted Stores
 
 - `secrets/*.age` — server secrets, managed with **agenix** and decrypted on the host to `/run/agenix/<name>`.
-- `nebula/pki/*.key.age` — Nebula private keys, encrypted with **age** to the SSH ed25519 public key and decrypted by hand when needed (see [nebula/README.md](../nebula/README.md)).
+- `nebula/pki/*.key.age` — Nebula private keys, encrypted with **age** to Chad's admin age + SSH keys plus each NixOS host's SSH ed25519 host key (`nebula/pki/secrets.nix`), decrypted at activation by agenix into `/run/agenix/nebula-host-key` (and `/run/agenix/nebula-lh-key` on `bee`); non-NixOS keys (`ca`, `phone`, `homeassistant`) are admin-only (see [nebula/README.md](../nebula/README.md)).
 
 ## Inventory
 
@@ -49,8 +49,8 @@ Each secret in `secrets/secrets.nix` is encrypted to:
 No manual `~/.config/age/key.txt` copy is needed on `nas`, `gateway`, or any other host for agenix:
 
 1. After reinstalling the host, read its new `/etc/ssh/ssh_host_ed25519_key.pub`.
-2. Paste the new public key into `secrets/secrets.nix` for that host.
-3. Re-encrypt the `.age` files that list that host (decrypt with `~/.config/age/key.txt` and re-encrypt to every recipient in `secrets/secrets.nix`), commit, and deploy.
+2. Paste the new public key into `secrets/secrets.nix` (and `nebula/pki/secrets.nix` for its Nebula host key) for that host.
+3. Re-encrypt the `.age` files that list that host (decrypt with `~/.config/age/key.txt` and re-encrypt to every recipient in `secrets/secrets.nix` / `nebula/pki/secrets.nix`), commit, and deploy.
 
 On `bee` and `think`, bubblebox user-level `[[secrets]]` still decrypts as `crussell` using `~/.config/age/key.txt`, so keep that file in `~crussell` on interactive hosts.
 
