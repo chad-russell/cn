@@ -37,8 +37,8 @@
       # Container volumes (Caddy certs, etc.; live Kaneo Postgres excluded below)
       "/var/lib/containers/storage/volumes"
 
-      # Caddy configuration (installed by nix but includes TLS certs)
-      "/etc/caddy"
+      # Native Caddy ACME account & internal wildcard TLS certificates
+      "/var/lib/caddy"
 
       # Web services (data + papra auth secret)
       "/var/lib/papra"

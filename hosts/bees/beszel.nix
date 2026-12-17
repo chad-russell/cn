@@ -45,9 +45,8 @@
     environment.APP_URL = "https://beszel.internal.crussell.io";
 
     # Crash-loop alerting (RestartSec=5 + default StartLimitBurst=5/10s
-    # can never trip the limit — see the matching comment in
-    # caddy.container): widen the window so entering "failed" — and thus
-    # OnFailure — is reachable, and wire the alert.
+    # can never trip the limit): widen the window so entering "failed" — and
+    # thus OnFailure — is reachable, and wire the alert.
     startLimitIntervalSec = 60;
     onFailure = [ "alert-failure@beszel.service" ];
 

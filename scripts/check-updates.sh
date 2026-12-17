@@ -392,6 +392,13 @@ extract_container_comment_version() {
   sed -nE 's/^#[[:space:]]*Image:.*\([^0-9]*([0-9]+\.[0-9]+(\.[0-9]+)?(-((rc|beta|alpha)[0-9.]*))?).*/\1/p' "$file" | head -n1
 }
 
+extract_caddy_plugin_version() {
+  local file="${1:-}"
+  local mod="$2"
+  [[ -n "$file" && -f "$file" ]] || return 0
+  sed -nE "s|.*\"${mod}@([^\"]+)\".*|\1|p" "$file" | head -n1
+}
+
 extract_dockerfile_from_tag() {
   local file="${1:-}"
   [[ -n "$file" && -f "$file" ]] || return 0
@@ -781,6 +788,10 @@ check_component "jellyfin" \
 check_component "zot" \
   "$(extract_container_tag "$(find_bees_container zot.container)")" \
   github "project-zot/zot"
+
+check_component "caddy-dns-route53" \
+  "$(extract_caddy_plugin_version hosts/bees/caddy.nix github.com/caddy-dns/route53)" \
+  github "caddy-dns/route53"
 
 check_component "ha-nebula-alpine" \
   "$(extract_dockerfile_from_tag hosts/homeassistant/addons/nebula/Dockerfile)" \
