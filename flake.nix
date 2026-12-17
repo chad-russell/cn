@@ -29,40 +29,13 @@
     # Keep Numtide's nixpkgs pin so its harnesses can use upstream cache paths.
     llm-agents.url = "github:numtide/llm-agents.nix";
 
-    # ── preview + sagent (isolated OCI sandboxes & preview envs) ───
-    # Private Forgejo repos — fetched over SSH (bees runner + crussell
+    # ── preview (isolated multi-container preview environments CLI) ─
+    # Private Forgejo repo — fetched over SSH (bees runner + crussell
     # shells hold crussell's ed25519 key for git.crussell.io:2222).
     # Only forced by bee and bees (via extraSpecialArgs), so hosts that
-    # don't import modules/sagent.nix (nas, gateway, think) never drift.
+    # don't import modules/preview.nix (nas, gateway, think) never drift.
     preview = {
       url = "git+ssh://git@git.crussell.io:2222/chad/preview.git?ref=main";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-    };
-
-    sagent = {
-      url = "git+ssh://git@git.crussell.io:2222/chad/sagent.git?ref=main";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-      inputs.llm-agents.follows = "llm-agents";
-      inputs.preview.follows = "preview";
-    };
-
-    # ── forgery + quadview (PR/CI inbox & Quadlet/systemd dashboard) ─
-    # Private Forgejo repos — fetched over SSH (same key setup as preview and
-    # sagent). Only forced by bee and bees (via extraSpecialArgs), so hosts
-    # that don't import modules/forgery.nix or modules/quadview.nix never drift.
-    forgery = {
-      url = "git+ssh://git@git.crussell.io:2222/chad/forgery.git?ref=main";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-    };
-
-    quadview = {
-      url = "git+ssh://git@git.crussell.io:2222/chad/quadview.git?ref=main";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-    };
-
-    # ── toolkit-ui (shared @toolkit/ui + quadview, forgery, sagent SPAs) ─
-    toolkit-ui = {
-      url = "git+ssh://git@git.crussell.io:2222/chad/toolkit-ui.git?ref=main";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
@@ -86,10 +59,6 @@
       hermes-agent,
       llm-agents,
       preview,
-      sagent,
-      forgery,
-      quadview,
-      toolkit-ui,
       paseo,
       ...
     }:
@@ -166,28 +135,14 @@
       nixosConfigurations.bee = mkHost {
         hostname = "bee";
         extraSpecialArgs = {
-          inherit
-            preview
-            sagent
-            forgery
-            quadview
-            toolkit-ui
-            paseo
-            ;
+          inherit preview paseo;
         };
         extraModules = [ hermes-agent.nixosModules.default ];
       };
       nixosConfigurations.bees = mkHost {
         hostname = "bees";
         extraSpecialArgs = {
-          inherit
-            preview
-            sagent
-            forgery
-            quadview
-            toolkit-ui
-            paseo
-            ;
+          inherit preview paseo;
         };
       };
       nixosConfigurations.nas = mkHost { hostname = "nas"; };

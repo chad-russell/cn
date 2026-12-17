@@ -41,7 +41,7 @@
       # journal, kill switch) + agent token.
       "/home/crussell/tastyquant-data"
 
-      # Sweatshop retired 2026-12-12 (superseded by Paseo + sagent);
+      # Sweatshop retired 2026-12-12 (superseded by Paseo);
       # historical ~/sweatshop-data snapshots remain in NAS + S3 restic repos.
 
       # comfylab (hosts/bee/bubblebox/profile.toml): sqlite gallery + cached images,

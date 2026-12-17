@@ -10,17 +10,15 @@ Shared NixOS modules. Each host's `configuration.nix` lists what it imports; ser
 - `nebula-hosts.nix` — `/etc/hosts` entries for overlay names, generated from `lib/host-meta.nix` (imported by `base-server.nix`)
 - `podman-auto-update.nix` — unified nightly `podman auto-update` for quadlets with `AutoUpdate=registry` (`mode = "system"` or `"user"`)
 - `restic-backup.nix` — shared restic backup job builder (optional NAS + S3, optional `excludeFile`, weekly integrity checks, automatic daily S3 freshness check)
-- `agent-backups.nix` — shared server restic backup paths and excludes for coding-agent state (`sagent`, Paseo) on `bee` and `bees`
+- `agent-backups.nix` — shared server restic backup paths and excludes for coding-agent state (Paseo) on `bee` and `bees`
 - `btrfs-snapshots.nix` — Btrfs snapshot management
 - `freshness-checks.nix` — periodic health checks (including default fleet `root-space` and `nebula-certs`), `homelab-notify` Discord `#infra` helper, and system/user `alert-failure@` alerting templates
 - `beszel-agent.nix` — Beszel agent (default-on for importers; imported by bees, bee, nas, gateway)
 - `agent-secrets.nix` — shared user-readable agenix env files (`zai-api-key`, `gloo-api-key`, `openrouter-api-key`, `forgejo-token`) with `/etc/zshenv` export plus `forgejo-cli-keys` (`~/.local/share/forgejo-cli/keys.json`) for `bee`, `bees`, and `think`
-- `agent-skills.nix` — links skills bundled with Nix-packaged tools (`homelab.agentSkills.fromNix`, set by tool modules via `lib/mk-toolkit-service.nix`) into `~/.agents/skills` and `~/.claude/skills`, and sweeps retired links; our own skills are vendored in the bubblebox profiles ([docs/agent-skills.md](../docs/agent-skills.md))
+- `agent-skills.nix` — links skills bundled with Nix-packaged tools (`homelab.agentSkills.fromNix`, e.g. `modules/preview.nix`) into `~/.agents/skills` and `~/.claude/skills`, and sweeps retired links; our own skills are vendored in the bubblebox profiles ([docs/agent-skills.md](../docs/agent-skills.md))
 - `monarch.nix` — read-only Monarch Money CLI (`pkgs/monarch`: `monarch`, `monarch-login`, `monarch-session-encrypt`) plus the shared session secret `monarch-session` for `bee`, `bees`, and `think` (imported by `ai-harnesses.nix`)
 - `ai-harnesses.nix` — shared agent harness CLIs (`codex`, `claude-code`, OpenCode 2.x, `cursor-cli`, `antigravity-cli`, `forgejo-cli`, `publish-artifact`, plus Numtide cache) for `bee`, `bees`, and `think`
-- `sagent.nix` — `sagent` + `preview` CLIs and `sagent.service` lingering user service (`sagent serve` on `<nebula-ip>:7474`) for `bee` and `bees`
+- `preview.nix` — `preview` CLI and bundled agent skill for `bee` and `bees`
 - `paseo.nix` — `paseo` CLI and `paseo.service` lingering user service (`paseo-server` on `127.0.0.1:6767` + `<nebula-ip>:6767`, Nebula-only, relay off, CORS configured for `https://paseo.internal.crussell.io`): bundled web UI on `bees`, headless peer daemons on `bee` and `think`
-- `forgery.nix` — `forgery` CLI (`bee`, `bees`) and optional `forgery.service` lingering user service (`forgery serve` on `10.10.0.6:7475` on `bees`)
-- `quadview.nix` — `quadview` CLI and `quadview.service` lingering user service (`quadview serve` on `<nebula-ip>:7476`; `bees` runs as the unified multi-host hub aggregating `bee` as an API-only peer)
 - `wol-enable.nix` — Wake-on-LAN enablement (shared)
 - `fzf-history-widget.zsh` — shared fzf Ctrl+R widget for zsh

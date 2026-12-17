@@ -514,7 +514,7 @@ check_component() {
 }
 
 check_toolkit_drift() {
-  local -a inputs=(preview sagent forgery quadview toolkit-ui)
+  local -a inputs=(preview)
 
   if [[ ! -f flake.lock ]]; then
     TOOLKIT_SKIPPED_REASON="flake.lock not found"
