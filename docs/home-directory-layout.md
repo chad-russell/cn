@@ -17,7 +17,7 @@ Anything that fits none of these gets archived to trash or deleted. Dotfiles com
 
 ## Inventory Snapshot (Updated 2026-12-16)
 
-- **bee:** `Code` (cn + repos), `artifacts`, `personal`, `purlinens` (repo only; hosted on Railway), `tastyquant`, `comfylab-data`, `Gloo`.
+- **bee:** `Code` (cn + repos), `artifacts`, `personal`, `purlinens` (repo only; hosted on Railway), `tastyquant-data`, `comfylab-data`, `Gloo`.
 - **bees:** `Code`, `comfy-tools`, `nsfw-suite`, `nsfw-suite-data`.
 
 This inventory is a snapshot, not live state — verify with `ls` before relying on it.

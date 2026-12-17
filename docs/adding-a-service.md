@@ -16,22 +16,21 @@ Never hard-code a Nebula IP or the registry address. In Nix code, use `fleet = i
 
 ## System Podman Quadlet on bees
 
-Existing examples: `hosts/bees/system-bubblebox/quadlets/{linkding,papra,jellyfin,kaneo,zot}.container` (managed by `bubblebox --system` via `hosts/bees/system-bubblebox/profile.toml`, with `[vars]` for `@<host>.nebula@` and `restart_triggers` for config/network reloads), `hosts/bees/caddy/caddy.container`.
+Existing examples: `hosts/bees/system-bubblebox/quadlets/{linkding,papra,excalidraw,jellyfin,kaneo,zot,immich-server}.container` (managed by `bubblebox --system` via `hosts/bees/system-bubblebox/profile.toml`, with `[vars]` for `@<host>.nebula@` and `restart_triggers` for config/network reloads), and `hosts/bees/caddy/caddy.container` (NixOS-managed with its own image-build + restart activation script in `hosts/bees/caddy.nix`).
 
-1. Add a `.container` (and optional `.network` / `.volume`) file under `hosts/<host>/`.
-2. Add an `environment.etc."containers/systemd/<name>.container"` entry in a Nix module (or declare it in `hosts/bees/system-bubblebox/profile.toml` if it doesn't need NixOS-only glue).
-3. For NixOS-declared quadlets, if the container reads a bind-mounted config file or an agenix `EnvironmentFile`, register it with `services.homelab-quadlet-reload.extraWatchFiles.<name> = [ "/etc/..." ];`. For `bubblebox --system` quadlets, declare `restart_triggers = [...]` in `profile.toml` (e.g. `zot.container` watching `zot/config.json`, or `kaneo.container` watching `quadlet:kaneo.network`).
-4. Ensure data directories/volumes in activation scripts or `systemd.tmpfiles.rules` if needed.
-5. Deploy the host. `modules/quadlet-reload.nix` (`services.homelab-quadlet-reload`, enabled on `bees`) automatically hashes every NixOS-declared `/etc/containers/systemd/*.{container,network,volume}` plus `extraWatchFiles`, runs `systemctl daemon-reload`, and calls `systemctl try-restart` on changed units (and `systemctl start` on newly added `[Install]` containers).
-6. Add a Caddy route if externally reachable.
+1. Add the `.container` (and optional `.network` / `.volume`) file under `hosts/bees/system-bubblebox/quadlets/`.
+2. Declare it under `[[quadlets]]` in `hosts/bees/system-bubblebox/profile.toml` (with `restart_triggers = [...]` if it depends on a bind-mounted config file or network, e.g. `zot.container` watching `zot/config.json`, or `kaneo.container` watching `quadlet:kaneo.network`).
+3. Ensure data directories/volumes via `[[dirs]]` in `profile.toml`, or `systemd.tmpfiles.rules` in a Nix module when specific UID/GID ownership is required (e.g. Immich's `991:993`).
+4. Deploy `bees` — `bubblebox-system-apply.service` reconciles the quadlet, runs `daemon-reload`, and restarts changed units automatically.
+5. Add a Caddy route if externally reachable.
 
-**Quadlet reload traps (do not bypass `modules/quadlet-reload.nix`):**
+**Quadlet reload traps:**
 - **Never declare a bare `systemd.services.<quadlet>`** for a Podman quadlet — NixOS writes an `ExecStart`-less stub in `/etc/systemd/system/<quadlet>.service` that shadows `/run/systemd/generator/<quadlet>.service` and breaks the unit.
-- **Do not rely on `systemd.services.<quadlet> = { overrideStrategy = "asDropin"; restartTriggers = [ ... ]; };`** — NixOS's `switch-to-configuration-ng` skips every unit whose `FragmentPath` is not under `/etc/systemd/system`, so drop-in `X-Restart-Triggers` on generator-created quadlet units are silently ignored. Put `[Unit]` settings like `OnFailure=` directly in the `.container` file, and use `services.homelab-quadlet-reload.extraWatchFiles` for config/secret-triggered restarts.
+- **Do not rely on `systemd.services.<quadlet> = { overrideStrategy = "asDropin"; restartTriggers = [ ... ]; };`** — NixOS's `switch-to-configuration-ng` skips every unit whose `FragmentPath` is not under `/etc/systemd/system`, so drop-in `X-Restart-Triggers` on generator-created quadlet units are silently ignored. Put `[Unit]` settings like `OnFailure=` directly in the `.container` file, and use `bubblebox` `restart_triggers` for config/network/secret-triggered restarts.
 
 ## Rootless Quadlet on bee
 
-bee's services run as rootless quadlets in crussell's user units rather than system units. Prefer declaring simple user quadlets under `hosts/bee/bubblebox/` (`[[dirs]]` + `[[quadlets]]`, see `hosts/bee/bubblebox/profile.toml` for `comfylab.container`), or copy `hosts/bee/tastyquant.nix` for home-dir deployment checkouts with custom timers, and keep to the [home directory layout](home-directory-layout.md). Operating notes are in [hosts/bee/README.md](../hosts/bee/README.md).
+bee's services run as rootless quadlets in crussell's user units rather than system units. Declare them under `hosts/bee/bubblebox/` (`[[dirs]]` + `[[quadlets]]`, see `hosts/bee/bubblebox/profile.toml` for `comfylab.container`, `hindsight.container`, and `tastyquant.container`), and keep to the [home directory layout](home-directory-layout.md). Operating notes are in [hosts/bee/README.md](../hosts/bee/README.md).
 
 ## Caddy Route Change
 
