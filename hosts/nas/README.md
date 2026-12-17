@@ -20,7 +20,7 @@ Btrfs RAID1 storage server exporting NFS/SMB shares for media, photos, backups, 
 | Unit | Type | Bind / Port | Purpose & Operational Notes |
 | --- | --- | --- | --- |
 | `nebula@homelab.service` | system | `10.10.0.3` (UDP `4242`) | Nebula overlay client |
-| `nfs-server.service` | system | TCP `2049` (`192.168.20.0/24`) | NFSv4 exports: `/pool/media` (`fsid=1`), `/pool/photos` (`fsid=2`), `/pool/backups` (`fsid=3`), `/pool/surveillance` (`fsid=4`); all `rw,no_subtree_check,no_root_squash` |
+| `nfs-server.service` | system | TCP `2049` (per-host LAN IPs) | NFSv4 exports scoped to exact consumers (`lib/host-meta.nix`): `/pool/media` (`fsid=1`), `/pool/photos` (`fsid=2`), `/pool/surveillance` (`fsid=4`, `root_squash`) to `bees` (`192.168.20.41`); `/pool/backups` (`fsid=3`) to `bees` + `bee` (`192.168.20.105`) |
 | `samba-smbd.service` + `samba-wsdd.service` + `avahi-daemon.service` | system | TCP `445` (LAN + Nebula) | Guest-accessible SMB shares (`media`, `photos`, `backups`, `surveillance`, `force user = crussell`) + mDNS/WSDD discovery |
 | `smartd.service` | system | local | Background SMART monitoring with Discord `#infra` push alerts, paired with daily `nas-disks` and `nas-pool-space` (<90%) freshness checks |
 | Btrfs maintenance timers | system | scheduled | Daily read-only `/pool` snapshots (`btrfs-snapshots.timer`, 14 kept for `@media`/`@photos`/`@backups`), monthly scrub, and quarterly balance (`btrfs-maintenance.nix`) |

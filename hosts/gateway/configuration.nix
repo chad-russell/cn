@@ -120,11 +120,39 @@
         host = "any";
       }
     ];
+    # Overlay inbound: only SSH (:22 for deploys, forgejo-backup-pull, ci-log,
+    # admin) and ICMP (gateway-watch) from the trusted inner mesh. Underlay
+    # lighthouse/relay UDP 4242 is handled outside the overlay firewall.
     firewall.inbound = [
       {
         port = "any";
-        proto = "any";
-        host = "any";
+        proto = "icmp";
+        group = "servers";
+      }
+      {
+        port = "any";
+        proto = "icmp";
+        host = "thinkpad";
+      }
+      {
+        port = "any";
+        proto = "icmp";
+        host = "phone";
+      }
+      {
+        port = 22;
+        proto = "tcp";
+        group = "servers";
+      }
+      {
+        port = 22;
+        proto = "tcp";
+        host = "thinkpad";
+      }
+      {
+        port = 22;
+        proto = "tcp";
+        host = "phone";
       }
     ];
 

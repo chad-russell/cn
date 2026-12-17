@@ -136,7 +136,40 @@
   # Defaults come from modules/nebula-client.nix: dual lighthouses, Hetzner
   # relay, roaming client, and declarative cert + agenix-decrypted key
   # (nebula/pki/thinkpad.{crt,key.age}).
-  services.nebula.networks.homelab.tun.device = "nebula0";
+  # Roaming laptop only exposes SSH (:22) and Paseo (:6767) to the inner mesh.
+  services.nebula.networks.homelab = {
+    tun.device = "nebula0";
+    firewall.inbound = [
+      {
+        port = "any";
+        proto = "icmp";
+        group = "servers";
+      }
+      {
+        port = "any";
+        proto = "icmp";
+        host = "phone";
+      }
+    ]
+    ++
+      lib.concatMap
+        (port: [
+          {
+            inherit port;
+            proto = "tcp";
+            group = "servers";
+          }
+          {
+            inherit port;
+            proto = "tcp";
+            host = "phone";
+          }
+        ])
+        [
+          22
+          6767
+        ];
+  };
 
   # ── Tailscale: installed, on demand ──────────────────────────────
   # Same posture as the old quadlet (not started at boot):
