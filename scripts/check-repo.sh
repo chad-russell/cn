@@ -17,15 +17,18 @@
 #   3b. Agent skills: frontmatter `name` matches the directory, description
 #      present, and skills referenced as `<name>` skill exist on every host
 #      the referencing skill is installed on (docs/agent-skills.md).
-#   4. Caddy route parity: every hostname declared in
+#   4. Caddy route parity & syntax: every hostname declared in
 #      hosts/bees/caddy/Caddyfile, hosts/bees/caddy/routes/**/*.caddy, and
-#      hosts/gateway/caddy.nix appears in docs/service-map.md.
+#      hosts/gateway/caddy.nix appears in docs/service-map.md; Caddyfile and
+#      route snippets have balanced braces and valid @<host>.nebula@/@registry@
+#      placeholders against lib/host-meta.nix.
 #   5. Bubblebox version parity: when `bubblebox_version` is pinned in
 #      hosts/think/Justfile, it matches `version` in pkgs/bubblebox/default.nix.
 #   6. Dangling paths: every repo-relative path in a tracked doc, comment,
 #      or quadlet, and every relative Markdown link, resolves to a tracked
 #      file or directory.
-#   7. ShellCheck (error severity) passes on scripts/*.sh,
+#   7. Python syntax check (py_compile) on all tracked *.py scripts.
+#   8. ShellCheck (warning severity) passes on scripts/*.sh,
 #      nebula/scripts/*.sh, hosts/homeassistant/scripts/*.sh,
 #      hosts/think/wycliffe-vpn/connect.sh, and shell scripts under
 #      hosts/think/bubblebox/files/.local/bin/.
@@ -530,6 +533,36 @@ else:
             )
     print(f"    service-map: {len(caddy_hosts)} Caddy route hostnames verified against docs/service-map.md")
 
+# ── 4b. Caddyfile & route snippet structural validation ──────────────
+# Check balanced braces and validate @<host>.nebula@ / @registry@ placeholders
+# against lib/host-meta.nix (catches typos before Caddy container restart).
+caddy_files = [caddyfile_path] + sorted(routes_dir.rglob("*.caddy"))
+placeholder_re = re.compile(r"@([A-Za-z0-9_.-]+)@")
+valid_placeholders = {f"{h}.nebula" for h in meta_ips} | {"registry"}
+caddy_syntax_errors = 0
+for cf in caddy_files:
+    rel_cf = cf.relative_to(root).as_posix()
+    brace_depth = 0
+    for lineno, line in enumerate(cf.read_text(encoding="utf-8").splitlines(), 1):
+        code = line.split("#", 1)[0]
+        brace_depth += code.count("{") - code.count("}")
+        if brace_depth < 0:
+            errors.append(f"{rel_cf}:{lineno}: unexpected closing '}}' in Caddy config")
+            caddy_syntax_errors += 1
+            brace_depth = 0
+        for m_ph in placeholder_re.finditer(code):
+            ph = m_ph.group(1)
+            if ph not in valid_placeholders:
+                errors.append(
+                    f"{rel_cf}:{lineno}: unknown fleet placeholder '@{ph}@' (expected @registry@ or @<host>.nebula@)"
+                )
+                caddy_syntax_errors += 1
+    if brace_depth != 0:
+        errors.append(f"{rel_cf}: unbalanced braces (final depth {brace_depth})")
+        caddy_syntax_errors += 1
+if not caddy_syntax_errors:
+    print(f"    caddy syntax: {len(caddy_files)} Caddy files passed brace & placeholder checks")
+
 # ── 5. Bubblebox version parity (conditional on Justfile pin) ────────
 justfile_path = root / "hosts" / "think" / "Justfile"
 bubblebox_nix_path = root / "pkgs" / "bubblebox" / "default.nix"
@@ -633,7 +666,16 @@ if errors:
     sys.exit(1)
 PY
 
-echo "==> Running shellcheck -S error on repo shell scripts..."
+echo "==> Running Python syntax check (py_compile) on tracked *.py files..."
+mapfile -t py_files < <(git ls-files '*.py')
+if [[ ${#py_files[@]} -gt 0 ]]; then
+  py_cache_dir="$(mktemp -d)"
+  trap 'rm -rf "$py_cache_dir"' EXIT
+  PYTHONPYCACHEPREFIX="$py_cache_dir" python3 -m py_compile "${py_files[@]}"
+  echo "    python: ${#py_files[@]} scripts compiled cleanly"
+fi
+
+echo "==> Running shellcheck -S warning on repo shell scripts..."
 shopt -s nullglob
 scripts=(
   scripts/*.sh
@@ -651,8 +693,8 @@ if [[ ${#scripts[@]} -eq 0 ]]; then
   echo "ERROR: no shell scripts matched for shellcheck" >&2
   exit 1
 fi
-shellcheck -S error "${scripts[@]}"
-echo "    shellcheck: ${#scripts[@]} scripts passed"
+shellcheck -S warning "${scripts[@]}"
+echo "    shellcheck: ${#scripts[@]} scripts passed (-S warning)"
 
 echo "==> Validating Justfiles..."
 just --justfile hosts/think/Justfile --list >/dev/null
