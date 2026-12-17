@@ -8,6 +8,8 @@
 Description=Excalidraw agent canvas (mcp_excalidraw)
 After=network-online.target
 Wants=network-online.target
+StartLimitIntervalSec=60
+OnFailure=alert-failure@excalidraw-canvas.service
 
 [Container]
 Image=ghcr.io/yctimlin/mcp_excalidraw-canvas:latest
@@ -27,6 +29,7 @@ Volume=/var/lib/excalidraw-canvas:/data:U
 [Service]
 Restart=always
 RestartSec=5
+MemoryMax=1G
 
 [Install]
 WantedBy=multi-user.target

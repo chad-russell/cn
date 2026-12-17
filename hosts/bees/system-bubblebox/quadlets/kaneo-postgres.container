@@ -2,6 +2,8 @@
 Description=Kaneo — PostgreSQL 16
 After=network-online.target
 Wants=network-online.target
+StartLimitIntervalSec=60
+OnFailure=alert-failure@kaneo-postgres.service
 
 [Container]
 Image=docker.io/library/postgres:16-alpine
@@ -25,6 +27,7 @@ Notify=healthy
 [Service]
 Restart=always
 RestartSec=5
+MemoryMax=2G
 
 [Install]
 WantedBy=multi-user.target

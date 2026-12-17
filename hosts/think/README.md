@@ -148,10 +148,9 @@ NixOS does not manage these; a rebuild leaves them alone, and a reinstall must r
 
 | Path | What | On a reinstall |
 |---|---|---|
-| `/etc/nebula/{ca.crt,host.crt,host.key}` | Nebula identity (`modules/nebula-client.nix` only reads them) | copy from `nebula/pki/thinkpad.crt` and `thinkpad.key.age` |
 | `~/.config/age/key.txt` | admin age identity (for bubblebox user-level `[[secrets]]` and re-encrypting `secrets/*.age`) | copy from `bees`; see `secrets/README.md` |
 | `/etc/NetworkManager/system-connections` | Wi-Fi profiles and secrets | rejoin networks or restore |
-| `/etc/ssh/ssh_host_*_key` | SSH host keys (ed25519 key is also think's agenix identity) | regenerate; update `known_hosts` elsewhere and `secrets/secrets.nix` + re-encrypt |
+| `/etc/ssh/ssh_host_*_key` | SSH host keys (ed25519 key is also think's agenix identity, including Nebula `thinkpad.key.age`) | regenerate; update `known_hosts` elsewhere and `secrets/secrets.nix` + `nebula/pki/secrets.nix` + re-encrypt |
 | `/var/lib/bluetooth` | Bluetooth pairings | pair again |
 
 ## Disk space
@@ -180,8 +179,8 @@ sudo umount /tmp/btrfs-top && sudo rmdir /tmp/btrfs-top
 
 1. Back up first; note the hand-placed state outside the backup (table above).
 2. Create partitions/subvolumes matching [Boot & disk layout](#boot--disk-layout) and mount them; update UUIDs in `disk-config.nix` if filesystems were recreated.
-3. Run `nixos-install --flake <repo>#think`, then place `/etc/nebula/{ca.crt,host.crt,host.key}` before rebooting.
-4. Read the new `/etc/ssh/ssh_host_ed25519_key.pub`, update `think` in `secrets/secrets.nix`, re-encrypt think's `.age` files (see `secrets/README.md`), and rebuild; also restore `~/.config/age/key.txt` for bubblebox `[[secrets]]`.
+3. Run `nixos-install --flake <repo>#think`.
+4. Read the new `/etc/ssh/ssh_host_ed25519_key.pub`, update `think` in `secrets/secrets.nix` and `nebula/pki/secrets.nix`, re-encrypt think's `.age` files (including `nebula/pki/thinkpad.key.age`; see `secrets/README.md`), and rebuild; also restore `~/.config/age/key.txt` for bubblebox `[[secrets]]`.
 5. Restore `/home/crussell` from restic (`backup/README.md`) and run `cjust setup`.
 
 ## Files

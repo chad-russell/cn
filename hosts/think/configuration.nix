@@ -133,11 +133,9 @@
   };
 
   # ── Nebula ───────────────────────────────────────────────────────
-  # Defaults come from modules/nebula-client.nix: dual
-  # lighthouses, Hetzner relay, roaming client — the same shape as the
-  # rootful-quadlet config think had on Bluefin. Certs are NOT managed by
-  # the module — place ca.crt / host.crt / host.key in /etc/nebula/
-  # (README.md, "Disk layout").
+  # Defaults come from modules/nebula-client.nix: dual lighthouses, Hetzner
+  # relay, roaming client, and declarative cert + agenix-decrypted key
+  # (nebula/pki/thinkpad.{crt,key.age}).
   # Roaming laptop only exposes SSH (:22) and Paseo (:6767) to the inner mesh.
   services.nebula.networks.homelab = {
     tun.device = "nebula0";

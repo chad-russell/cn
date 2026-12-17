@@ -323,26 +323,11 @@
   # Surface prolonged failures of the most critical services (they auto-restart,
   # so this only fires when the restart limit is exhausted).
   #
-  # immich-server is a podman quadlet — its OnFailure → Discord alerting ships as
-  # an [Unit] line in hosts/bees/system-bubblebox/quadlets/immich-server.container
-  # (a `systemd.services.immich-server.*` override here would write a stub unit
-  # that shadows the podman-system-generator output — same trap as caddy).
-
-  # caddy is a podman quadlet — its unit comes from the podman-system-generator
-  # at /run/systemd/generator/caddy.service, NOT from NixOS. Setting
-  # `systemd.services.caddy.*` makes NixOS write a stub caddy.service (no
-  # ExecStart) that shadows the generator output and breaks `systemctl restart`.
-  # Ship a drop-in via systemd.packages so it layers on the generated unit
-  # instead of replacing it.
-  systemd.packages = [
-    (pkgs.runCommand "caddy-on-failure-dropin" { } ''
-      mkdir -p $out/etc/systemd/system/caddy.service.d
-      cat > $out/etc/systemd/system/caddy.service.d/10-on-failure.conf <<'EOF'
-      [Unit]
-      OnFailure=alert-failure@caddy.service
-      EOF
-    '')
-  ];
+  # Both immich-server and caddy are podman quadlets — their OnFailure → Discord
+  # alerting and StartLimitIntervalSec live directly in their [Unit] sections
+  # (hosts/bees/system-bubblebox/quadlets/immich-server.container and
+  # hosts/bees/caddy/caddy.container). A `systemd.services.<name>.*` override
+  # here would write a stub unit that shadows the podman-system-generator output.
 
   # ── State version ───────────────────────────────────────────────
   system.stateVersion = "25.11";

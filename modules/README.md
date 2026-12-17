@@ -6,12 +6,12 @@ Shared NixOS modules. Each host's `configuration.nix` lists what it imports; ser
 - `base-server.nix` — server baseline: imports `common.nix`, `server-shell.nix`, `nebula-hosts.nix`, `bubblebox-host.nix`; user, key-only SSH, networkd, packages, NFS client
 - `bubblebox-host.nix` — Nix-packaged `bubblebox` engine (`pkgs/bubblebox`), rootless runtime deps (`bubblewrap`, `fuse3`, `composefs`, `util-linux`), `programs.fuse.enable`, `~/.local/bin` on `PATH`, wrapper re-pointing, (with `serverProfile = true` on `bee`/`bees`) automatic switch/boot apply + daily drift/update checks for `hosts/server-bubblebox/`, and opt-in `systemProfile` (`bubblebox --system` kernel composefs mounts + direct-exec `/usr/local/bin` exports + optional per-host rootful quadlets, enabled on `bee` via `hosts/system-bubblebox/` and `bees` via `hosts/bees/system-bubblebox/`)
 - `server-shell.nix` — shared zsh/CLI setup and default `EDITOR`/`VISUAL` for servers
-- `nebula-client.nix` — shared Nebula client defaults (reads lighthouse IPs from `lib/host-meta.nix`)
+- `nebula-client.nix` — shared Nebula client defaults (lighthouse IPs from `lib/host-meta.nix`, declarative certs from `nebula/pki/`, and agenix-decrypted host private keys)
 - `nebula-hosts.nix` — `/etc/hosts` entries for overlay names, generated from `lib/host-meta.nix` (imported by `base-server.nix`)
 - `podman-auto-update.nix` — unified nightly `podman auto-update` for quadlets with `AutoUpdate=registry` (`mode = "system"` or `"user"`)
 - `restic-backup.nix` — shared restic backup job builder (optional NAS + S3, optional `excludeFile`, optional `btrfsSnapshot.enable` for crash-consistent read-only btrfs snapshot backups via private mount namespace, weekly integrity checks, automatic daily S3 freshness check)
 - `agent-backups.nix` — shared server restic backup paths and excludes for coding-agent state (Paseo) on `bee` and `bees`
-- `btrfs-snapshots.nix` — Btrfs snapshot management
+- `btrfs-snapshots.nix` — daily read-only Btrfs snapshot & prune timer (supports static `device` or dynamic `mountPoint` resolution via `findmnt` for multi-disk RAID arrays, with `alert-failure@` integration)
 - `freshness-checks.nix` — periodic health checks (including default fleet `root-space` and `nebula-certs`), `homelab-notify` Discord `#infra` helper, and system/user `alert-failure@` alerting templates
 - `beszel-agent.nix` — Beszel agent (default-on for importers; imported by bees, bee, nas, gateway)
 - `agent-secrets.nix` — shared user-readable agenix env files (`zai-api-key`, `gloo-api-key`, `openrouter-api-key`, `forgejo-token`) with `/etc/zshenv` export plus `forgejo-cli-keys` (`~/.local/share/forgejo-cli/keys.json`) for `bee`, `bees`, and `think`

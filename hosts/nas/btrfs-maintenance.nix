@@ -17,6 +17,22 @@
 }:
 
 {
+  imports = [ ../../modules/btrfs-snapshots.nix ];
+
+  # Daily read-only snapshots of the COW RAID1 data subvolumes for instant local
+  # rollback (see hosts/nas/README.md for inspect/restore/rollback commands).
+  # @surveillance and @scratch are intentionally omitted (nodatacow/disposable).
+  services.btrfs-snapshots = {
+    enable = true;
+    mountPoint = "/pool/media";
+    subvolumes = [
+      "@media"
+      "@photos"
+      "@backups"
+    ];
+    keepDaily = 14;
+  };
+
   # Monthly btrfs scrub on the data pool
   systemd.services.btrfs-scrub = {
     description = "Btrfs scrub on data pool";

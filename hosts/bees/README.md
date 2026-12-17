@@ -89,7 +89,7 @@ NFS mounts from `nas` (`192.168.20.31`, option policy in `lib/nfs-mount.nix`):
 ### Other Traps & Quick Checks
 
 - **Never override quadlet units with bare `systemd.services.<name>`:** NixOS writes a top-level stub that shadows `/run/systemd/generator/<name>.service` and breaks `systemctl restart`. Use `overrideStrategy = "asDropin"` (like `zot.service`) or put `[Unit]` lines in the `.container` file (like `immich-server`).
-- **GPU VRAM exclusivity:** `llama-server@*` and `comfyui` share the 64 GB BIOS VRAM reservation — stop one before starting the other.
+- **GPU VRAM exclusivity:** `llama-server@*` and `comfyui` share the 64 GB BIOS VRAM reservation — both units enforce mutual exclusion via `ExecStartPre` guards (refusing to start while the other — or another `llama-server@*` model — is active, which also guards ComfyLab's remote Start button). Stop the active unit before starting the other.
 - **Quick health check:**
   ```bash
   ssh -o IdentitiesOnly=yes crussell@10.10.0.6 '
@@ -102,7 +102,7 @@ NFS mounts from `nas` (`192.168.20.31`, option policy in `lib/nfs-mount.nix`):
 
 All paths are relative to `hosts/bees/`; `configuration.nix` imports each host module.
 
-- `configuration.nix` — host config, E610 networking, cert freshness check, Caddy `OnFailure` drop-in
+- `configuration.nix` — host config, E610 networking, cert freshness check
 - `disk-config.nix` — NVMe disk layout
 - `caddy.nix` + `caddy/` — internal Caddy quadlet, Dockerfile, Caddyfile, route snippets, auto-restart activation
 - `bubblebox/` — per-host user-scope bubblebox overlay (inherits `hosts/server-bubblebox/`, manages `wankbank.container` rootless quadlet and `~/.local/share/wankbank`)

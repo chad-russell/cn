@@ -12,8 +12,9 @@
 #      lib/host-meta.nix 1-to-1 (no missing, duplicate, or stale IPs).
 #   3. Bubblebox profile integrity: profile.toml and profile.lock parse as
 #      valid TOML, every [[files]] / [[units]] entry resolves to an existing
-#      path under files/ or units/, and no orphan files/units exist on disk
-#      outside profile.toml declarations (respecting kind = "dir").
+#      path under files/ or units/, no orphan files/units exist on disk
+#      outside profile.toml declarations (respecting kind = "dir"), and any
+#      [vars] `<host>.nebula` / `<host>.lan` entries match lib/host-meta.nix.
 #   3b. Agent skills: frontmatter `name` matches the directory, description
 #      present, and skills referenced as `<name>` skill exist on every host
 #      the referencing skill is installed on (docs/agent-skills.md).
@@ -150,6 +151,7 @@ for phantom in sorted(pki_nix_keys - key_age_files):
 
 host_meta_text = (root / "lib" / "host-meta.nix").read_text(encoding="utf-8")
 meta_ips: dict[str, str] = {}
+meta_lan_ips: dict[str, str] = {}
 current_host = None
 for line in host_meta_text.splitlines():
     code = line.split("#", 1)[0]
@@ -164,6 +166,9 @@ for line in host_meta_text.splitlines():
         m_neb = re.search(r'\bnebula\s*=\s*"([^"]+)"\s*;', code)
         if m_neb:
             meta_ips[current_host] = m_neb.group(1)
+        m_lan = re.search(r'\blan\s*=\s*"([^"]+)"\s*;', code)
+        if m_lan:
+            meta_lan_ips[current_host] = m_lan.group(1)
 
 ca_crt = pki_dir / "ca.crt"
 cert_ip_to_file: dict[str, str] = {}
@@ -409,6 +414,23 @@ for bdir, needs_lock in bubblebox_dirs:
             target = (bdir / src).resolve()
             if not target.is_file():
                 errors.append(f"{rel_bdir}/profile.toml: [[secrets]] src not found: {src}")
+
+    vars_entries = profile.get("vars", {})
+    if isinstance(vars_entries, dict):
+        for var_key, var_val in vars_entries.items():
+            m_var = re.match(r"^([A-Za-z0-9_-]+)\.(nebula|lan)$", var_key)
+            if not m_var:
+                continue
+            v_host, v_kind = m_var.group(1), m_var.group(2)
+            expected_map = meta_ips if v_kind == "nebula" else meta_lan_ips
+            if v_host not in expected_map:
+                errors.append(
+                    f"{rel_bdir}/profile.toml: [vars] '{var_key}' references unknown host/field in lib/host-meta.nix"
+                )
+            elif var_val != expected_map[v_host]:
+                errors.append(
+                    f"{rel_bdir}/profile.toml: [vars] '{var_key}' = '{var_val}' != lib/host-meta.nix '{expected_map[v_host]}'"
+                )
 
     print(
         f"    {rel_bdir}: profile.toml{' & profile.lock' if needs_lock else ''} valid "

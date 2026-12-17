@@ -113,14 +113,26 @@ in
   #
   # Runs a second nebula instance as the local lighthouse on port 4243.
   # Uses tun.disabled = true (discovery only).
-  # Certs live in /etc/nebula-lh/.
+  # Cert comes from nebula/pki/; private key decrypts via agenix.
+  age.secrets.nebula-lh-key = {
+    file = ../../nebula/pki/crussell-lh-local.key.age;
+    owner = "root";
+    group = "nebula-lighthouse";
+    mode = "0440";
+  };
 
   services.nebula.networks.lighthouse = {
     enable = true;
 
-    ca = "/etc/nebula-lh/ca.crt";
-    cert = "/etc/nebula-lh/host.crt";
-    key = "/etc/nebula-lh/host.key";
+    ca = builtins.path {
+      path = ../../nebula/pki/ca.crt;
+      name = "nebula-ca.crt";
+    };
+    cert = builtins.path {
+      path = ../../nebula/pki/crussell-lh-local.crt;
+      name = "nebula-crussell-lh-local.crt";
+    };
+    key = config.age.secrets.nebula-lh-key.path;
 
     isLighthouse = true;
 
@@ -161,13 +173,6 @@ in
       };
     };
   };
-
-  # Ensure lighthouse cert permissions
-  systemd.tmpfiles.rules = [
-    "Z /etc/nebula-lh/ca.crt  0440 root nebula-lighthouse -"
-    "Z /etc/nebula-lh/host.crt 0440 root nebula-lighthouse -"
-    "Z /etc/nebula-lh/host.key 0440 root nebula-lighthouse -"
-  ];
 
   # ── Firewall: disabled (router handles it) ───────────────────────
   networking.firewall.enable = false;

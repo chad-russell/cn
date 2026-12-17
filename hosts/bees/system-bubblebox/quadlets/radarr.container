@@ -2,6 +2,8 @@
 Description=Radarr (Movie PVR)
 After=network-online.target mnt-media.mount
 Wants=network-online.target
+StartLimitIntervalSec=60
+OnFailure=alert-failure@radarr.service
 
 [Container]
 # Float on :latest — AutoUpdate=registry + nightly podman auto-update
@@ -28,6 +30,7 @@ Network=host
 [Service]
 Restart=always
 RestartSec=5
+MemoryMax=2G
 
 [Install]
 WantedBy=multi-user.target

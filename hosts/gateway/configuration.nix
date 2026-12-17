@@ -77,21 +77,27 @@
   #
   # Public lighthouse/relay for the Nebula overlay mesh.
   # All LAN nodes use 10.10.0.2 as their public lighthouse endpoint.
-  #
-  # Certs must be placed at /etc/nebula/{ca.crt,host.crt,host.key}
-  # after initial install (scp via public IP):
-  #
-  #   scp nebula/pki/ca.crt root@178.156.171.212:/etc/nebula/ca.crt
-  #   scp nebula/pki/hetzner-lighthouse.crt root@178.156.171.212:/etc/nebula/host.crt
-  #   age -d -i ~/.ssh/id_ed25519 nebula/pki/hetzner-lighthouse.key.age | \
-  #     ssh root@178.156.171.212 'cat > /etc/nebula/host.key'
-  #
+  # Cert comes from nebula/pki/; private key decrypts via agenix using
+  # /etc/ssh/ssh_host_ed25519_key (no manual /etc/nebula SCP needed).
+  age.secrets.nebula-host-key = {
+    file = ../../nebula/pki/hetzner-lighthouse.key.age;
+    owner = "root";
+    group = "nebula-homelab";
+    mode = "0440";
+  };
+
   services.nebula.networks.homelab = {
     enable = true;
 
-    ca = "/etc/nebula/ca.crt";
-    cert = "/etc/nebula/host.crt";
-    key = "/etc/nebula/host.key";
+    ca = builtins.path {
+      path = ../../nebula/pki/ca.crt;
+      name = "nebula-ca.crt";
+    };
+    cert = builtins.path {
+      path = ../../nebula/pki/hetzner-lighthouse.crt;
+      name = "nebula-hetzner-lighthouse.crt";
+    };
+    key = config.age.secrets.nebula-host-key.path;
 
     isLighthouse = true;
     isRelay = true;
@@ -168,13 +174,6 @@
       };
     };
   };
-
-  # Nebula cert permissions
-  systemd.tmpfiles.rules = [
-    "Z /etc/nebula/ca.crt  0440 root nebula-homelab -"
-    "Z /etc/nebula/host.crt 0440 root nebula-homelab -"
-    "Z /etc/nebula/host.key 0440 root nebula-homelab -"
-  ];
 
   # ── Firewall ─────────────────────────────────────────────────────
   # 80/443 for Caddy (TLS + HTTP-01 challenge); no more 8080 health endpoint

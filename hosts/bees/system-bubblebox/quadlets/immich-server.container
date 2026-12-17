@@ -61,6 +61,7 @@ Volume=/run/redis-immich:/run/redis-immich
 [Service]
 Restart=always
 RestartSec=5
+MemoryMax=6G
 
 [Install]
 WantedBy=multi-user.target

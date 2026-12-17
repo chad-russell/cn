@@ -5,10 +5,12 @@
 #
 # Usage in host config:
 #   imports = [ ./modules/nebula-client.nix ];
-#   # Then place certs at /etc/nebula/{ca.crt,host.crt,host.key}
 #
-# Certs are NOT managed by this module — deploy them separately
-# (via agenix or manual copy) before enabling.
+# Certs and keys are managed declaratively for every NixOS client host
+# listed in `pkiStems` below: `ca.crt` and `<stem>.crt` come from
+# `nebula/pki/` in the Nix store, and `<stem>.key.age` is decrypted at
+# activation by agenix into `/run/agenix/nebula-host-key` (owned
+# `root:nebula-homelab`, mode `0440`) using `/etc/ssh/ssh_host_ed25519_key`.
 #
 # This module enables the homelab network and sets its connection
 # defaults. Don't import it on lighthouse hosts (gateway configures
@@ -26,15 +28,46 @@ let
   hostMeta = import ../lib/host-meta.nix;
   localLhIp = hostMeta.nebula-lh.nebula;
   publicLhIp = hostMeta.gateway.nebula;
+
+  # Map NixOS networking.hostName -> file stem under nebula/pki/.
+  pkiStems = {
+    bee = "bee-host";
+    bees = "bees";
+    nas = "nas";
+    think = "thinkpad";
+  };
+  pkiStem = pkiStems.${config.networking.hostName} or null;
+  nebulaEnabled = config.services.nebula.networks.homelab.enable;
 in
 {
   config = {
+    age.secrets.nebula-host-key = lib.mkIf (nebulaEnabled && pkiStem != null) {
+      file = ../nebula/pki/${pkiStem}.key.age;
+      owner = "root";
+      group = "nebula-homelab";
+      mode = "0440";
+    };
+
     services.nebula.networks.homelab = {
       enable = lib.mkDefault true;
 
-      ca = "/etc/nebula/ca.crt";
-      cert = "/etc/nebula/host.crt";
-      key = "/etc/nebula/host.key";
+      # Content-addressed single-file store paths (builtins.path) so unrelated
+      # repo commits don't embed `${self}` and trigger Nebula restarts.
+      ca = lib.mkDefault (
+        builtins.path {
+          path = ../nebula/pki/ca.crt;
+          name = "nebula-ca.crt";
+        }
+      );
+      cert = lib.mkIf (pkiStem != null) (
+        lib.mkDefault (
+          builtins.path {
+            path = ../nebula/pki/${pkiStem}.crt;
+            name = "nebula-${pkiStem}.crt";
+          }
+        )
+      );
+      key = lib.mkIf (pkiStem != null) (lib.mkDefault config.age.secrets.nebula-host-key.path);
 
       staticHostMap = {
         ${localLhIp} = [ "${hostMeta.bee.lan}:4243" ];
@@ -108,12 +141,5 @@ in
         };
       };
     };
-
-    # Ensure nebula service user can read cert files when enabled
-    systemd.tmpfiles.rules = lib.mkIf config.services.nebula.networks.homelab.enable [
-      "Z /etc/nebula/ca.crt  0440 root nebula-homelab -"
-      "Z /etc/nebula/host.crt 0440 root nebula-homelab -"
-      "Z /etc/nebula/host.key 0440 root nebula-homelab -"
-    ];
   };
 }
