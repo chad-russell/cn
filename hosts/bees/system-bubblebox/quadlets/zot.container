@@ -2,6 +2,8 @@
 Description=zot OCI registry (CI-built images for comfylab, tastyquant; Nebula-only)
 After=network-online.target
 Wants=network-online.target
+StartLimitIntervalSec=60
+OnFailure=alert-failure@zot.service
 
 [Container]
 Image=ghcr.io/project-zot/zot-linux-amd64:v2.1.24
@@ -17,6 +19,7 @@ Volume=/etc/zot/config.json:/etc/zot/config.json:ro
 [Service]
 Restart=always
 RestartSec=5
+MemoryMax=2G
 
 [Install]
 WantedBy=multi-user.target

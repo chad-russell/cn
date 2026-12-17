@@ -43,6 +43,7 @@ PublishPort=5173:5173
 [Service]
 Restart=always
 RestartSec=5
+MemoryMax=2G
 
 [Install]
 WantedBy=multi-user.target

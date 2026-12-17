@@ -97,11 +97,24 @@ let
     set -euo pipefail
 
     DEVICE="$1"
-    KEEP_DAILY="$2"
-    shift 2
+    MOUNT_POINT="$2"
+    KEEP_DAILY="$3"
+    shift 3
     SUBVOLUMES=("$@")
 
-    echo "=== btrfs snapshot run: $(date) ==="
+    # When mountPoint is set (e.g. a multi-disk RAID1 pool like /pool/media),
+    # resolve the live backing device dynamically so drive replacements never
+    # break snapshots with a stale /dev/disk/by-id path.
+    if [ -n "$MOUNT_POINT" ]; then
+      raw_source="$(findmnt -n -o SOURCE -T "$MOUNT_POINT")"
+      DEVICE="''${raw_source%%\[*}"
+      if [ -z "$DEVICE" ]; then
+        echo "ERROR: could not resolve backing device for mountPoint '$MOUNT_POINT'" >&2
+        exit 1
+      fi
+    fi
+
+    echo "=== btrfs snapshot run: $(date) (device: $DEVICE) ==="
     FAILED=0
 
     for subvol in "''${SUBVOLUMES[@]}"; do
@@ -146,9 +159,20 @@ in
       default = null;
       description = ''
         The btrfs device (partition) to mount for snapshot operations.
-        If null, will be auto-detected from the root filesystem.
+        If null (and mountPoint is null), will be auto-detected from the root filesystem.
       '';
       example = "/dev/nvme0n1p3";
+    };
+
+    mountPoint = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = ''
+        Optional mounted path on the target btrfs filesystem (e.g. "/pool/media").
+        When set, the backing block device is resolved dynamically at runtime via
+        `findmnt`, which survives disk replacements on multi-device btrfs arrays.
+      '';
+      example = "/pool/media";
     };
 
     keepDaily = lib.mkOption {
@@ -164,14 +188,18 @@ in
         assertion = cfg.subvolumes != [ ];
         message = "btrfs-snapshots: at least one subvolume must be specified";
       }
+      {
+        assertion = cfg.device != null || cfg.mountPoint != null;
+        message = "btrfs-snapshots: either device or mountPoint must be set";
+      }
     ];
 
-    # Auto-detect device if not specified
+    # Auto-detect device from root filesystem when mountPoint is not used
     services.btrfs-snapshots.device = lib.mkDefault (
       let
         rootFs = config.fileSystems."/" or null;
       in
-      if rootFs != null then rootFs.device else null
+      if cfg.mountPoint == null && rootFs != null then rootFs.device else null
     );
 
     systemd.services.btrfs-snapshots = {
@@ -184,11 +212,15 @@ in
       ];
       path = [
         btrfsProgs
+        pkgs.coreutils
+        pkgs.gnugrep
         pkgs.util-linux
       ];
       serviceConfig = {
         Type = "oneshot";
-        ExecStart = "${snapshotAll} ${cfg.device} ${toString cfg.keepDaily} ${lib.concatStringsSep " " cfg.subvolumes}";
+        ExecStart = "${snapshotAll} ${lib.escapeShellArg (if cfg.device != null then cfg.device else "")} ${
+          lib.escapeShellArg (if cfg.mountPoint != null then cfg.mountPoint else "")
+        } ${toString cfg.keepDaily} ${lib.concatMapStringsSep " " lib.escapeShellArg cfg.subvolumes}";
       };
     };
 

@@ -32,6 +32,7 @@ Exec=node apps/server/dist/server.js
 [Service]
 Restart=always
 RestartSec=5
+MemoryMax=1G
 TimeoutStartSec=120
 
 [Install]

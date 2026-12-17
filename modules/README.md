@@ -11,7 +11,7 @@ Shared NixOS modules. Each host's `configuration.nix` lists what it imports; ser
 - `podman-auto-update.nix` — unified nightly `podman auto-update` for quadlets with `AutoUpdate=registry` (`mode = "system"` or `"user"`)
 - `restic-backup.nix` — shared restic backup job builder (optional NAS + S3, optional `excludeFile`, optional `btrfsSnapshot.enable` for crash-consistent read-only btrfs snapshot backups via private mount namespace, weekly integrity checks, automatic daily S3 freshness check)
 - `agent-backups.nix` — shared server restic backup paths and excludes for coding-agent state (Paseo) on `bee` and `bees`
-- `btrfs-snapshots.nix` — Btrfs snapshot management
+- `btrfs-snapshots.nix` — daily read-only Btrfs snapshot & prune timer (supports static `device` or dynamic `mountPoint` resolution via `findmnt` for multi-disk RAID arrays, with `alert-failure@` integration)
 - `freshness-checks.nix` — periodic health checks (including default fleet `root-space` and `nebula-certs`), `homelab-notify` Discord `#infra` helper, and system/user `alert-failure@` alerting templates
 - `beszel-agent.nix` — Beszel agent (default-on for importers; imported by bees, bee, nas, gateway)
 - `agent-secrets.nix` — shared user-readable agenix env files (`zai-api-key`, `gloo-api-key`, `openrouter-api-key`, `forgejo-token`) with `/etc/zshenv` export plus `forgejo-cli-keys` (`~/.local/share/forgejo-cli/keys.json`) for `bee`, `bees`, and `think`

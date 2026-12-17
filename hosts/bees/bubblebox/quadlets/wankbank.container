@@ -3,6 +3,8 @@
 Description=Wankbank private video catalog nebula-only
 Wants=network-online.target
 After=network-online.target
+StartLimitIntervalSec=60
+OnFailure=alert-failure@wankbank.service
 
 [Container]
 Image=localhost/wankbank:latest
@@ -25,6 +27,7 @@ Volume=%h/.local/share/wankbank:/data
 [Service]
 Restart=on-failure
 RestartSec=5
+MemoryMax=2G
 
 [Install]
 WantedBy=default.target
