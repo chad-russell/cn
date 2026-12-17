@@ -138,7 +138,40 @@
   # rootful-quadlet config think had on Bluefin. Certs are NOT managed by
   # the module — place ca.crt / host.crt / host.key in /etc/nebula/
   # (README.md, "Disk layout").
-  services.nebula.networks.homelab.tun.device = "nebula0";
+  # Roaming laptop only exposes SSH (:22) and Paseo (:6767) to the inner mesh.
+  services.nebula.networks.homelab = {
+    tun.device = "nebula0";
+    firewall.inbound = [
+      {
+        port = "any";
+        proto = "icmp";
+        group = "servers";
+      }
+      {
+        port = "any";
+        proto = "icmp";
+        host = "phone";
+      }
+    ]
+    ++
+      lib.concatMap
+        (port: [
+          {
+            inherit port;
+            proto = "tcp";
+            group = "servers";
+          }
+          {
+            inherit port;
+            proto = "tcp";
+            host = "phone";
+          }
+        ])
+        [
+          22
+          6767
+        ];
+  };
 
   # ── Tailscale: installed, on demand ──────────────────────────────
   # Same posture as the old quadlet (not started at boot):

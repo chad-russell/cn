@@ -212,7 +212,55 @@
   };
 
   # ── Nebula ──────────────────────────────────────────────────────
-  # (homelab client defaults + enable live in modules/nebula-client.nix)
+  # Base client config lives in modules/nebula-client.nix. Override inbound
+  # rules so the public-facing gateway (hetzner-lighthouse) can reach ONLY the
+  # backends it proxies (Jellyfin :8096, Immich :2283, Kaneo :5173), :443
+  # (L7-restricted in Caddyfile to beszel + nix-cache), and ICMP (fleet-watch).
+  services.nebula.networks.homelab.firewall.inbound = [
+    {
+      port = "any";
+      proto = "icmp";
+      host = "any";
+    }
+    {
+      port = "any";
+      proto = "any";
+      group = "servers";
+    }
+    {
+      port = "any";
+      proto = "any";
+      host = "thinkpad";
+    }
+    {
+      port = "any";
+      proto = "any";
+      host = "phone";
+    }
+    # Public ingress backends proxied from gateway (hosts/gateway/caddy.nix)
+    {
+      port = 8096;
+      proto = "tcp";
+      host = "hetzner-lighthouse";
+    }
+    {
+      port = 2283;
+      proto = "tcp";
+      host = "hetzner-lighthouse";
+    }
+    {
+      port = 5173;
+      proto = "tcp";
+      host = "hetzner-lighthouse";
+    }
+    # Gateway's beszel-agent + Harmonia Nix cache (all other internal hostnames
+    # on :443 return 403 to @gateway.nebula@ in hosts/bees/caddy/Caddyfile)
+    {
+      port = 443;
+      proto = "tcp";
+      host = "hetzner-lighthouse";
+    }
+  ];
 
   # ── Firewall: disabled (router handles it) ───────────────────────
   networking.firewall.enable = false;

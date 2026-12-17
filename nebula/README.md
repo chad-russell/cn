@@ -337,6 +337,13 @@ Useful indicators:
 
 ## Security Notes
 
+- **Overlay firewall (default-deny for the public VPS):** `modules/nebula-client.nix` allows the trusted inner mesh (`group: servers`, `host: thinkpad`, `host: phone`) plus ICMP, and isolates `hetzner-lighthouse` (`gateway`, the only internet-exposed host — note its cert shares `group: client`, so rules match `thinkpad`/`phone` by cert CN rather than `group: client`):
+  - `bees` permits `hetzner-lighthouse` only on ICMP, `:8096` (Jellyfin), `:2283` (Immich), `:5173` (Kaneo), and `:443` (L7-restricted in `hosts/bees/caddy/Caddyfile` to `beszel.internal.crussell.io` and `nix-cache.internal.crussell.io`).
+  - `bee` permits `hetzner-lighthouse` on ICMP only (no TCP/UDP ports).
+  - `nas` permits only ICMP (`any`), SSH `:22`, and SMB `:445` from `servers`/`thinkpad`/`phone`.
+  - `think` permits only ICMP, SSH `:22`, and Paseo `:6767` from `servers`/`phone`.
+  - `gateway` permits only ICMP and SSH `:22` from `servers`/`thinkpad`/`phone` (underlay UDP `4242` lighthouse/relay traffic is outside the overlay firewall).
+  - `homeassistant` (`hosts/homeassistant/addons/nebula/nebula.yaml`) permits `hetzner-lighthouse` only on ICMP and `:8123`.
 - Never commit raw private keys (`*.key`).
 - Treat `nebula/pki/ca.key.age` as critical infrastructure.
 - Treat embedded mobile configs as sensitive; `phone.yaml` must remain encrypted as `phone.yaml.age`.

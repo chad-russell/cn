@@ -110,7 +110,41 @@
   # Pin listen port so NixOS's nebula module auto-opens UDP 4242 in the
   # firewall. With listen.port = null (ephemeral), nixos-fw drops direct LAN
   # handshakes and traffic falls back to relaying via Hetzner (~90ms RTT).
-  services.nebula.networks.homelab.listen.port = 4242;
+  services.nebula.networks.homelab = {
+    listen.port = 4242;
+    # Only SSH (:22), SMB (:445), and ICMP are served over Nebula; NFS stays
+    # LAN-only. Gateway (hetzner-lighthouse) gets ICMP only (fleet-watch).
+    firewall.inbound = [
+      {
+        port = "any";
+        proto = "icmp";
+        host = "any";
+      }
+    ]
+    ++
+      lib.concatMap
+        (port: [
+          {
+            inherit port;
+            proto = "tcp";
+            group = "servers";
+          }
+          {
+            inherit port;
+            proto = "tcp";
+            host = "thinkpad";
+          }
+          {
+            inherit port;
+            proto = "tcp";
+            host = "phone";
+          }
+        ])
+        [
+          22
+          445
+        ];
+  };
 
   # ── Beszel monitoring agent ────────────────────────────────────
   # Report the btrfs RAID1 storage pool in addition to the root fs.

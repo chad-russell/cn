@@ -61,11 +61,31 @@ in
           host = "any";
         }
       ];
-      firewall.inbound = [
+      # Default inbound policy: allow the trusted inner mesh (group "servers"
+      # plus personal devices by cert CN — NOT group "client", which the
+      # public-facing hetzner-lighthouse cert currently shares) plus ICMP for
+      # gateway's off-box fleet-watch. Hosts with narrower or public-proxy
+      # exposure override this list in their own configuration.nix.
+      firewall.inbound = lib.mkDefault [
+        {
+          port = "any";
+          proto = "icmp";
+          host = "any";
+        }
         {
           port = "any";
           proto = "any";
-          host = "any";
+          group = "servers";
+        }
+        {
+          port = "any";
+          proto = "any";
+          host = "thinkpad";
+        }
+        {
+          port = "any";
+          proto = "any";
+          host = "phone";
         }
       ];
 

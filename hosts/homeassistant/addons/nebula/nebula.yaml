@@ -50,5 +50,18 @@ firewall:
       host: any
   inbound:
     - port: any
-      proto: any
+      proto: icmp
       host: any
+    - port: any
+      proto: any
+      group: servers
+    - port: any
+      proto: any
+      host: thinkpad
+    - port: any
+      proto: any
+      host: phone
+    # Public ingress proxy from gateway (homeassistant.crussell.io)
+    - port: 8123
+      proto: tcp
+      host: hetzner-lighthouse

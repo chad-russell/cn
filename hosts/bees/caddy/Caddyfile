@@ -19,6 +19,17 @@
         propagation_timeout 5m
     }
 
+    # Defense-in-depth against a compromised public gateway VPS: gateway only
+    # needs bees:443 for beszel-agent and the Harmonia Nix cache; reject every
+    # other internal route with 403 before evaluating imported route handlers.
+    @gateway_denied {
+        remote_ip @gateway.nebula@
+        not host beszel.internal.crussell.io nix-cache.internal.crussell.io
+    }
+    handle @gateway_denied {
+        respond "Forbidden" 403
+    }
+
     # All internal routes are loaded from individual files.
     # Each file in routes/internal/*.caddy contains matchers and handlers
     # for a logical group of services.
@@ -37,6 +48,11 @@
             hosted_zone_id Z0225258330LLQ5BK81Z0
         }
         propagation_timeout 5m
+    }
+
+    @gateway_denied remote_ip @gateway.nebula@
+    handle @gateway_denied {
+        respond "Forbidden" 403
     }
 
     # Route files for preview subdomains. Every <slug>.preview host hits
