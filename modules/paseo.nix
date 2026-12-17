@@ -125,8 +125,8 @@ in
         PASEO_WEB_UI_ENABLED = if cfg.webUi.enable then "true" else "false";
         PASEO_RELAY_ENABLED = if cfg.relay.enable then "true" else "false";
         # Keep /run/wrappers/bin first (sudo, rootless podman newuidmap), followed
-        # by bubblebox user/system bins (gh, delta, lazygit, just, agent-browser),
-        # cargo bin, and the NixOS system profile (claude, codex, opencode, fj, git).
+        # by bubblebox user/system bins (gh, delta, lazygit, agent-browser),
+        # cargo bin, and the NixOS system profile (claude, codex, opencode, fj, git, just).
         PATH = lib.mkForce "/run/wrappers/bin:${crussellHome}/.local/bin:/usr/local/bin:${crussellHome}/.cargo/bin:/run/current-system/sw/bin";
       }
       // lib.optionalAttrs (cfg.hostnames != [ ]) {

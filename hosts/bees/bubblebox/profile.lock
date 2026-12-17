@@ -1,4 +1,4 @@
-id = "522b5ebd4811b271834742cc65a9c713ba99bbca132dc7ad2d1342691ee1fe53"
+id = "a3f03ba21cd49d4e2a8a18f31316b6ce47b8670f7867481130c01790c90008bd"
 created_at = 1797032275
 roots = [
     "age",
@@ -23,7 +23,6 @@ roots = [
     "btop",
     "delta",
     "fzf",
-    "just",
     "lazygit",
     "tree",
     "yq",
@@ -209,14 +208,6 @@ url = "https://bubblebox.internal.crussell.io"
 [[package]]
 name = "fzf"
 digest = "f531b86d295bf48f4c9d8a517b1243aeb46656a7a516f0d5fd3359d2cc61fef9"
-
-[package.origin]
-kind = "cache"
-url = "https://bubblebox.internal.crussell.io"
-
-[[package]]
-name = "just"
-digest = "d391fd478c0c74caf95567ba50a470889c7d763dfd059da41170fefbe66034d5"
 
 [package.origin]
 kind = "cache"

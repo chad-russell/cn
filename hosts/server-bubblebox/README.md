@@ -4,7 +4,7 @@ Declarative headless CLI tool, dotfile, entrypoint override, and user maintenanc
 
 The bubblebox engine (`pkgs/bubblebox`), rootless runtime dependencies (`bubblewrap`, `fuse3`, `composefs`, `util-linux`), setuid `fusermount3` wrapper (`programs.fuse.enable`), and `~/.local/bin` on `PATH` are installed declaratively by `modules/bubblebox-host.nix` (default-enabled with `serverProfile = true` on `bee` and `bees` via `modules/base-server.nix`).
 
-Bootstrap and systemd-unit tools (`git`, `vim`, `curl`, `rg`, `fd`, `jq`, `uv`) stay host-native in Nix so background services and recovery shells never depend on FUSE mounts. Interactive shell tools (`fzf`, `oh-my-posh`, `zoxide`) and `crussell`'s `.zshrc` are managed by bubblebox.
+Bootstrap, command-runner, and systemd-unit tools (`git`, `vim`, `curl`, `rg`, `fd`, `jq`, `just`, `uv`) stay host-native in Nix so background services, recovery shells, and Justfile recipes invoking host toolchains never run inside a FUSE/bwrap sandbox. Interactive shell tools (`fzf`, `oh-my-posh`, `zoxide`) and `crussell`'s `.zshrc` are managed by bubblebox.
 
 ## Automated Host Lifecycle (`modules/bubblebox-host.nix`)
 
