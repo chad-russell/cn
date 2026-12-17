@@ -6,8 +6,8 @@ How changes reach the hosts: branches, PRs, CI checks, auto-deploy, rollback, ma
 
 Agent sessions act on Forgejo as the `glen` Forgejo user — never `chad` — so Chad's approvals/merges stay distinct from agent-authored changes. Mechanics:
 
-- API/PRs: `secrets/forgejo-token.age` (deployed as `FORGEJO_TOKEN`; scopes `write:repository,write:issue`). Rotate with `forgejo admin user generate-access-token -u glen -t <name> --scopes ...` on the gateway (as the `forgejo` user, `FORGEJO_WORK_DIR=/var/lib/forgejo`), then re-encrypt the agenix file.
-- Pushes: SSH key **"glen forge SSH key (bee)"** (Proton Pass, Glen vault), registered on the glen account. Agent sandboxes can't write `~/.ssh`, so stage it per-call: extract the item's `SshKey.private_key` to a `0600` temp file and push with `GIT_SSH_COMMAND='ssh -F /dev/null -i <keyfile> -o IdentitiesOnly=yes'`.
+- API/PRs: `secrets/forgejo-token.age` (deployed as `FORGEJO_TOKEN` on `bee`, `bees`, and `think`; scopes `write:repository,write:issue`). Rotate with `forgejo admin user generate-access-token -u glen -t <name> --scopes ...` on the gateway (as the `forgejo` user, `FORGEJO_WORK_DIR=/var/lib/forgejo`), then re-encrypt the agenix file.
+- Pushes (preferred — works on `bees`, `bee`, and `think` without Proton Pass): push inline over HTTPS using `FORGEJO_TOKEN` so the token is never written to `.git/config`: `git push "https://glen:${FORGEJO_TOKEN}@git.crussell.io/chad/cn.git" <branch>`. On `bee`, the SSH key **"glen forge SSH key (bee)"** (Proton Pass, Glen vault) also works if staged to a `0600` temp file with `GIT_SSH_COMMAND='ssh -F /dev/null -i <keyfile> -o IdentitiesOnly=yes'`.
 - Commits: author as `Glen <glen@noreply.git.crussell.io>` (the account's email, so Forgejo links the avatar).
 - Origin: pushes go to Forgejo (`git.crussell.io/chad/cn`, user `git`, SSH port 2222) over Nebula, where there are no rate limits; the GitHub mirror syncs out automatically.
 - `tea` on bee still carries a `chad` login in `~/.config/tea` (outside agent sandboxes) — agents use the API directly; Chad owns the tea config.

@@ -162,8 +162,8 @@ Infrastructure changes go through Forgejo Actions (`.forgejo/workflows/`):
 Agent sessions act on Forgejo as the `glen` user — never `chad` — so Chad's approvals and merges stay distinct from agent-authored changes.
 
 - **Commits:** author as `Glen <glen@noreply.git.crussell.io>` (the account's email, so Forgejo links the avatar).
-- **Pushes:** the glen account's SSH key, **"glen forge SSH key (bee)"** (Proton Pass, Glen vault). Agent sandboxes can't write `~/.ssh`, so stage it per call: extract the item's `SshKey.private_key` to a `0600` temp file and push with `GIT_SSH_COMMAND='ssh -F /dev/null -i <keyfile> -o IdentitiesOnly=yes'`.
-- **PRs:** the API, with the agent token from `secrets/forgejo-token.age` (deployed as `FORGEJO_TOKEN`). `tea` on bee carries a `chad` login that Chad owns — agents use the API directly.
+- **Pushes (works on `bees`, `bee`, and `think`):** push over HTTPS using `FORGEJO_TOKEN` (from `secrets/forgejo-token.age`, already in agent shells with `write:repository` scope) without saving the token in `.git/config`: `git push "https://glen:${FORGEJO_TOKEN}@git.crussell.io/chad/cn.git" <branch>`. (Alternatively on `bee`, the **"glen forge SSH key (bee)"** item in Proton Pass's Glen vault also authenticates as `glen` over SSH.)
+- **PRs:** the API (`POST https://git.crussell.io/api/v1/repos/chad/cn/pulls`), with `Authorization: token ${FORGEJO_TOKEN}`. `tea` on bee carries a `chad` login that Chad owns — agents use the API directly.
 
 Token scopes and rotation, how CI and deploy behave in detail, the manual deploy path, and host install: [docs/change-workflow.md](docs/change-workflow.md).
 
