@@ -68,4 +68,10 @@
 
   # Git-over-SSH from the internet (public-key-only auth inside Forgejo).
   networking.firewall.allowedTCPPorts = [ 2222 ];
+
+  # Alert Discord #infra if Forgejo exhausts its restart limit.
+  systemd.services.forgejo = {
+    startLimitIntervalSec = 60;
+    onFailure = [ "alert-failure@forgejo.service" ];
+  };
 }

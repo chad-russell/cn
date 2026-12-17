@@ -11,7 +11,7 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | --- | --- | --- | --- | --- |
 | `homeassistant.crussell.io` | `homeassistant` (`10.10.0.51:8123`) | HAOS core | `hosts/gateway/caddy.nix` | Direct over Nebula (`10.10.0.2` in HA `trusted_proxies`) |
 | `jellyfin.crussell.io` | `bees` (`10.10.0.6:8096`) | `jellyfin.service` (quadlet) | `hosts/gateway/caddy.nix`, `hosts/bees/system-bubblebox/profile.toml` | Media server |
-| `photos.crussell.io` | `bees` (`10.10.0.6:2283`) | `immich-server.service` (quadlet) | `hosts/gateway/caddy.nix`, `hosts/bees/immich.nix` | Immich photo server |
+| `photos.crussell.io` | `bees` (`10.10.0.6:2283`) | `immich-server.service` (quadlet) | `hosts/gateway/caddy.nix`, `hosts/bees/system-bubblebox/profile.toml`, `hosts/bees/immich.nix` | Immich photo server |
 | `kaneo.crussell.io` | `bees` (`10.10.0.6:5173`) | `kaneo.service` (quadlet) | `hosts/gateway/caddy.nix`, `hosts/bees/system-bubblebox/profile.toml`, `hosts/bees/kaneo.nix` | Kaneo PM (app auth, WebSockets) |
 | `git.crussell.io` | `gateway` (`127.0.0.1:3000`) | `forgejo.service` | `hosts/gateway/caddy.nix`, `hosts/gateway/forgejo.nix` | Forgejo Git forge (Git SSH on `:2222`) |
 
@@ -39,7 +39,7 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `qbittorrent.internal.crussell.io` | `bees` (`127.0.0.1:8080`) | `qbittorrent.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `radarr.internal.crussell.io` | `bees` (`127.0.0.1:7878`) | `radarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `sonarr.internal.crussell.io` | `bees` (`127.0.0.1:8989`) | `sonarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
-| `trades.internal.crussell.io` | `bee` (`10.10.0.12:3320`) | `tastyquant-desk.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bee/tastyquant.nix` |
+| `trades.internal.crussell.io` | `bee` (`10.10.0.12:3320`) | `tastyquant.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bee/bubblebox/profile.toml`, `hosts/bee/tastyquant.nix` |
 | `wankbank.internal.crussell.io`, `spankbank.internal.crussell.io` | `bees` (`127.0.0.1:3098`) | `wankbank.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/bubblebox/profile.toml` |
 | `pv-*.preview.internal.crussell.io` (`*.preview.internal.crussell.io`) | `bees` (`10.10.0.6:7080`) | `preview-caddy` (user, `preview` CLI) | `hosts/bees/caddy/Caddyfile`, `hosts/bees/caddy/routes/preview/preview-cli.caddy` |
 
@@ -58,5 +58,6 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | Hermes Serve API | `bee` (`10.10.0.12:9119/tcp`, Nebula-only) | `hermes-serve.service` | `hosts/bee/hermes.nix` | JSON-RPC/WebSocket API for remote Hermes clients (username/password sign-in): the `think` Hermes Desktop app ([Remote machine](../hosts/think/README.md#hermes-desktop)) and mobile |
 | Forgejo Git-over-SSH | `gateway` (`178.156.171.212:2222/tcp`) | `forgejo.service` | `hosts/gateway/forgejo.nix` | Built-in public-key-only Git SSH server (`git@git.crussell.io`) |
 | Beszel monitoring agents | `bees`, `bee`, `nas`, `gateway` → `beszel.internal.crussell.io` | `beszel-agent.service` | `modules/beszel-agent.nix` | Outbound WebSocket push (`DISABLE_SSH=true`, no inbound port) |
-| Off-box fleet watch | `gateway` → `bees`, `bee`, `nas` → Discord `#infra` | `bees-watch.timer` | `hosts/gateway/fleet-watch.nix` | Pings `bees`, `bee`, `nas` every 2m; alerts Discord webhook after 3 consecutive misses |
+| Off-box fleet watch | `gateway` → `bees`, `bee`, `nas`, `homeassistant` → Discord `#infra` | `bees-watch.timer` | `hosts/gateway/fleet-watch.nix` | Pings `bees`, `bee`, `nas`, `homeassistant` every 2m; alerts Discord webhook after 3 consecutive misses |
+| Reverse gateway watch | `bees` → `gateway` (`10.10.0.2` + `git.crussell.io`) → Discord `#infra` | `gateway-watch.timer` | `hosts/bees/gateway-watch.nix` | Probes `gateway` Nebula + HTTPS every 2m; alerts Discord webhook after 3 consecutive misses |
 | Wake-on-LAN watcher | `bee` → `bees`/`nas` LAN | `wol-watch.timer` | `hosts/bee/wol-watch.nix` | Pings `bees`/`nas` every 2m; sends WoL magic packets after 3 misses |

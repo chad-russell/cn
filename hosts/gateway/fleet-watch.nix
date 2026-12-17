@@ -7,11 +7,11 @@
 #   - Watcher runs on gateway — always-up, off-LAN vantage. bees, bee,
 #     and nas share home LAN + power, so none of them is an independent
 #     failure domain for the others.
-#   - Probe: ping bees (10.10.0.6), bee (10.10.0.12), and nas (10.10.0.3)
-#     over Nebula every 2 min with independent per-host state files
-#     (/var/lib/bees-watch/state-<host>). Cheap, no creds, no agent on
-#     the targets. (Nebula loss also manifests as ping loss from here —
-#     still an outage worth paging for.)
+#   - Probe: ping bees (10.10.0.6), bee (10.10.0.12), nas (10.10.0.3), and
+#     homeassistant (10.10.0.51) over Nebula every 2 min with independent
+#     per-host state files (/var/lib/bees-watch/state-<host>). Cheap, no creds,
+#     no agent on the targets. (Nebula loss also manifests as ping loss from
+#     here — still an outage worth paging for.)
 #   - Alert path: DIRECT to Discord #infra via webhook — does not depend
 #     on bees, bee, nas, or the home LAN. Uses the shared agenix secret
 #     `config.age.secrets.discord-infra-webhook` from
@@ -116,6 +116,7 @@ let
     ${probeHost} bees ${fleet.hosts.bees.nebula} /var/lib/bees-watch/state-bees
     ${probeHost} bee ${fleet.hosts.bee.nebula} /var/lib/bees-watch/state-bee
     ${probeHost} nas ${fleet.hosts.nas.nebula} /var/lib/bees-watch/state-nas
+    ${probeHost} homeassistant ${fleet.hosts.homeassistant.nebula} /var/lib/bees-watch/state-homeassistant
   '';
 in
 {
@@ -129,7 +130,7 @@ in
   users.groups.bees-watch = { };
 
   systemd.services.bees-watch = {
-    description = "Fleet liveness probe (bees, bee, nas) with Discord alerting";
+    description = "Fleet liveness probe (bees, bee, nas, homeassistant) with Discord alerting";
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
     onFailure = [ "alert-failure@bees-watch.service" ];
@@ -156,7 +157,7 @@ in
   };
 
   systemd.timers.bees-watch = {
-    description = "Fleet liveness probe (bees, bee, nas) every 2 min";
+    description = "Fleet liveness probe (bees, bee, nas, homeassistant) every 2 min";
     wantedBy = [ "timers.target" ];
     timerConfig = {
       OnBootSec = "2min";

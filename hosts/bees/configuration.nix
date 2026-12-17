@@ -37,23 +37,13 @@
       services.paseo.enable = true;
     }
     # Nightly podman auto-update for system quadlets that set
-    # AutoUpdate=registry (linkding, papra, sonarr, radarr, prowlarr,
-    # qbittorrent); unlabeled quadlets are never touched
+    # AutoUpdate=registry (linkding, papra, excalidraw, sonarr, radarr,
+    # prowlarr, qbittorrent); unlabeled quadlets are never touched
     ../../modules/podman-auto-update.nix
     {
       services.homelab-podman-auto-update = {
         enable = true;
         mode = "system";
-      };
-    }
-    # Automatic daemon-reload + try-restart of NixOS-declared system quadlets
-    # on switch (caddy is excluded because hosts/bees/caddy.nix owns its own
-    # image-build-before-restart activation script)
-    ../../modules/quadlet-reload.nix
-    {
-      services.homelab-quadlet-reload = {
-        enable = true;
-        exclude = [ "caddy" ];
       };
     }
     # Lane (Plane CE) retired 2026-09-08 (13 lane-* containers
@@ -65,6 +55,7 @@
     ./beszel.nix
     ./harmonia.nix
     ./e610-watchdog.nix
+    ./gateway-watch.nix
     ./forgejo-runner.nix
     # Nightly rsync pull of gateway's Forgejo dumps into restic scope
     # (allowlisted in backup.nix) — gateway stays S3-secret-free.
@@ -136,8 +127,8 @@
   # ── System-scope bubblebox (kernel composefs + direct-exec + quadlets) ─
   # Runs `bubblebox --system` via per-host overlay `hosts/bees/system-bubblebox/`
   # (inherits shared static direct-exec binaries from `hosts/system-bubblebox/`
-  # and manages bees rootful Podman quadlets: linkding, papra, media stack,
-  # kaneo, and zot).
+  # and manages bees rootful Podman quadlets: linkding, papra, excalidraw,
+  # media stack, kaneo, zot, and immich).
   services.homelab-bubblebox.systemProfile = {
     enable = true;
     profileDir = "bees/system-bubblebox";
@@ -285,8 +276,8 @@
   # so this only fires when the restart limit is exhausted).
   #
   # immich-server is a podman quadlet — its OnFailure → Discord alerting ships as
-  # an [Unit] line in hosts/bees/immich/immich-server.container (a
-  # `systemd.services.immich-server.*` override here would write a stub unit
+  # an [Unit] line in hosts/bees/system-bubblebox/quadlets/immich-server.container
+  # (a `systemd.services.immich-server.*` override here would write a stub unit
   # that shadows the podman-system-generator output — same trap as caddy).
 
   # caddy is a podman quadlet — its unit comes from the podman-system-generator

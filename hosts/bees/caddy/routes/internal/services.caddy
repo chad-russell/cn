@@ -25,8 +25,8 @@ handle @excalidraw-canvas {
     }
 }
 
-# trades.internal -> tastyquant v3 (single container on bee :3320,
-# declarative via hosts/bee/tastyquant.nix; replaced v2 4-container stack 2026-12-15).
+# trades.internal -> tastyquant (single container on bee :3320,
+# declarative via hosts/bee/bubblebox/profile.toml + hosts/bee/tastyquant.nix).
 # Nebula/LAN only, never public.
 @trades host trades.internal.crussell.io
 handle @trades {

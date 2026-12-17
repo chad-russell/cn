@@ -132,3 +132,12 @@ restart_triggers = ["quadlet:kaneo.network"]
 [[quadlets]]
 name = "zot.container"
 restart_triggers = ["zot/config.json"]
+
+# Immich photo server + ML worker (UID/GID reservations, native Postgres/Redis,
+# ML cache dir tmpfiles, nightly pg_dump, and freshness check in
+# hosts/bees/immich.nix).
+[[quadlets]]
+name = "immich-server.container"
+
+[[quadlets]]
+name = "immich-machine-learning.container"
