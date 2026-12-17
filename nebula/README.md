@@ -2,7 +2,7 @@
 
 This document describes the current Nebula overlay. The live NixOS host configuration in `hosts/*/configuration.nix` and `modules/nebula-client.nix` is the source of truth for Nix-managed machines; `nebula/configs/phone.yaml.age` holds the encrypted mobile config.
 
-Last reviewed: 2026-12-14.
+Last reviewed: 2026-12-17.
 
 ## Goals
 
@@ -19,7 +19,6 @@ Overlay CIDR: `10.10.0.0/24`
 | `10.10.0.1` | Local lighthouse on `bee`, UDP `4243`, discovery-only/tun disabled |
 | `10.10.0.2` | Hetzner lighthouse + relay, public UDP `4242` |
 | `10.10.0.3` | `nas` NixOS host |
-| `10.10.0.5` | `bees` legacy/AI identity in PKI |
 | `10.10.0.6` | `bees` production server (internal Caddy, `*.internal.crussell.io`) |
 | `10.10.0.10` | `think` laptop |
 | `10.10.0.11` | `phone` |
@@ -105,7 +104,7 @@ PKI, mobile config, and helper scripts:
 
 - `nebula/configs/phone.yaml.age` - encrypted phone config with embedded key.
 - `nebula/pki/` - CA, certs, and encrypted private keys.
-- `nebula/scripts/init-ca.sh`, `nebula/scripts/gen-certs.sh`, and `nebula/scripts/check-certs.sh` - CA/cert generation and expiry-audit helper scripts (invoke inside `nix shell nixpkgs#nebula` or `nix develop`).
+- `nebula/scripts/init-ca.sh`, `nebula/scripts/gen-certs.sh`, `nebula/scripts/check-certs.sh`, and `nebula/scripts/renew-certs.sh` - CA/cert generation, expiry-audit, and renewal helper scripts (invoke inside `nix shell nixpkgs#nebula` or `nix develop`).
 
 ## Live Services
 
@@ -137,7 +136,7 @@ CA files:
 Common identities:
 
 - `crussell-lh-local` -> `10.10.0.1/24`, groups: `lighthouse`.
-- `bees` -> `10.10.0.6/24`, production server service endpoint.
+- `bees` -> `10.10.0.6/24` (with `unsafeNetworks: 192.168.20.0/24`), production server service endpoint. Note: the live 2026–2027 cert was inherited from `k2-host` and keeps CN `k2-host` until the next renewal (normalize to CN `bees` via `renew-certs.sh --only bees --name bees --groups servers --apply`).
 - `hetzner-lighthouse` -> `10.10.0.2/24`, groups include lighthouse/relay access.
 - `bee-host`, `thinkpad`, `nas`, `phone`, `homeassistant` have matching cert/key files in `nebula/pki/`.
 
@@ -180,11 +179,24 @@ nix develop -c ./nebula/scripts/check-certs.sh --warn-days 60
 
 **Current renewal window:**
 
-- **2027-05-04:** `bee-host`, `bees`, `crussell-lh-local`, `hetzner-lighthouse`, `nas`, `phone`, and `thinkpad` (alerts start ~2027-03-20). Note that `bees`'s live `10.10.0.6` cert is checked directly on disk by `bees`'s `freshness-nebula-certs` unit in addition to the repo PKI entry.
+- **2027-05-04:** `bee-host`, `bees`, `crussell-lh-local`, `hetzner-lighthouse`, `nas`, `phone`, and `thinkpad` (alerts start ~2027-03-20).
 - **2027-06-09:** `homeassistant` (HAOS add-on — renew alongside the May wave so all host certs stay aligned).
 - **2036-05-01:** `ca.crt` (`Crussell Nebula CA`).
 
-When renewing, decrypt `nebula/pki/ca.key.age` into a temporary location, re-sign each host cert with `nebula-cert sign` (matching its existing IP and groups), re-encrypt any rotated keys to `*.key.age`, update `nebula/configs/phone.yaml.age` and the HAOS add-on config, copy the new certs to `/etc/nebula/` (and `/etc/nebula-lh/` on `bee`), and restart `nebula@homelab.service` (and `nebula@lighthouse.service` on `bee`). Always confirm out-of-band / LAN access before restarting Nebula on remote hosts (`gateway`).
+**Scripted renewal (`nebula/scripts/renew-certs.sh`):** Dry-run by default; decrypts `ca.key.age` into a mode-0700 temp directory, preserves each cert's `networks`, `groups`, and `unsafeNetworks`, verifies against `ca.crt`, and re-encrypts each new key directly to the `crussell` recipient in `nebula/pki/secrets.nix` (plaintext keys never touch `nebula/pki/`):
+
+```bash
+# Preview the renewal plan (dry-run)
+nix develop -c ./nebula/scripts/renew-certs.sh
+
+# Renew a single host (e.g. normalizing bees's CN from k2-host -> bees)
+nix develop -c ./nebula/scripts/renew-certs.sh --only bees --name bees --groups servers --apply
+
+# Renew all host certs for the May wave
+nix develop -c ./nebula/scripts/renew-certs.sh --apply
+```
+
+After running `--apply`, update `nebula/configs/phone.yaml.age` and the HAOS add-on config, copy the new certs to `/etc/nebula/` (and `/etc/nebula-lh/` on `bee`), and restart `nebula@homelab.service` (and `nebula@lighthouse.service` on `bee`). Always confirm out-of-band / LAN access before restarting Nebula on remote hosts (`gateway`).
 
 ## NixOS Deployment Notes
 
