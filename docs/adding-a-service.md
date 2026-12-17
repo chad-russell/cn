@@ -16,7 +16,7 @@ Never hard-code a Nebula IP or the registry address. In Nix code, use `fleet = i
 
 ## System Podman Quadlet on bees
 
-Existing examples: `hosts/bees/system-bubblebox/quadlets/{linkding,papra,excalidraw,jellyfin,kaneo,zot,immich-server}.container` (managed by `bubblebox --system` via `hosts/bees/system-bubblebox/profile.toml`, with `[vars]` for `@<host>.nebula@` and `restart_triggers` for config/network reloads), and `hosts/bees/caddy/caddy.container` (NixOS-managed with its own image-build + restart activation script in `hosts/bees/caddy.nix`).
+Existing examples: `hosts/bees/system-bubblebox/quadlets/{linkding,papra,excalidraw,jellyfin,kaneo,zot,immich-server}.container` (managed by `bubblebox --system` via `hosts/bees/system-bubblebox/profile.toml`, with `[vars]` for `@<host>.nebula@` and `restart_triggers` for config/network reloads).
 
 1. Add the `.container` (and optional `.network` / `.volume`) file under `hosts/bees/system-bubblebox/quadlets/`.
 2. Declare it under `[[quadlets]]` in `hosts/bees/system-bubblebox/profile.toml` (with `restart_triggers = [...]` if it depends on a bind-mounted config file or network, e.g. `zot.container` watching `zot/config.json`, or `kaneo.container` watching `quadlet:kaneo.network`).
@@ -36,5 +36,5 @@ bee's services run as rootless quadlets in crussell's user units rather than sys
 
 1. Edit `hosts/bees/caddy/Caddyfile` for site blocks (wildcards) or `hosts/bees/caddy/routes/` for individual internal routes. Public `*.crussell.io` routes live in `hosts/gateway/caddy.nix` instead — see [hosts/gateway/README.md](../hosts/gateway/README.md).
 2. Deploy `bees` so Nix updates `/etc/caddy`.
-3. **Restart the Caddy container.** A `caddy reload` inside it is not enough — see [Updating Caddy Routes](../hosts/bees/README.md#updating-caddy-routes).
+3. **Deploy `bees`:** `services.caddy` automatically runs a zero-downtime `caddy reload` when `Caddyfile` or `routes/*.caddy` change ([Updating Caddy Routes](../hosts/bees/README.md#updating-caddy-routes)).
 4. Test with `curl -I https://<host>` from a network that can resolve/reach the domain.

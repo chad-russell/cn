@@ -6,6 +6,6 @@
 # blobs/<XX>/<rest>, entrypoints/<pkg>.toml — plain GETs, no listing needed.
 @bubblebox host bubblebox.internal.crussell.io
 handle @bubblebox {
-	root * /srv/bubblebox-cache
+	root * /var/lib/bubblebox-cache
 	file_server
 }

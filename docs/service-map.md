@@ -3,7 +3,7 @@
 Single lookup table for every public route, internal route, and non-HTTP overlay infrastructure service across the fleet. Derived from live Nix and Caddy configuration; where this page and code disagree, the config files win.
 
 - **Public ingress (`*.crussell.io`):** DNS resolves to `gateway` (`178.156.171.212`), where native NixOS Caddy terminates TLS via Let's Encrypt HTTP-01 and proxies to backends over Nebula.
-- **Internal ingress (`*.internal.crussell.io` + deeper wildcards):** DNS resolves to `bees` (`10.10.0.6`), where the Caddy quadlet terminates TLS via Route53 DNS-01 wildcard certs and proxies to local or Nebula backends (bypassing `gateway`).
+- **Internal ingress (`*.internal.crussell.io` + deeper wildcards):** DNS resolves to `bees` (`10.10.0.6`), where native NixOS Caddy (`pkgs.caddy.withPlugins` with Route53 DNS-01) terminates TLS for wildcard certs and proxies to local or Nebula backends (bypassing `gateway`).
 
 ## 1. Public Routes (`*.crussell.io`)
 

@@ -20,7 +20,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | Unit | Type | Bind / Port | Purpose & Operational Notes |
 | --- | --- | --- | --- |
 | `nebula@homelab.service` | system | `10.10.0.6` (UDP `4242`) | Nebula overlay client |
-| `caddy.service` | quadlet (`systemd-caddy`) | `Network=host` (`:80`, `:443`; admin `127.0.0.1:2020`) | Internal Caddy with Route53 DNS-01 wildcard certs (`*.internal.crussell.io`, `*.preview.internal.crussell.io`); also serves `/var/lib/bubblebox-cache` |
+| `caddy.service` | system (native NixOS, `caddy.withPlugins`) | `:80`, `:443`; admin `127.0.0.1:2020` | Internal Caddy with Route53 DNS-01 wildcard certs (`*.internal.crussell.io`, `*.preview.internal.crussell.io`); also serves `/var/lib/bubblebox-cache`; state in `/var/lib/caddy` |
 | `beszel.service` | system | `127.0.0.1:8091` | Beszel monitoring hub (`beszel.internal.crussell.io`) |
 | `nsfw-suite.service` | system | `127.0.0.1:8097` | Private image suite (`nsfw.internal.crussell.io`; code at `~/nsfw-suite`) |
 | `linkding.service` | quadlet | `30080 -> 9090` | Bookmark manager (`linkding.internal.crussell.io`; managed via `hosts/bees/system-bubblebox/`) |
@@ -51,7 +51,6 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `beszel-agent.service` | system | outbound WebSocket | Local host metrics agent |
 | `restic-backups-*.timer` | system | daily | Restic backups to NAS `/mnt/backups` + AWS S3 |
 | `podman-auto-update.timer` | system | nightly | Updates system quadlets labeled `AutoUpdate=registry` |
-| `caddy-image-refresh.timer` | system | monthly | Rebuilds `localhost/caddy-route53:latest` with `--pull=newer` and restarts `caddy.service` only if the image ID changed |
 
 > **Public ingress:** All `*.crussell.io` public routes terminate on **gateway** (`hosts/gateway/caddy.nix`) — bees handles only `*.internal.crussell.io` (plus `*.preview.internal.crussell.io`).
 
@@ -59,19 +58,18 @@ Production host and NixOS deploy origin running shared, media, observability, an
 
 ### Updating Caddy Routes
 
-Edit `hosts/bees/caddy/Caddyfile`, `hosts/bees/caddy/caddy.container`, or snippets under `hosts/bees/caddy/routes/` and deploy `bees`. Backends are written as `@<host>.nebula@:<port>`; `caddy.nix` renders them from `lib/host-meta.nix` (see `lib/fleet.nix`). The `caddy-restart-on-config-change` activation script (`hosts/bees/caddy.nix`) tracks the resolved `/etc/caddy/routes` store path plus SHA-256 hashes of `/etc/caddy/Caddyfile`, `/etc/caddy/Dockerfile`, and `/etc/containers/systemd/caddy.container` in `/var/lib/caddy-config-generation`, so a deploy **automatically** rebuilds `localhost/caddy-route53:latest` (if the Dockerfile changed), runs `systemctl daemon-reload`, and runs `systemctl try-restart caddy.service`.
+Edit `hosts/bees/caddy/Caddyfile` or snippets under `hosts/bees/caddy/routes/` and deploy `bees`. Backends are written as `@<host>.nebula@:<port>`; `hosts/bees/caddy.nix` renders them into the Nix store (`services.caddy.configFile`), so deploying `bees` triggers an automatic zero-downtime `caddy reload` via `reloadTriggers`.
 
-A bare `caddy reload` inside the container is **never enough** because the container bind-mounts `/etc/caddy` symlinks at start and retains the old store path until recreated. Manual restart/validation is still needed when:
-- `secrets/aws-env.age` rotated (Route53 DNS-01 credentials at `/run/agenix/aws-env`).
-- `caddy.service` was stopped (`try-restart` skips stopped units), or you want to verify config syntax explicitly:
+A full restart is only needed when `secrets/aws-env.age` (Route53 DNS-01 credentials at `/run/agenix/aws-env`) is rotated. To validate the rendered config explicitly on `bees`:
 
 ```bash
 ssh -o IdentitiesOnly=yes crussell@10.10.0.6 '
-  sudo systemctl daemon-reload &&
-  sudo systemctl restart caddy.service &&
-  sudo podman exec systemd-caddy caddy validate --config /etc/caddy/Caddyfile
+  sudo systemctl status caddy.service --no-pager -n 10
+  caddy validate --config /etc/caddy/caddy_config --adapter caddyfile
 '
 ```
+
+When `update-flake.yml` bumps nixpkgs's Caddy version, `pkgs.caddy.withPlugins` in `hosts/bees/caddy.nix` needs its `hash` updated (set `lib.fakeHash`, run `nix build .#nixosConfigurations.bees.config.services.caddy.package` on `bees`, paste the new hash).
 
 ### Storage
 
@@ -104,7 +102,7 @@ All paths are relative to `hosts/bees/`; `configuration.nix` imports each host m
 
 - `configuration.nix` — host config, E610 networking, cert freshness check
 - `disk-config.nix` — NVMe disk layout
-- `caddy.nix` + `caddy/` — internal Caddy quadlet, Dockerfile, Caddyfile, route snippets, auto-restart activation
+- `caddy.nix` + `caddy/` — native NixOS Caddy (`pkgs.caddy.withPlugins` + Route53 DNS-01), Caddyfile, route snippets, zero-downtime reloads
 - `bubblebox/` — per-host user-scope bubblebox overlay (inherits `hosts/server-bubblebox/`, manages `wankbank.container` rootless quadlet and `~/.local/share/wankbank`)
 - `system-bubblebox/` — per-host system-scope bubblebox overlay (inherits `hosts/system-bubblebox/` direct-exec binaries, manages rootful quadlets for `linkding`, `papra`, `excalidraw`, media stack, `kaneo`, `zot`, and `immich`, `/etc/zot/config.json`, and durable state dirs)
 - `immich.nix` — Immich host glue (UID/GID reservations, native Postgres/Redis, ML cache tmpfiles, nightly `pg_dump`, and freshness check; quadlets in `system-bubblebox/`)

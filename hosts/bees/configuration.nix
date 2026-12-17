@@ -275,11 +275,12 @@
   # Surface prolonged failures of the most critical services (they auto-restart,
   # so this only fires when the restart limit is exhausted).
   #
-  # Both immich-server and caddy are podman quadlets — their OnFailure → Discord
-  # alerting and StartLimitIntervalSec live directly in their [Unit] sections
-  # (hosts/bees/system-bubblebox/quadlets/immich-server.container and
-  # hosts/bees/caddy/caddy.container). A `systemd.services.<name>.*` override
-  # here would write a stub unit that shadows the podman-system-generator output.
+  # immich-server is a podman quadlet — its OnFailure → Discord alerting and
+  # StartLimitIntervalSec live directly in its [Unit] section
+  # (hosts/bees/system-bubblebox/quadlets/immich-server.container). A
+  # `systemd.services.<name>.*` override here would write a stub unit that
+  # shadows the podman-system-generator output. Native caddy configures its own
+  # OnFailure in hosts/bees/caddy.nix.
 
   # ── State version ───────────────────────────────────────────────
   system.stateVersion = "25.11";
