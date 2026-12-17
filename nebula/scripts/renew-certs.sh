@@ -5,7 +5,7 @@
 # groups, and unsafeNetworks) without modifying any files. Pass --apply to
 # decrypt ca.key.age into a mode-0700 temp dir, re-sign the selected host
 # cert(s) with fresh keypairs, verify against ca.crt, encrypt each private key
-# to the recipient in nebula/pki/secrets.nix, and atomically replace the repo
+# to the recipients in nebula/pki/secrets.nix, and atomically replace the repo
 # files. Plaintext keys never touch nebula/pki/.
 #
 # Usage:
@@ -123,7 +123,7 @@ if [[ -n "$OVERRIDE_NAME" || -n "$OVERRIDE_GROUPS" ]] && [[ ${#ONLY_STEMS[@]} -n
   exit 2
 fi
 
-for cmd in age jq nebula-cert sed; do
+for cmd in age jq nebula-cert nix; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "ERROR: required command '$cmd' not found on PATH." >&2
     echo "Run inside a Nix dev shell: nix develop -c ./nebula/scripts/renew-certs.sh" >&2
@@ -142,11 +142,7 @@ for req in "$CA_CRT" "$CA_KEY_AGE" "$SECRETS_NIX"; do
   fi
 done
 
-RECIPIENT="$(sed -nE 's/^[[:space:]]*crussell[[:space:]]*=[[:space:]]*"([^"]+)";/\1/p' "$SECRETS_NIX" | head -n1)"
-if [[ -z "$RECIPIENT" ]]; then
-  echo "ERROR: could not extract crussell recipient public key from $SECRETS_NIX" >&2
-  exit 1
-fi
+RECIPIENTS_JSON="$(nix eval --json --impure --expr "import ${SECRETS_NIX}")"
 
 declare -a TARGETS=()
 if [[ ${#ONLY_STEMS[@]} -gt 0 ]]; then
@@ -249,9 +245,21 @@ for crt in "${TARGETS[@]}"; do
     [[ -n "$groups" ]] && sign_args+=(-groups "$groups")
     [[ -n "$unsafe" ]] && sign_args+=(-unsafe-networks "$unsafe")
 
+    mapfile -t key_recipients < <(
+      printf '%s' "$RECIPIENTS_JSON" | jq -r --arg k "${stem}.key.age" '.[$k].publicKeys[]? // empty'
+    )
+    if [[ ${#key_recipients[@]} -eq 0 ]]; then
+      echo "ERROR: no recipients found for ${stem}.key.age in $SECRETS_NIX" >&2
+      exit 1
+    fi
+    age_args=()
+    for r in "${key_recipients[@]}"; do
+      age_args+=(-r "$r")
+    done
+
     nebula-cert sign "${sign_args[@]}"
     nebula-cert verify -ca "$CA_CRT" -crt "$out_crt"
-    age -r "$RECIPIENT" -o "$out_age" "$out_key"
+    age "${age_args[@]}" -o "$out_age" "$out_key"
     rm -f "$out_key"
 
     mv "$out_crt" "${PKI_DIR}/${stem}.crt"
@@ -266,9 +274,8 @@ if [[ "$APPLY" -eq 1 ]]; then
   echo ""
   echo "Next steps:"
   echo "  1. Verify repo PKI: nix develop -c ./nebula/scripts/check-certs.sh && nix develop -c ./scripts/check-repo.sh"
-  echo "  2. Deploy updated certs/keys to live hosts (confirm out-of-band/LAN access before restarting gateway):"
-  echo "     - NixOS hosts: /etc/nebula/host.{crt,key} + systemctl restart nebula@homelab.service"
-  echo "     - bee lighthouse (crussell-lh-local): /etc/nebula-lh/host.{crt,key} + systemctl restart nebula@lighthouse.service"
+  echo "  2. Commit and open a PR — NixOS hosts (bee, bees, nas, gateway) roll out automatically via agenix + deploy.yml; rebuild think locally with \`sudo nixos-rebuild switch --flake .#think\`"
+  echo "  3. Non-NixOS clients (manual update):"
   echo "     - phone: update nebula/configs/phone.yaml.age and re-import on mobile"
   echo "     - homeassistant: update HAOS Nebula add-on config (hosts/homeassistant/README.md)"
 fi
