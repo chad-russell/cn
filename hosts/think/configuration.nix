@@ -291,6 +291,28 @@
     binfmt = true;
   };
 
+  # ── Staleness nudge (think is not deployed by deploy.yml) ────────
+  # Weekly local check: alert Discord #infra if the active NixOS system
+  # profile generation is older than 14 days so weekly flake/security updates
+  # don't quietly pile up on the laptop. Runs offline (stat only).
+  homelab.freshnessChecks.think-generation-age = {
+    description = "think NixOS generation age";
+    onCalendar = "weekly";
+    checkCommand = ''
+      target="/nix/var/nix/profiles/system"
+      [ -L "$target" ] || target="/run/current-system"
+      # Never pass -L: dereferencing follows into /nix/store (normalized to epoch 1).
+      mtime="$(stat -c %Y "$target" 2>/dev/null || true)"
+      [ -n "$mtime" ] || { echo "could not stat $target"; exit 1; }
+      age_days=$(( ($(date +%s) - mtime) / 86400 ))
+      echo "active NixOS generation is ''${age_days}d old"
+      if [ "$age_days" -gt 14 ]; then
+        echo "think NixOS generation is ''${age_days}d old (>14d) — run: cd ~/Code/cn && git pull && sudo nixos-rebuild switch --flake .#think"
+        exit 1
+      fi
+    '';
+  };
+
   # ── State version ────────────────────────────────────────────────
   system.stateVersion = "26.05";
 }

@@ -222,7 +222,7 @@ Hetzner is now Nix-managed via `hosts/gateway/configuration.nix`. Live details:
 - SSH: `root@178.156.171.212` (or `root@10.10.0.2` via Nebula)
 - OS: NixOS 26.11
 - Service: `nebula@homelab.service` (native NixOS module)
-- Config/certs live under `/etc/nebula/`
+- Certs come from `nebula/pki/{ca,hetzner-lighthouse}.crt` in the Nix store; private key decrypts via agenix to `/run/agenix/nebula-host-key`
 
 Deploy changes:
 
@@ -247,7 +247,7 @@ Local-only LAN nodes may use only the local lighthouse if roaming connectivity i
 1. Pick a free Nebula IP in `10.10.0.0/24`.
 2. Sign a cert/key with appropriate groups (`nix shell nixpkgs#nebula -c nebula-cert sign ...`).
 3. Encrypt the private key before committing it.
-4. For NixOS, add/enable `../../modules/nebula-client.nix` in the host config and install certs at `/etc/nebula/`.
+4. For NixOS, register the encrypted host key in `nebula/pki/secrets.nix`, add the host's stem to `pkiStems` in `modules/nebula-client.nix`, and import `../../modules/nebula-client.nix` in the host config (no manual `/etc/nebula/` copy needed).
 5. For manual/mobile clients, model the YAML on `modules/nebula-client.nix` (or `nebula/configs/phone.yaml.age`) using the current lighthouse mappings:
    - `10.10.0.1 -> 192.168.20.105:4243`
    - `10.10.0.2 -> 178.156.171.212:4242`

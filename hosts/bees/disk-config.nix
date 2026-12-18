@@ -1,7 +1,7 @@
 # ── bees Disk Layout ────────────────────────────────────────────────
 #
 # Hardware: Crucial P310 2TB NVMe (CT2000P310SSD8)
-# RAM: 128 GB (shared with integrated Radeon 8060S GPU; ~32 GB visible to OS)
+# RAM: 128 GB (shared with integrated Radeon 8060S GPU: 64 GB VRAM BIOS-reserved, ~62 GB visible to OS)
 # No secondary disk. Dual 10GbE Intel E610 NICs.
 #
 # Layout (modeled after hosts/bee/disk-config.nix but larger):

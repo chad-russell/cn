@@ -431,6 +431,35 @@ ssh:
     echo "    ssh -o IdentitiesOnly=yes crussell@10.10.0.10"
     sudo ss -tlnp 2>/dev/null | grep ':22 ' || true
 
+# Check whether this laptop's active NixOS generation has drifted behind
+# origin/main in ~/Code/cn. Read-only (only runs `git fetch` + `nix eval`).
+[group('system')]
+drift:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    repo="$(cd "{{ justfile_directory() }}/../.." && pwd)"
+    have="$(readlink /run/current-system)"
+    mtime="$(stat -c %Y /nix/var/nix/profiles/system 2>/dev/null || stat -c %Y /run/current-system)"
+    age_days=$(( ($(date +%s) - mtime) / 86400 ))
+    echo "active: ${have} (${age_days}d old)"
+
+    if git -C "$repo" fetch --quiet origin main 2>/dev/null; then
+      behind="$(git -C "$repo" rev-list --count HEAD..origin/main 2>/dev/null || echo 0)"
+      ahead="$(git -C "$repo" rev-list --count origin/main..HEAD 2>/dev/null || echo 0)"
+      echo "repo:   ${repo} (HEAD behind origin/main by ${behind}, ahead by ${ahead})"
+    else
+      echo "repo:   ${repo} (offline — skipping git fetch)"
+    fi
+
+    want="$(nix eval --raw "${repo}#nixosConfigurations.think.config.system.build.toplevel.outPath")"
+    echo "flake:  ${want}"
+    if [ "$have" = "$want" ]; then
+      echo "status: up to date with local checkout"
+    else
+      echo "status: DRIFT — rebuild with:"
+      echo "        cd ${repo} && git pull && sudo nixos-rebuild switch --flake .#think"
+    fi
+
 # Show the current state of this machine: the NixOS generation, bubblebox
 # mounts + wrappers, and linked user units.
 # Read-only.
@@ -440,6 +469,10 @@ status:
     set -uo pipefail
     echo "=== NixOS ==="
     readlink /run/current-system
+    mtime="$(stat -c %Y /nix/var/nix/profiles/system 2>/dev/null || stat -c %Y /run/current-system 2>/dev/null || true)"
+    if [ -n "${mtime}" ]; then
+      echo "generation age: $(( ($(date +%s) - mtime) / 86400 ))d (run 'cjust drift' for flake diff)"
+    fi
     nixos-rebuild list-generations 2>/dev/null | tail -3
     echo
     echo "=== bubblebox mounts ==="

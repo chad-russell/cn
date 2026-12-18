@@ -40,12 +40,9 @@ in
 
   fileSystems."/var" = btrfs "nixos-var";
 
-  # The agenix identity lives under /home, so secrets cannot be
-  # decrypted until it is mounted — same trap modules/base-server.nix
-  # documents (bees, 2026-06-13 power outage).
-  fileSystems."/home" = (btrfs "home") // {
-    neededForBoot = true;
-  };
+  # Agenix decrypts via /etc/ssh/ssh_host_ed25519_key on root (modules/common.nix),
+  # so /home does not need neededForBoot.
+  fileSystems."/home" = btrfs "home";
 
   fileSystems."/boot/efi" = {
     device = "/dev/disk/by-uuid/6B85-692E";
