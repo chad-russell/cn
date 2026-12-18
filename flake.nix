@@ -161,11 +161,16 @@
         };
       };
 
-      # ── Deploy targets (JSON-evaluable; consumed by deploy.yml) ──
+      # ── Deploy targets (JSON-evaluable; consumed by deploy.yml & deploy.sh) ──
       deployTargets = lib.mapAttrs (_: h: {
         inherit (h) nebula lan deployUser;
         target = "${h.deployUser}@${h.nebula}";
       }) deployable;
+
+      # ── Deploy toplevel outPaths (single-eval JSON; consumed by deploy.yml) ──
+      deployToplevels = lib.mapAttrs (
+        name: _: self.nixosConfigurations.${name}.config.system.build.toplevel.outPath
+      ) deployable;
 
       # ── Dev shell (nix develop) ──────────────────────────────────
       devShells.x86_64-linux.default = pkgs.mkShell {
@@ -208,20 +213,38 @@
             echo "  Example: nix run .#deploy -- bee bees"
             echo ""
             echo "Run from the deploy origin (bees). Builds happen on this"
-            echo "machine; the target is switched over SSH (or locally if it"
-            echo "is this host)."
+            echo "machine; remote targets are switched in parallel over SSH,"
+            echo "and a local self-switch runs last via detached systemd-run"
+            echo "(registering the system profile generation before switching)."
             echo ""
             echo "Available hosts: ${availableHosts}"
             exit 1
           fi
 
-          HOSTS="$@"
           # /bin/hostname may be missing in minimal PATHs (Forgejo runner
           # jobs hit this 2026-09-16: deploy exit 127, whole job failed).
           # Prefer coreutils hostname via PATH, fall back to /proc.
           THIS_HOST="$(hostname 2>/dev/null || cat /proc/sys/kernel/hostname)"
 
-          for host in $HOSTS; do
+          # Prefer the setuid wrapper so bare `sudo` works in minimal/agent/runner PATHs.
+          SUDO="sudo"
+          if [ -x /run/wrappers/bin/sudo ]; then
+            SUDO="/run/wrappers/bin/sudo"
+          fi
+          SYSTEMD_RUN="$(command -v systemd-run 2>/dev/null || echo /run/current-system/sw/bin/systemd-run)"
+
+          declare -a REMOTE_HOSTS=()
+          declare -A REMOTE_TARGETS=()
+          LOCAL_HOST=""
+          LOG_DIR=""
+          OUT_LINK=""
+          cleanup() {
+            [ -n "$LOG_DIR" ] && rm -rf "$LOG_DIR"
+            [ -n "$OUT_LINK" ] && rm -f "$OUT_LINK"
+          }
+          trap cleanup EXIT
+
+          for host in "$@"; do
             case "$host" in
           ${deployCase}
               *)
@@ -231,16 +254,62 @@
             esac
 
             if [ "$host" = "$THIS_HOST" ]; then
-              echo ">>> Deploying to $host (local)..."
-              sudo nixos-rebuild switch --flake .#$host
-            else
-              echo ">>> Deploying to $host ($TARGET)..."
-              nixos-rebuild switch --flake .#$host --target-host "$TARGET" --sudo
+              LOCAL_HOST="$host"
+            elif [ -z "''${REMOTE_TARGETS[$host]+x}" ]; then
+              REMOTE_HOSTS+=("$host")
+              REMOTE_TARGETS["$host"]="$TARGET"
             fi
+          done
 
+          if [ "''${#REMOTE_HOSTS[@]}" -eq 1 ]; then
+            host="''${REMOTE_HOSTS[0]}"
+            echo ">>> Deploying to $host (''${REMOTE_TARGETS[$host]})..."
+            nixos-rebuild switch --flake ".#$host" --target-host "''${REMOTE_TARGETS[$host]}" --sudo
             echo ">>> $host done."
             echo ""
-          done
+          elif [ "''${#REMOTE_HOSTS[@]}" -gt 1 ]; then
+            LOG_DIR="$(mktemp -d "''${TMPDIR:-/tmp}/cn-deploy-parallel.XXXXXX")"
+            echo ">>> Deploying ''${#REMOTE_HOSTS[@]} remote hosts in parallel: ''${REMOTE_HOSTS[*]}..."
+            declare -A PIDS=()
+            for host in "''${REMOTE_HOSTS[@]}"; do
+              (
+                nixos-rebuild switch --flake ".#$host" --target-host "''${REMOTE_TARGETS[$host]}" --sudo
+              ) >"$LOG_DIR/$host.log" 2>&1 &
+              PIDS["$host"]=$!
+            done
+
+            failed=0
+            for host in "''${REMOTE_HOSTS[@]}"; do
+              rc=0
+              wait "''${PIDS[$host]}" || rc=$?
+              echo ">>> $host (''${REMOTE_TARGETS[$host]}) [exit $rc]:"
+              sed "s/^/  [$host] /" "$LOG_DIR/$host.log"
+              echo ""
+              if [ "$rc" -ne 0 ]; then
+                failed=1
+              fi
+            done
+            if [ "$failed" -ne 0 ]; then
+              echo "One or more remote host deploys failed." >&2
+              exit 1
+            fi
+          fi
+
+          if [ -n "$LOCAL_HOST" ]; then
+            echo ">>> Deploying to $LOCAL_HOST (local, detached systemd-run)..."
+            OUT_LINK="$(mktemp -u "''${TMPDIR:-/tmp}/cn-deploy-local-''${LOCAL_HOST}.XXXXXX")"
+            nix build ".#nixosConfigurations.''${LOCAL_HOST}.config.system.build.toplevel" --out-link "$OUT_LINK"
+            TOPLEVEL="$(readlink -f "$OUT_LINK")"
+            # Register the generation BEFORE switching so rollback, boot entries,
+            # and GC roots stay in sync (see deploy.yml incident 2026-09-24).
+            "$SUDO" "$SYSTEMD_RUN" --wait --collect --unit="cn-set-profile-''${LOCAL_HOST}" \
+              /run/current-system/sw/bin/nix-env \
+                -p /nix/var/nix/profiles/system --set "$TOPLEVEL"
+            "$SUDO" "$SYSTEMD_RUN" --wait --collect --unit="cn-switch-''${LOCAL_HOST}" \
+              "$TOPLEVEL/bin/switch-to-configuration" switch
+            echo ">>> $LOCAL_HOST done."
+            echo ""
+          fi
 
           echo "All hosts deployed."
         ''}/bin/deploy";

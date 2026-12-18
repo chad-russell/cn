@@ -835,32 +835,37 @@ printf '\nSummary: %d checked, %d updates available, %d unreachable\n' \
   "$TOTAL_COUNT" "$UPDATES_COUNT" "$UNREACHABLE_COUNT"
 
 if [[ "$NOTIFY_DISCORD" -eq 1 && "$UPDATES_COUNT" -gt 0 ]]; then
-  if [[ -z "${DISCORD_WEBHOOK_URL:-}" && -r "$DISCORD_ENV_FILE" ]]; then
-    set -a
-    # shellcheck disable=SC1090
-    . "$DISCORD_ENV_FILE"
-    set +a
-  fi
-  if [[ -z "${DISCORD_WEBHOOK_URL:-}" ]]; then
-    echo "ERROR: DISCORD_WEBHOOK_URL not set (checked ${DISCORD_ENV_FILE})." >&2
-    exit 1
-  fi
   title_noun="updates"
   if [[ "$UPDATES_COUNT" -eq 1 ]]; then
     title_noun="update"
   fi
-  body="$(printf '%s\n' "${OUTDATED_LINES[@]}")"
-  content="$(printf '📦 **cn: %d upstream %s available**\n%s\n<https://git.crussell.io/chad/cn/actions>' \
-    "$UPDATES_COUNT" "$title_noun" "$body")"
-  payload="$(jq -cn --arg c "$content" \
-    '{content: ($c | if length > 1990 then .[0:1987] + "..." else . end)}')"
-  curl -fsS \
-    --connect-timeout 10 \
-    --max-time 20 \
-    -X POST \
-    -H 'Content-Type: application/json' \
-    --data-binary "$payload" \
-    "$DISCORD_WEBHOOK_URL" >/dev/null
+  title="cn: ${UPDATES_COUNT} upstream ${title_noun} available"
+  body="$(printf '%s\n' "${OUTDATED_LINES[@]}")"$'\n<https://git.crussell.io/chad/cn/actions>'
+  notify_bin="$(command -v homelab-notify 2>/dev/null || echo /run/current-system/sw/bin/homelab-notify)"
+  if [[ -x "$notify_bin" ]]; then
+    "$notify_bin" --severity info --env-file "$DISCORD_ENV_FILE" "$title" "$body"
+  else
+    if [[ -z "${DISCORD_WEBHOOK_URL:-}" && -r "$DISCORD_ENV_FILE" ]]; then
+      set -a
+      # shellcheck disable=SC1090
+      . "$DISCORD_ENV_FILE"
+      set +a
+    fi
+    if [[ -z "${DISCORD_WEBHOOK_URL:-}" ]]; then
+      echo "ERROR: DISCORD_WEBHOOK_URL not set (checked ${DISCORD_ENV_FILE})." >&2
+      exit 1
+    fi
+    content="$(printf '📦 **%s**\n%s' "$title" "$body")"
+    payload="$(jq -cn --arg c "$content" \
+      '{content: ($c | if length > 1990 then .[0:1987] + "..." else . end)}')"
+    curl -fsS \
+      --connect-timeout 10 \
+      --max-time 20 \
+      -X POST \
+      -H 'Content-Type: application/json' \
+      --data-binary "$payload" \
+      "$DISCORD_WEBHOOK_URL" >/dev/null
+  fi
 fi
 
 if (( TOTAL_COUNT > 0 && UNREACHABLE_COUNT == TOTAL_COUNT )); then

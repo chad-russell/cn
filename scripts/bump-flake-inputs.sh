@@ -94,7 +94,15 @@ read_revs_json() {
 }
 
 notify_discord() {
-  local msg="$1"
+  local severity="$1"
+  local title="$2"
+  local body="$3"
+  local notify_bin
+  notify_bin="$(command -v homelab-notify 2>/dev/null || echo /run/current-system/sw/bin/homelab-notify)"
+  if [[ -x "$notify_bin" ]]; then
+    "$notify_bin" --severity "$severity" "$title" "$body" >/dev/null 2>&1 || true
+    return 0
+  fi
   if [[ -z "${DISCORD_WEBHOOK_URL:-}" && -r /run/agenix/discord-infra-webhook ]]; then
     set -a
     # shellcheck disable=SC1091
@@ -103,7 +111,7 @@ notify_discord() {
   fi
   [[ -n "${DISCORD_WEBHOOK_URL:-}" ]] || return 0
   curl -fsS --max-time 15 -X POST -H 'Content-Type: application/json' \
-    --data-binary "$(jq -cn --arg c "$msg" '{content: $c}')" \
+    --data-binary "$(jq -cn --arg c "**${title}** — ${body}" '{content: $c}')" \
     "$DISCORD_WEBHOOK_URL" >/dev/null || true
 }
 
@@ -203,11 +211,11 @@ if PR_RESP="$(curl -fsS -X POST "https://git.crussell.io/api/v1/repos/chad/cn/pu
   PR_URL="$(printf '%s' "$PR_RESP" | jq -r '.html_url // empty')"
   echo "Opened PR: ${PR_URL:-<unknown>}"
   if [[ -n "$PR_URL" ]]; then
-    notify_discord "ℹ️ **${NOTIFY_LABEL} PR ready** — Validated and PR opened (\`${BRANCH}\`): ${SUMMARY} — ${PR_URL}"
+    notify_discord info "${NOTIFY_LABEL} PR ready" "Validated and PR opened (\`${BRANCH}\`): ${SUMMARY} — ${PR_URL}"
   else
-    notify_discord "ℹ️ **${NOTIFY_LABEL} PR ready** — Validated and PR opened (\`${BRANCH}\`): ${SUMMARY}"
+    notify_discord info "${NOTIFY_LABEL} PR ready" "Validated and PR opened (\`${BRANCH}\`): ${SUMMARY}"
   fi
 else
   echo "PR creation failed; branch ${BRANCH} pushed for manual PR creation" >&2
-  notify_discord "⚠️ **${NOTIFY_LABEL} branch ready** — Validated and pushed as \`${BRANCH}\` (${SUMMARY}) — PR API call failed, open manually."
+  notify_discord warn "${NOTIFY_LABEL} branch ready" "Validated and pushed as \`${BRANCH}\` (${SUMMARY}) — PR API call failed, open manually."
 fi

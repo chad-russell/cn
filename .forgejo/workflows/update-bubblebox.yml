@@ -1,0 +1,45 @@
+# Weekly bubblebox profile.lock refresh — keeps committed server, system,
+# and laptop lockfiles aligned with the signed bees bubblebox cache.
+#
+# Resolves cache-origin [[package]] entries against
+# https://bubblebox.internal.crussell.io, verifies each target .cfs descriptor
+# exists, updates digests + canonical generation id, validates via
+# scripts/check-repo.sh and nix flake check, and opens a Forgejo PR as Glen.
+#
+# Merging rolls out bee/bees via deploy.yml (server-bubblebox-apply /
+# bubblebox-system-apply); think picks up its updated lock on `cjust bubblebox-apply`.
+name: update-bubblebox
+
+on:
+  schedule:
+    # Mondays 09:50 UTC (~05:50 America/New_York) — after update-flake.yml
+    # (09:23 UTC) and before check-updates.yml (10:15 UTC).
+    - cron: "50 9 * * 1"
+  workflow_dispatch: {}
+
+jobs:
+  bump:
+    runs-on: nix-host
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        run: |
+          set -eu
+          git init -q .
+          git remote add origin "https://${GITHUB_ACTOR:-x-access-token}:${{ secrets.GITHUB_TOKEN }}@git.crussell.io/chad/cn.git"
+          git fetch --depth 1 origin "+${GITHUB_REF}:"
+          git checkout --detach FETCH_HEAD
+
+      - name: Refresh bubblebox profile.lock files, validate, and open PR
+        env:
+          FALLBACK_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/bump-bubblebox-locks.sh
+
+      - name: Notify failure (Discord #infra)
+        if: failure()
+        run: |
+          NOTIFY="$(command -v homelab-notify || echo /run/current-system/sw/bin/homelab-notify)"
+          [ -x "$NOTIFY" ] || exit 0
+          "$NOTIFY" --severity error \
+            "update-bubblebox FAILED" \
+            "Weekly bubblebox profile.lock refresh failed — logs: https://git.crussell.io/chad/cn/actions" >/dev/null 2>&1 || true
