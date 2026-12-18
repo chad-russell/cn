@@ -15,7 +15,7 @@ ContainerName=linkding
 Environment=LD_CSRF_TRUSTED_ORIGINS=https://linkding.internal.crussell.io
 Environment=LD_DISABLE_BACKGROUND_TASKS=False
 Environment=TZ=America/New_York
-PublishPort=30080:9090
+PublishPort=127.0.0.1:30080:9090
 Volume=/var/lib/linkding/data:/etc/linkding/data
 
 [Service]

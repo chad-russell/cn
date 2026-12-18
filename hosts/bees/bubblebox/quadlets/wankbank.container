@@ -9,8 +9,8 @@ OnFailure=alert-failure@wankbank.service
 [Container]
 Image=localhost/wankbank:latest
 
-# nebula-only bind — bees nebula IP
-PublishPort=3098:3000
+# Loopback-only bind (proxied by bees internal Caddy at wankbank.internal.crussell.io)
+PublishPort=127.0.0.1:3098:3000
 
 Environment=WB_DB=/data/wankbank.db
 Environment=WB_MIGRATIONS_DIR=/app/drizzle

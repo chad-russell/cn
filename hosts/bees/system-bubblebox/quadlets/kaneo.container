@@ -36,9 +36,9 @@ Environment=TZ=America/New_York
 # POSTGRES_PASSWORD + AUTH_SECRET (agenix).
 EnvironmentFile=/run/agenix/kaneo-env
 Network=kaneo.network
-# All-interfaces bind (house pattern: gateway Caddy proxies over Nebula;
-# the router does not forward :5173 inbound from the internet).
-PublishPort=5173:5173
+# Nebula-only bind: gateway Caddy proxies kaneo.crussell.io over Nebula
+# (@bees.nebula@:5173); not exposed on the LAN.
+PublishPort=@bees.nebula@:5173:5173
 
 [Service]
 Restart=always
