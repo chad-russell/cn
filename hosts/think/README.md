@@ -25,7 +25,7 @@ NixOS system configuration and bubblebox user layer for `think` (Intel Core Ultr
 cd ~/Code/cn && git pull && sudo nixos-rebuild switch --flake .#think
 ```
 
-CI builds on `bees` warm closures for the laptop: `modules/common.nix` configures `bees`'s signed Harmonia binary cache (`https://nix-cache.internal.crussell.io`) on every non-`bees` host, so `nixos-rebuild` fetches pre-built store paths over Nebula (and falls through cleanly via `connect-timeout = 5` when away from Nebula). Roll back with `sudo nixos-rebuild switch --rollback` or by picking an older generation in systemd-boot.
+CI builds on `bees` warm closures for the laptop: `modules/common.nix` configures `bees`'s signed Harmonia binary cache (`https://nix-cache.internal.crussell.io`) on every non-`bees` host, so `nixos-rebuild` fetches pre-built store paths over Nebula (and falls through cleanly via `connect-timeout = 5` when away from Nebula). Roll back with `sudo nixos-rebuild switch --rollback` or by picking an older generation in systemd-boot. A weekly offline freshness check (`freshness-think-generation-age.timer`) pings Discord `#infra` if the active generation goes >14 days without a rebuild; run `cjust drift` anytime to compare `/run/current-system` against `~/Code/cn` and `origin/main`.
 
 Agent skills are split across both layers ([docs/agent-skills.md](../../docs/agent-skills.md)): run the OS switch **before** `cjust bubblebox-apply` when a pull touches skills, so the switch clears old Nix-made skill links before bubblebox creates directories at the same paths.
 
@@ -37,7 +37,8 @@ cjust setup              # first run: install pinned bubblebox engine + doctor +
 cjust bubblebox-apply    # realize the committed profile + lock (tools, dotfiles, units, flatpaks)
 cjust bubblebox-upgrade  # pull new CI builds, apply, update bubblebox/profile.lock
 cjust bubblebox-plan     # dry-run (add --refresh to preview an upgrade)
-cjust status             # NixOS generation + bubblebox state
+cjust status             # NixOS generation + age + bubblebox state
+cjust drift              # compare active NixOS generation against ~/Code/cn + origin/main
 cjust -l                 # list all recipes
 ```
 

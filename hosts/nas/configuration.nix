@@ -104,9 +104,9 @@
 
   # ── Nebula ──────────────────────────────────────────────────────
   # Keep the same Nebula IP as TrueNAS (10.10.0.3) for drop-in replacement.
-  # Certs must be deployed to /etc/nebula/{ca.crt,host.crt,host.key}
-  # before enabling. Reuse the existing TrueNAS certs from nebula/pki/.
-  # (enable + client defaults live in modules/nebula-client.nix)
+  # Certs come declaratively from nebula/pki/ in the Nix store and the host
+  # private key decrypts via agenix (/run/agenix/nebula-host-key), wired by
+  # modules/nebula-client.nix.
   # Pin listen port so NixOS's nebula module auto-opens UDP 4242 in the
   # firewall. With listen.port = null (ephemeral), nixos-fw drops direct LAN
   # handshakes and traffic falls back to relaying via Hetzner (~90ms RTT).
