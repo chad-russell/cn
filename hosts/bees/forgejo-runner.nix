@@ -65,6 +65,10 @@
       gnutar
       gnugrep
       gzip # tar -czf shells out to gzip (build-portable.sh artifact packing)
+      # Shared Discord #infra notifier for CI/deploy workflows
+      (pkgs.writeShellScriptBin "homelab-notify" ''
+        exec ${config.homelab.notifyBin} "$@"
+      '')
     ];
   };
 

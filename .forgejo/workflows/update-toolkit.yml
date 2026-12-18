@@ -37,13 +37,8 @@ jobs:
       - name: Notify failure (Discord #infra)
         if: failure()
         run: |
-          if [ -r /run/agenix/discord-infra-webhook ]; then
-            set -a
-            . /run/agenix/discord-infra-webhook
-            set +a
-          fi
-          [ -n "${DISCORD_WEBHOOK_URL:-}" ] || exit 0
-          msg="🚨 **update-toolkit FAILED** — Toolkit flake update job failed — logs: https://git.crussell.io/chad/cn/actions"
-          curl -fsS --max-time 15 -X POST -H 'Content-Type: application/json' \
-            --data-binary "$(jq -cn --arg c "$msg" '{content: $c}')" \
-            "$DISCORD_WEBHOOK_URL" >/dev/null || true
+          NOTIFY="$(command -v homelab-notify || echo /run/current-system/sw/bin/homelab-notify)"
+          [ -x "$NOTIFY" ] || exit 0
+          "$NOTIFY" --severity error \
+            "update-toolkit FAILED" \
+            "Toolkit flake update job failed — logs: https://git.crussell.io/chad/cn/actions" >/dev/null 2>&1 || true
