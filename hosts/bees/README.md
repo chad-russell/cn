@@ -23,14 +23,14 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `caddy.service` | system (native NixOS, `caddy.withPlugins`) | `:80`, `:443`; admin `127.0.0.1:2020` | Internal Caddy with Route53 DNS-01 wildcard certs (`*.internal.crussell.io`, `*.preview.internal.crussell.io`); also serves `/var/lib/bubblebox-cache`; state in `/var/lib/caddy` |
 | `beszel.service` | system | `127.0.0.1:8091` | Beszel monitoring hub (`beszel.internal.crussell.io`) |
 | `nsfw-suite.service` | system | `127.0.0.1:8097` | Private image suite (`nsfw.internal.crussell.io`; code at `~/nsfw-suite`) |
-| `linkding.service` | quadlet | `30080 -> 9090` | Bookmark manager (`linkding.internal.crussell.io`; managed via `hosts/bees/system-bubblebox/`) |
-| `papra.service` | quadlet | `30083 -> 1221` | Document manager (`papra.internal.crussell.io`; managed via `hosts/bees/system-bubblebox/`) |
+| `linkding.service` | quadlet | `127.0.0.1:30080 -> 9090` | Bookmark manager (`linkding.internal.crussell.io`; managed via `hosts/bees/system-bubblebox/`) |
+| `papra.service` | quadlet | `127.0.0.1:30083 -> 1221` | Document manager (`papra.internal.crussell.io`; managed via `hosts/bees/system-bubblebox/`) |
 | `excalidraw.service` | quadlet | `127.0.0.1:30090 -> 80` | Stock Excalidraw editor (`excalidraw.internal.crussell.io`; browser-local drawings, no server state; managed via `hosts/bees/system-bubblebox/`) |
 | `excalidraw-canvas.service` | quadlet | `127.0.0.1:30091 -> 3000` | Agent-driven Excalidraw canvas ([mcp_excalidraw](https://github.com/yctimlin/mcp_excalidraw) canvas server: UI + REST + WebSocket; `excalidraw-canvas.internal.crussell.io`; state in `/var/lib/excalidraw-canvas`; no built-in auth, internal-only; see the `excalidraw` skill) |
-| `kaneo.service` + `kaneo-postgres.service` | quadlets | `:5173` (bridge `kaneo.network`) | Project management (public via gateway `kaneo.crussell.io`; daily `kaneo-db-dump.timer`; see [docs/kaneo/](../../docs/kaneo/README.md)) |
+| `kaneo.service` + `kaneo-postgres.service` | quadlets | `10.10.0.6:5173` (bridge `kaneo.network`) | Project management (public via gateway `kaneo.crussell.io`; daily `kaneo-db-dump.timer`; see [docs/kaneo/](../../docs/kaneo/README.md)) |
 | `harmonia.socket` + `harmonia.service` | system | `127.0.0.1:5001` | Signed Nix binary cache (`nix-cache.internal.crussell.io`; priority `30`; port `5001` because `zot` holds `5000`) |
 | `zot.service` | quadlet | `10.10.0.6:5000` | Nebula-only OCI registry for CI-built images (`comfylab/app`, `tastyquant/app`) |
-| `jellyfin.service` | quadlet | `:8096` | Media server (`jellyfin.crussell.io` via gateway + `jellyfin.internal.crussell.io`) |
+| `jellyfin.service` | quadlet | `127.0.0.1:8096`, `10.10.0.6:8096` | Media server (`jellyfin.crussell.io` via gateway + `jellyfin.internal.crussell.io`) |
 | `sonarr.service` | quadlet | `:8989` | TV automation (`sonarr.internal.crussell.io`) |
 | `radarr.service` | quadlet | `:7878` | Movie automation (`radarr.internal.crussell.io`) |
 | `prowlarr.service` | quadlet | `:9696` | Indexer manager (`prowlarr.internal.crussell.io`) |
@@ -41,7 +41,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `llama-server@<model>.service` | system (on-demand) | `:8888` (`10.10.0.6:8888`) | Strix Halo Vulkan RADV `llama.cpp` OpenAI API (`/var/lib/llama/models/<model>.gguf`; **do not run concurrently with ComfyUI**) |
 | `comfyui.service` | system (on-demand) | `:8188` (`10.10.0.6:8188`) | Strix Halo ROCm ComfyUI (also remotely toggled by bee's ComfyLab via restricted SSH key; **do not run concurrently with `llama-server`**) |
 | `paseo.service` | user (`crussell`) | `127.0.0.1:6767`, `10.10.0.6:6767` | Paseo coding-agent daemon and bundled web UI (`paseo.internal.crussell.io`, `paseo-bees.internal.crussell.io`, Nebula-only, relay off, no password, `modules/paseo.nix`) |
-| `wankbank.service` | user quadlet (`crussell`) | `3098 -> 3000` | Private video catalog (`wankbank.internal.crussell.io`, `spankbank.internal.crussell.io`; managed via `hosts/bees/bubblebox/profile.toml`) |
+| `wankbank.service` | user quadlet (`crussell`) | `127.0.0.1:3098 -> 3000` | Private video catalog (`wankbank.internal.crussell.io`, `spankbank.internal.crussell.io`; managed via `hosts/bees/bubblebox/profile.toml`) |
 | `forgejo-runner-bees.service` | system | outbound (`git.crussell.io`) | Forgejo Actions runner (`nix-host:host`, runs as `crussell` for CI & deploys) |
 | `server-bubblebox-apply.service` + `server-bubblebox-check.timer` | user (`crussell`) | on switch/boot + daily | Auto-applies deployed `hosts/bees/bubblebox/` overlay (inheriting `hosts/server-bubblebox/`) + lock and checks for drift/CI updates (`modules/bubblebox-host.nix`) |
 | `bubblebox-mount.service` + `bubblebox-system-apply.service` + `bubblebox-system-check.timer` | system | boot + on switch + daily | Runs `bubblebox --system` (`hosts/bees/system-bubblebox/`, inheriting `hosts/system-bubblebox/`): kernel composefs mounts at `/run/bubblebox/<pkg>`, 0 ms direct-exec symlinks in `/usr/local/bin`, rootful quadlets (`linkding`, `papra`, `excalidraw`, media stack, `kaneo`, `zot`, `immich`), and daily drift/update checks (`modules/bubblebox-host.nix`) |
@@ -114,4 +114,4 @@ All paths are relative to `hosts/bees/`; `configuration.nix` imports each host m
 - `forgejo-runner.nix` — `nix-host` Forgejo Actions runner
 - `forgejo-backup-pull.nix` — nightly rsync pull of gateway Forgejo dumps
 - `backup.nix` — Restic backup to NAS + S3
-- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `preview.nix`, `paseo.nix`, `nebula-client.nix`, `podman-auto-update.nix`, `beszel-agent.nix`, `wol-enable.nix`, `freshness-checks.nix`
+- **Shared modules (`modules/`):** `base-server.nix`, `ai-harnesses.nix`, `preview.nix`, `paseo.nix`, `nebula-client.nix`, `podman-auto-update.nix`, `beszel-agent.nix`, `wol-enable.nix`, `freshness-checks.nix`, `liveness-watch.nix`

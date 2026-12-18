@@ -343,7 +343,7 @@ in
   config = {
     # Shared Discord #infra webhook secret — readable by root, crussell
     # user services, Forgejo runner jobs on bees, and any system service
-    # in the `users` group (e.g. bees-watch on gateway).
+    # in the `users` group (e.g. fleet-watch on gateway, gateway-watch on bees).
     age.secrets.discord-infra-webhook = {
       file = ../secrets/discord-infra-webhook.age;
       owner = "crussell";

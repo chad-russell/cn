@@ -13,7 +13,10 @@ GroupAdd=2000
 Volume=/var/lib/jellyfin:/var/lib/jellyfin
 Volume=/var/cache/jellyfin:/var/cache/jellyfin
 Volume=/mnt/media:/mnt/media:rslave
-PublishPort=8096:8096
+# Loopback for bees internal Caddy (jellyfin.internal.crussell.io) and
+# Nebula for gateway public Caddy (jellyfin.crussell.io) — not LAN-exposed.
+PublishPort=127.0.0.1:8096:8096
+PublishPort=@bees.nebula@:8096:8096
 Environment=TZ=America/New_York
 Exec=--datadir /var/lib/jellyfin --configdir /var/lib/jellyfin/config --cachedir /var/cache/jellyfin --logdir /var/lib/jellyfin/log
 

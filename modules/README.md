@@ -13,6 +13,7 @@ Shared NixOS modules. Each host's `configuration.nix` lists what it imports; ser
 - `agent-backups.nix` — shared server restic backup paths and excludes for coding-agent state (Paseo) on `bee` and `bees`
 - `btrfs-snapshots.nix` — daily read-only Btrfs snapshot & prune timer (supports static `device` or dynamic `mountPoint` resolution via `findmnt` for multi-disk RAID arrays, with `alert-failure@` integration)
 - `freshness-checks.nix` — periodic health checks (including default fleet `root-space` and `nebula-certs`), `homelab-notify` Discord `#infra` helper, and system/user `alert-failure@` alerting templates
+- `liveness-watch.nix` — shared periodic ICMP ping and/or HTTP(S) liveness watcher with 3-strike alerting, 30-minute re-alerts, and recovery notices via `homelab-notify` (used by `hosts/gateway/fleet-watch.nix` and `hosts/bees/gateway-watch.nix`)
 - `beszel-agent.nix` — Beszel agent (default-on for importers; imported by bees, bee, nas, gateway)
 - `agent-secrets.nix` — shared user-readable agenix env files (`zai-api-key`, `gloo-api-key`, `openrouter-api-key`, `forgejo-token`) with `/etc/zshenv` export plus `forgejo-cli-keys` (`~/.local/share/forgejo-cli/keys.json`) for `bee`, `bees`, and `think`
 - `agent-skills.nix` — links skills bundled with Nix-packaged tools (`homelab.agentSkills.fromNix`, e.g. `modules/preview.nix`) into `~/.agents/skills` and `~/.claude/skills`, and sweeps retired links; our own skills are vendored in the bubblebox profiles ([docs/agent-skills.md](../docs/agent-skills.md))

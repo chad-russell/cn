@@ -46,8 +46,8 @@ in
       reverse_proxy ${fleet.hosts.bees.nebula}:2283
     '';
 
-    # kaneo.crussell.io — Kaneo PM quadlet on bees (all-interfaces
-    # PublishPort 5173). No basic_auth: Kaneo's own login is the gate
+    # kaneo.crussell.io — Kaneo PM quadlet on bees (Nebula-only
+    # PublishPort 10.10.0.6:5173). No basic_auth: Kaneo's own login is the gate
     # (public registration locked via DISABLE_REGISTRATION=true in
     # hosts/bees/system-bubblebox/quadlets/kaneo.container).
     # WebSockets (live board updates) pass through plain reverse_proxy.
