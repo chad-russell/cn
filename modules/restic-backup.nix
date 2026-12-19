@@ -509,8 +509,28 @@ in
         checkCommand = ''
           export RESTIC_REPOSITORY="s3:https://s3.${cfg.s3Region}.amazonaws.com/${cfg.s3Bucket}/${hostname}"
           export RESTIC_PASSWORD_FILE="${config.age.secrets.restic-password.path}"
-          t="$(restic snapshots --json 2>/dev/null | jq -r 'sort_by(.time) | last | .time // empty')"
-          [ -n "$t" ] || { echo "no snapshots in S3 repo"; exit 1; }
+          # `--no-cache` is required, not an optimization: this unit runs with
+          # neither HOME nor XDG_CACHE_HOME set, and restic refuses to open a
+          # repository when it cannot locate a cache directory ("unable to
+          # locate cache directory: neither $XDG_CACHE_HOME nor $HOME are
+          # defined"). That made `snapshots` fail every night on bees and bee
+          # from 2026-12-11 — the day after the NixOS 26.11 upgrade, whose
+          # nixpkgs carries restic 0.20.0 — and the `2>/dev/null` below turned
+          # it into the misleading "no snapshots in S3 repo": the alert fired
+          # nightly while S3 backups were in fact healthy, and the real reason
+          # never reached the alert. Listing snapshots is cheap cache-less.
+          t="$(restic snapshots --no-cache --json 2>/dev/null | jq -r 'sort_by(.time) | last | .time // empty')"
+          if [ -z "$t" ]; then
+            # Re-run with stderr visible so the alert says WHY (auth, network,
+            # repo gone, genuinely empty repo) instead of guessing.
+            why="$(restic snapshots --no-cache --json 2>&1 >/dev/null | head -c 300 | tr '\n' ' ')"
+            if [ -n "$why" ]; then
+              echo "restic could not list S3 snapshots: $why"
+            else
+              echo "no snapshots in S3 repo (repo reachable, snapshot list empty)"
+            fi
+            exit 1
+          fi
           ageh=$(( ($(date +%s) - $(date -d "$t" +%s)) / 3600 ))
           echo "newest snapshot is ''${ageh}h old"
           [ "''${ageh}" -lt 36 ]
