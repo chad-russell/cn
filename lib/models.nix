@@ -17,13 +17,19 @@
 #     mistral-large-3 answered live).
 #   - qwen-3.7-max and qwen-3-coder retired ("model is not available") and
 #     replaced by qwen-3.8-max (vision) and qwen-3.8-flash (text).
+#
+# 2026-12-21: resynced to match the curated OpenCode list (24 models, the one
+#   list both harnesses now share). Dropped 12 older entries — two of which
+#   Gloo had already deprecated and was silently redirecting (gemini-2.5-pro
+#   -> gemini-3.8-flash, mistral-large-3 -> mistral-small-4) — and added 18
+#   current ones.
 
 {
   glooBase = "https://platform.ai.gloo.com/ai/v2";
 
   glooModels = [
     {
-      id = "gloo-anthropic-claude-opus-5.5";
+      id = "gloo-anthropic-claude-haiku-5.5";
       contextWindow = 1000000;
       maxTokens = 128000;
       vision = true;
@@ -35,13 +41,19 @@
       vision = true;
     }
     {
-      id = "gloo-anthropic-claude-haiku-4.5";
-      contextWindow = 200000;
-      maxTokens = 64000;
+      id = "gloo-anthropic-claude-opus-5.5";
+      contextWindow = 1000000;
+      maxTokens = 128000;
       vision = true;
     }
     {
-      id = "gloo-openai-gpt-6-astra";
+      id = "gloo-openai-gpt-6.1-terra";
+      contextWindow = 1050000;
+      maxTokens = 128000;
+      vision = true;
+    }
+    {
+      id = "gloo-openai-gpt-6.1-sol";
       contextWindow = 1050000;
       maxTokens = 128000;
       vision = true;
@@ -53,27 +65,21 @@
       vision = true;
     }
     {
-      id = "gloo-openai-gpt-6-sol";
+      id = "gloo-openai-gpt-6.2-sol";
       contextWindow = 1050000;
       maxTokens = 128000;
       vision = true;
     }
     {
-      id = "gloo-google-gemini-3.5-flash";
-      contextWindow = 1048576;
-      maxTokens = 65536;
+      id = "gloo-openai-gpt-6.3-astra";
+      contextWindow = 1050000;
+      maxTokens = 128000;
       vision = true;
     }
     {
-      id = "gloo-google-gemini-3.1-pro";
-      contextWindow = 1048576;
-      maxTokens = 65536;
-      vision = true;
-    }
-    {
-      id = "gloo-google-gemini-2.5-pro";
-      contextWindow = 1048576;
-      maxTokens = 65536;
+      id = "gloo-minimax-m3";
+      contextWindow = 524288;
+      maxTokens = 524288;
       vision = true;
     }
     {
@@ -83,52 +89,89 @@
       vision = false;
     }
     {
-      id = "gloo-deepseek-v4-flash";
-      contextWindow = 1048575;
-      maxTokens = 4096;
+      id = "gloo-qwen-3-coder-next";
+      contextWindow = 262144;
+      maxTokens = 262144;
       vision = false;
     }
     {
-      id = "gloo-xai-grok-4.5";
-      contextWindow = 500000;
-      maxTokens = 4096;
-      vision = true;
-    }
-    {
-      id = "gloo-qwen-3.8-max";
-      contextWindow = 1000000;
+      id = "gloo-google-gemini-4-carbon";
+      contextWindow = 1048576;
       maxTokens = 65536;
       vision = true;
     }
     {
-      id = "gloo-qwen-3.8-flash";
-      contextWindow = 262144;
-      maxTokens = 64000;
+      id = "gloo-google-gemini-4-neon";
+      contextWindow = 1048576;
+      maxTokens = 65536;
+      vision = true;
+    }
+    {
+      id = "gloo-google-gemini-helium";
+      contextWindow = 1048576;
+      maxTokens = 65536;
+      vision = true;
+    }
+    {
+      id = "gloo-qwen-4-max";
+      contextWindow = 1000000;
+      maxTokens = 131072;
+      vision = true;
+    }
+    {
+      id = "gloo-xiaomi-mimo-v2.6-pro";
+      contextWindow = 1048576;
+      maxTokens = 131072;
+      vision = true;
+    }
+    {
+      id = "gloo-z-ai-glm-5.3";
+      contextWindow = 1048576;
+      maxTokens = 131072;
       vision = false;
+    }
+    {
+      id = "gloo-z-ai-glm-5.4";
+      contextWindow = 1048576;
+      maxTokens = 131072;
+      vision = true;
+    }
+    {
+      id = "gloo-z-ai-glm-5.3-flash";
+      contextWindow = 1048576;
+      maxTokens = 131072;
+      vision = true;
     }
     {
       id = "gloo-kimi-k3";
       contextWindow = 1048576;
+      maxTokens = 32768;
+      vision = true;
+    }
+    {
+      id = "gloo-xai-grok-4.7";
+      contextWindow = 200000;
       maxTokens = 131072;
       vision = true;
     }
     {
-      id = "gloo-z-ai-glm-5.2";
+      id = "gloo-deepseek-v4.1-flash";
       contextWindow = 1048576;
-      maxTokens = 131072;
-      vision = false;
-    }
-    {
-      id = "gloo-minimax-m3";
-      contextWindow = 524288;
-      maxTokens = 512000;
+      maxTokens = 384000;
       vision = true;
     }
     {
-      id = "gloo-mistral-large-3";
-      contextWindow = 262144;
-      maxTokens = 4096;
+      id = "gloo-kimi-k3.1-pro";
+      contextWindow = 1048576;
+      maxTokens = 32768;
       vision = true;
     }
+    {
+      id = "gloo-anthropic-claude-fable-5.1";
+      contextWindow = 1000000;
+      maxTokens = 128000;
+      vision = true;
+    }
+
   ];
 }
