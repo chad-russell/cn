@@ -93,6 +93,23 @@
       );
       availableHosts = lib.concatStringsSep " " (lib.attrNames deployable);
 
+      # ── Deploy app EXIT trap ─────────────────────────────────────
+      # Shared by the deploy app below and checks.<system>.deploy-exit-trap,
+      # so the check exercises the exact snippet that ships. A trap must
+      # return 0 in every state: under `set -e` the trap's last status
+      # becomes the script's exit status. The first version ended in
+      # `[ -n "$OUT_LINK" ] && rm -f …`, which returns 1 when there is
+      # nothing to clean — so every deploy that switched a remote host
+      # printed "All hosts deployed." and then exited 1. deploy.yml took
+      # that as a failure: it skipped its bees and verify steps and pinged
+      # a false "cn deploy FAILED" (runs 1163, 1178, 1181, 2026-12-17..21).
+      deployCleanup = ''
+        cleanup() {
+            [ -z "$LOG_DIR" ] || rm -rf "$LOG_DIR"
+            [ -z "$OUT_LINK" ] || rm -f "$OUT_LINK"
+        }
+      '';
+
       # ── Shared args passed to all NixOS hosts ────────────────────
       specialArgs = {
         bubblebox = bubbleboxPkg;
@@ -193,14 +210,43 @@
       # Eval the full system toplevel for each NixOS host. Catches syntax
       # errors, option typos, and type mismatches without deploying.
       # Run with: nix flake check (or nix build .#checks.x86_64-linux.<host>)
-      checks.x86_64-linux = (
-        builtins.listToAttrs (
+      checks.x86_64-linux =
+        (builtins.listToAttrs (
           builtins.map (host: {
             name = host;
             value = self.nixosConfigurations.${host}.config.system.build.toplevel;
           }) (builtins.attrNames self.nixosConfigurations)
-        )
-      );
+        ))
+        # The deploy app's EXIT trap in all four states (nothing to clean,
+        # log dir only, out-link only, both): it must exit 0 and remove
+        # exactly what the run created. See deployCleanup.
+        // {
+          deploy-exit-trap = pkgs.runCommand "deploy-exit-trap" { } ''
+            scratch="$(mktemp -d)"
+            for state in nothing log out both; do
+              LOG_DIR=""; OUT_LINK=""
+              case "$state" in
+                log | both) LOG_DIR="$scratch/log"; mkdir -p "$LOG_DIR" ;;
+                out | both) OUT_LINK="$scratch/out"; : >"$OUT_LINK" ;;
+              esac
+              LOG_DIR="$LOG_DIR" OUT_LINK="$OUT_LINK" ${pkgs.bash}/bin/bash -c '
+                set -euo pipefail
+                ${deployCleanup}
+                trap cleanup EXIT
+                echo deployed
+              ' || {
+                echo "deploy EXIT trap exited non-zero in state: $state" >&2
+                exit 1
+              }
+              if [ -e "$scratch/log" ] || [ -e "$scratch/out" ]; then
+                echo "deploy EXIT trap left files behind in state: $state" >&2
+                exit 1
+              fi
+            done
+            rmdir "$scratch"
+            touch "$out"
+          '';
+        };
 
       # ── Deploy script (nix run .#deploy) ─────────────────────────
       apps.x86_64-linux.deploy = {
@@ -238,10 +284,9 @@
           LOCAL_HOST=""
           LOG_DIR=""
           OUT_LINK=""
-          cleanup() {
-            [ -n "$LOG_DIR" ] && rm -rf "$LOG_DIR"
-            [ -n "$OUT_LINK" ] && rm -f "$OUT_LINK"
-          }
+          # Runs on every exit path (success, set -e abort, signal) and must
+          # return 0 — see deployCleanup above.
+          ${deployCleanup}
           trap cleanup EXIT
 
           for host in "$@"; do

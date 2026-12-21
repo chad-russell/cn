@@ -116,13 +116,17 @@ for _ in $(seq 1 360); do   # max 30 min (360 × 5s)
         echo "$OUTPUT"
         LINES=$(echo "$OUTPUT" | wc -l)
         LAST_LINE=$((LAST_LINE + LINES))
-        if echo "$OUTPUT" | grep -q "All hosts deployed"; then
-            DONE=1; break
-        fi
+        # The remote wrapper appends `EXIT:<code>` once `nix run` returns.
+        # Judge by that line, not by "All hosts deployed.": the final echo
+        # only means the script reached its last statement, and its EXIT
+        # trap can still make the overall exit non-zero.
         if echo "$OUTPUT" | grep -qE "^EXIT:[^0]|^error:|failed with exit code"; then
             echo ""
             echo "✗ deploy failed — full log on bees: ${LOG}" >&2
             exit 1
+        fi
+        if echo "$OUTPUT" | grep -q "^EXIT:0"; then
+            DONE=1; break
         fi
     fi
 done
