@@ -57,6 +57,31 @@ Environment variables supported by the helper scripts:
 - `HA_HAOS_USER` - defaults to `hassio`
 - `HA_SSH_PASSWORD` - optional; if set, scripts can authenticate non-interactively
 
+## Agent API Access (REST login flow)
+
+No long-lived `HA_TOKEN` is deployed to agent shells. To get one, use the REST auth flow with the "Home Assistant (copied)" login in Proton Pass (Glen vault, readable on bee):
+
+```bash
+# 1. Start a login flow — client_id/redirect_uri may be any URL
+curl -s -X POST http://10.10.0.51:8123/auth/login_flow \
+  -H 'Content-Type: application/json' \
+  -d '{"client_id":"https://agent-bee.internal.crussell.io/","handler":["homeassistant",null],"redirect_uri":"https://agent-bee.internal.crussell.io/"}'
+# 2. Submit credentials — the step-2 body needs client_id again,
+#    or HA rejects it with "required key not provided @ data['client_id']"
+curl -s -X POST http://10.10.0.51:8123/auth/login_flow/<flow_id> \
+  -H 'Content-Type: application/json' \
+  -d '{"client_id":"https://agent-bee.internal.crussell.io/","username":"...","password":"..."}'
+# 3. Exchange the returned auth code for a ~30-minute access token
+curl -s -X POST http://10.10.0.51:8123/auth/token \
+  -d 'grant_type=authorization_code&client_id=https://agent-bee.internal.crussell.io/&code=<auth_code>'
+```
+
+Reading/writing automations (HA 2026.4: the `config/automation/config/list` websocket command no longer exists):
+
+- Read one: websocket `automation/config` with `{"entity_id": ...}`, or REST `GET /api/config/automation/config/<id>` (the id is the automation entity's `attributes.id`).
+- Create/update: `POST /api/config/automation/config/<new-or-existing-id>` with the config JSON — the same undocumented API the HA frontend uses; new automations appear live without a reload. Configs use the plural keys `triggers`/`conditions`/`actions`.
+- Clean up afterwards: the login flow leaves a refresh token behind — websocket `auth/refresh_tokens` lists them (match by `client_id`), then `auth/delete_refresh_token` with `refresh_token_id` revokes it (and kills its access tokens).
+
 ## Supervisor CLI From SSH
 
 The SSH add-on container exposes the Supervisor token at:
