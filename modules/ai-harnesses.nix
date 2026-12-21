@@ -77,6 +77,8 @@ in
   imports = [
     ./agent-secrets.nix
     ./agent-skills.nix
+    # OpenCode's Gloo providers, generated from lib/models.nix.
+    ./opencode.nix
     # Read-only Monarch Money CLI + shared session secret.
     ./monarch.nix
   ];

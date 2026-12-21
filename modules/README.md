@@ -19,6 +19,7 @@ Shared NixOS modules. Each host's `configuration.nix` lists what it imports; ser
 - `agent-skills.nix` — links skills bundled with Nix-packaged tools (`homelab.agentSkills.fromNix`, e.g. `modules/preview.nix`) into `~/.agents/skills` and `~/.claude/skills`, and sweeps retired links; our own skills are vendored in the bubblebox profiles ([docs/agent-skills.md](../docs/agent-skills.md))
 - `monarch.nix` — read-only Monarch Money CLI (`pkgs/monarch`: `monarch`, `monarch-login`, `monarch-session-encrypt`) plus the shared session secret `monarch-session` for `bee`, `bees`, and `think` (imported by `ai-harnesses.nix`)
 - `ai-harnesses.nix` — shared agent harness CLIs (`codex`, `claude-code`, OpenCode 2.x, `cursor-cli`, `antigravity-cli`, `forgejo-cli`, `publish-artifact`, plus Numtide cache) for `bee`, `bees`, and `think`
+- `opencode.nix` — OpenCode system config (`/etc/opencode/opencode.json`, the highest-precedence config file): the two Gloo providers, generated from `lib/models.nix` so OpenCode and Hermes share one catalog (imported by `ai-harnesses.nix`)
 - `preview.nix` — `preview` CLI and bundled agent skill for `bee` and `bees`
 - `paseo.nix` — `paseo` CLI and `paseo.service` lingering user service (`paseo-server` on `127.0.0.1:6767` + `<nebula-ip>:6767`, Nebula-only, relay off, CORS configured for `https://paseo.internal.crussell.io`): bundled web UI on `bees`, headless peer daemons on `bee` and `think`
 - `wol-enable.nix` — Wake-on-LAN enablement (shared)
