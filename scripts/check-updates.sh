@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Weekly upstream version check for non-flake pinned dependencies in cn,
-# plus read-only drift checks for private toolkit flake inputs and
-# bubblebox profile.lock digests.
+# plus read-only drift checks for private toolkit flake inputs,
+# bubblebox profile.lock digests, and the Gloo model catalog.
 #
 # Compares pinned versions in this repository (Nix packages, pinned flake tags,
 # manually-pinned quadlet container images, and the HA Nebula add-on Dockerfile)
@@ -24,8 +24,9 @@ usage() {
 Usage: scripts/check-updates.sh [--notify-discord] [--notify-discord-env <file>]
 
 Checks non-flake pinned versions in cn against latest upstream stable releases,
-private toolkit flake inputs against git.crussell.io main, and bubblebox
-profile.lock digests against the internal bubblebox cache.
+private toolkit flake inputs against git.crussell.io main, bubblebox
+profile.lock digests against the internal bubblebox cache, and the Gloo
+models curated in lib/models.nix against Gloo's live catalog.
 
 Options:
   --notify-discord             Post one concise Discord #infra notification
@@ -432,6 +433,11 @@ declare -a BB_STALE_DETAILS=()
 BUBBLEBOX_SKIPPED_REASON=""
 declare -A BUBBLEBOX_INDEX_CACHE=()
 
+declare -a GLOO_IDS=()
+declare -a GLOO_STATUS=()
+declare -a GLOO_DETAILS=()
+GLOO_SKIPPED_REASON=""
+
 TOTAL_COUNT=0
 UPDATES_COUNT=0
 UNREACHABLE_COUNT=0
@@ -725,6 +731,93 @@ check_bubblebox_locks() {
   done
 }
 
+# ── 4. Gloo model catalog freshness ────────────────────────────────────
+# lib/models.nix is the one curated Gloo list behind both Hermes and
+# OpenCode, so a model Gloo retires, deprecates, or re-prices is a cn
+# change. Gloo publishes its catalog unauthenticated; no API key is read.
+# Each curated model is compared with the catalog on price (input, output,
+# cache read/write), limits, vision, reasoning, and effort levels.
+GLOO_CATALOG_URL="https://platform.ai.gloo.com/platform/v2/models"
+
+check_gloo_catalog() {
+  local models_json catalog_json rows id status detail
+
+  if [[ ! -f lib/models.nix ]]; then
+    GLOO_SKIPPED_REASON="lib/models.nix not found"
+    return 0
+  fi
+  if ! command -v nix >/dev/null 2>&1; then
+    GLOO_SKIPPED_REASON="nix not available"
+    return 0
+  fi
+  if ! models_json="$(nix eval --impure --json --expr '(import ./lib/models.nix).glooModels' 2>/dev/null)"; then
+    GLOO_SKIPPED_REASON="nix eval failed on lib/models.nix"
+    return 0
+  fi
+  if ! catalog_json="$(fetch_json "$GLOO_CATALOG_URL")"; then
+    GLOO_SKIPPED_REASON="${GLOO_CATALOG_URL} unreachable"
+    TOTAL_COUNT=$((TOTAL_COUNT + 1))
+    UNREACHABLE_COUNT=$((UNREACHABLE_COUNT + 1))
+    return 0
+  fi
+
+  # One TSV row per curated model: id <TAB> status <TAB> detail.
+  if ! rows="$(jq -r --argjson models "$models_json" '
+    def absdiff(a; b): (a - b) | if . < 0 then -. else . end;
+    def near(a; b): absdiff(a; b) < 0.0000005;
+    def price: .rate_per_1m_tokens | tonumber;
+    def cache_write_rate: (.pricing.cache_write // {}) | (.["5m"] // .default // null)
+      | if . == null then 0 else .rate_per_1m_tokens | tonumber end;
+    .data as $catalog
+    | $models[]
+    | . as $m
+    | ($catalog | map(select(.id == $m.id)) | first) as $c
+    | if $c == null then
+        { id: $m.id, status: "retired", detail: "no longer in the Gloo catalog" }
+      elif $c.is_deprecated then
+        { id: $m.id, status: "deprecated", detail: "Gloo routes it to \($c.replacement_model // "nothing")" }
+      else
+        ([
+           (if near($m.cost.input; $c.pricing.input | price) then empty
+            else "input $\($m.cost.input) -> $\($c.pricing.input | price)" end),
+           (if near($m.cost.output; $c.pricing.output | price) then empty
+            else "output $\($m.cost.output) -> $\($c.pricing.output | price)" end),
+           (if near($m.cost.cacheRead; $c.pricing.cache_read | price) then empty
+            else "cache read $\($m.cost.cacheRead) -> $\($c.pricing.cache_read | price)" end),
+           (if near($m.cost.cacheWrite // 0; $c | cache_write_rate) then empty
+            else "cache write $\($m.cost.cacheWrite // 0) -> $\($c | cache_write_rate)" end),
+           (if $m.contextWindow == $c.context_window then empty
+            else "context \($m.contextWindow) -> \($c.context_window)" end),
+           (if $m.maxTokens == $c.max_output_tokens then empty
+            else "max output \($m.maxTokens) -> \($c.max_output_tokens)" end),
+           (if $m.vision == $c.supports_vision then empty
+            else "vision \($m.vision) -> \($c.supports_vision)" end),
+           (if $m.reasoning == $c.supports_reasoning then empty
+            else "reasoning \($m.reasoning) -> \($c.supports_reasoning)" end),
+           (if $m.effortLevels == (($c.reasoning // {}).effort_levels // []) then empty
+            else "effort levels \($m.effortLevels | join("/")) -> \(($c.reasoning // {}).effort_levels // [] | join("/"))" end)
+         ] | join("; ")) as $drift
+        | { id: $m.id, status: (if $drift == "" then "up to date" else "metadata drift" end), detail: $drift }
+      end
+    | [.id, .status, .detail] | @tsv
+  ' <<<"$catalog_json")"; then
+    GLOO_SKIPPED_REASON="could not compare lib/models.nix with the catalog"
+    return 0
+  fi
+
+  while IFS=$'\t' read -r id status detail; do
+    [[ -n "$id" ]] || continue
+    TOTAL_COUNT=$((TOTAL_COUNT + 1))
+    GLOO_IDS+=("$id")
+    GLOO_STATUS+=("$status")
+    GLOO_DETAILS+=("$detail")
+    if [[ "$status" != "up to date" ]]; then
+      UPDATES_COUNT=$((UPDATES_COUNT + 1))
+      OUTDATED_LINES+=("- gloo ${id#gloo-}: ${status} (${detail})")
+    fi
+  done <<<"$rows"
+}
+
 repeat_dash() {
   local n="$1"
   printf '%*s' "$n" '' | tr ' ' '-'
@@ -755,6 +848,31 @@ print_table4() {
       "$w2" "${c2[i]}" \
       "$w3" "${c3[i]}" \
       "$w4" "${c4[i]}"
+  done
+}
+
+print_table3() {
+  local h1="$1" h2="$2" h3="$3"
+  local -n c1="$4" c2="$5" c3="$6"
+
+  local w1=${#h1} w2=${#h2} w3=${#h3} i
+  for (( i = 0; i < ${#c1[@]}; i++ )); do
+    (( ${#c1[i]} > w1 )) && w1=${#c1[i]}
+    (( ${#c2[i]} > w2 )) && w2=${#c2[i]}
+    (( ${#c3[i]} > w3 )) && w3=${#c3[i]}
+  done
+
+  printf '| %-*s | %-*s | %-*s |\n' "$w1" "$h1" "$w2" "$h2" "$w3" "$h3"
+  printf '| %s | %s | %s |\n' \
+    "$(repeat_dash "$w1")" \
+    "$(repeat_dash "$w2")" \
+    "$(repeat_dash "$w3")"
+
+  for (( i = 0; i < ${#c1[@]}; i++ )); do
+    printf '| %-*s | %-*s | %-*s |\n' \
+      "$w1" "${c1[i]}" \
+      "$w2" "${c2[i]}" \
+      "$w3" "${c3[i]}"
   done
 }
 
@@ -807,6 +925,9 @@ check_toolkit_drift
 # ── 3. Bubblebox profile.lock freshness (read-only) ─────────────────────
 check_bubblebox_locks
 
+# ── 4. Gloo model catalog freshness (read-only) ─────────────────────────
+check_gloo_catalog
+
 # ── Render output ───────────────────────────────────────────────────────
 print_table4 "Component" "Pinned" "Latest" "Status" \
   ROW_COMPONENTS ROW_PINNED ROW_LATEST ROW_STATUS
@@ -829,6 +950,14 @@ else
     printf '\nStale bubblebox packages:\n'
     printf '%s\n' "${BB_STALE_DETAILS[@]}"
   fi
+fi
+
+printf '\n### Gloo model catalog (lib/models.nix)\n\n'
+if [[ -n "$GLOO_SKIPPED_REASON" ]]; then
+  printf 'Skipped: %s\n' "$GLOO_SKIPPED_REASON"
+else
+  print_table3 "Model" "Live status" "Detail" \
+    GLOO_IDS GLOO_STATUS GLOO_DETAILS
 fi
 
 printf '\nSummary: %d checked, %d updates available, %d unreachable\n' \
