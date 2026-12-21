@@ -245,8 +245,20 @@ let
       ${
         if c.checkCommand != null then
           ''
-            # command mode: exit 0 = fresh, non-zero = stale
-            if MSG=$(${c.checkCommand} 2>&1); then :; else STATUS=STALE; fi
+            # command mode: exit 0 = fresh, non-zero = stale.
+            #
+            # `exec 2>&1` goes first and nothing follows the body. The old
+            # form MSG=$(<body> 2>&1) put that 2>&1 on its own line whenever
+            # the body ended in a newline (every inline multi-line
+            # checkCommand does), and bash read it as a separate null
+            # command: the substitution's status was always 0, so stale
+            # checks reported OK (root-space printed "OK — / 96% full" on
+            # 2026-12-21). checks.<system>.freshness-command-mode-status is
+            # the regression test.
+            if MSG=$(
+              exec 2>&1
+              ${c.checkCommand}
+            ); then :; else STATUS=STALE; fi
           ''
         else
           ''
