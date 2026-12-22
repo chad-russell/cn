@@ -1,0 +1,29 @@
+# Yew Nork, a town simulation game (repo git.crussell.io/chad/yewnork).
+# Managed declaratively by bubblebox (hosts/bees/bubblebox/profile.toml).
+#
+# Deploy flow (no cn change needed): push to chad/yewnork main → the bees
+# Forgejo runner tests it, builds localhost/yewnork:latest and restarts this
+# unit, putting the previous image back if the new one is not healthy
+# (.forgejo/deploy.sh there).
+[Unit]
+Description=Yew Nork town simulation (yewnork.internal.crussell.io)
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=60
+OnFailure=alert-failure@yewnork.service
+
+[Container]
+Image=localhost/yewnork:latest
+ContainerName=yewnork
+# Loopback-only bind (proxied by bees internal Caddy). The game has no login: never make it public.
+PublishPort=127.0.0.1:3099:3001
+# The saved town (world-snapshot.json) and the copies made before each deploy
+Volume=%h/.local/share/yewnork:/app/data
+
+[Service]
+Restart=on-failure
+RestartSec=5
+MemoryMax=1G
+
+[Install]
+WantedBy=default.target

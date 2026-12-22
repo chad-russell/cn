@@ -58,6 +58,10 @@
       # committed transactions (that exact mistake wiped reviews 2026-09-08).
       "/home/crussell/.local/share/wankbank"
 
+      # Yew Nork (yewnork.internal.crussell.io): the saved town, one JSON
+      # file replaced whole on each save, and the copies made before deploys.
+      "/home/crussell/.local/share/yewnork"
+
       # nsfw-suite (nsfw.internal.crussell.io): sqlite catalog + images
       # under ~/nsfw-suite-data (app source in ~/nsfw-suite is small and
       # lives outside the repo; the data is what matters). Directory

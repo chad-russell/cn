@@ -3,7 +3,7 @@
 # Inherits shared server packages, dotfiles, and GC units from
 # ../../server-bubblebox/profile.toml (which includes
 # ../bubblebox-shared/profile.toml), and adds bees-only durable state
-# directories and rootless Podman [[quadlets]] (wankbank.container).
+# directories and rootless Podman [[quadlets]] (wankbank.container, yewnork.container).
 #
 # Refresh package digests against the bees cache and update profile.lock:
 #   bubblebox --profile ~/Code/cn/hosts/bees/bubblebox/profile.toml apply --refresh
@@ -20,6 +20,14 @@ mode = 0o755
 path = ".local/share/wankbank/ssh"
 mode = 0o755
 
+# Yew Nork saved town (world-snapshot.json) and pre-deploy copies (backups/).
+[[dirs]]
+path = ".local/share/yewnork"
+mode = 0o755
+
 # -- Rootless Podman quadlets (~/.config/containers/systemd/) -----------------
 [[quadlets]]
 name = "wankbank.container"
+
+[[quadlets]]
+name = "yewnork.container"
