@@ -26,7 +26,7 @@ Job shells execute as `crussell` on bees (host-exec runner, per-host override in
 
 ### What else CI does
 
-- **Automated weekly bump PRs.** `update-flake.yml` (Mondays 09:23 UTC) refreshes `flake.lock` via `scripts/bump-flake-inputs.sh`, `update-bubblebox.yml` (Mondays 09:50 UTC) refreshes stale `profile.lock` digests against `https://bubblebox.internal.crussell.io` via `scripts/bump-bubblebox-locks.sh`, and `check-updates.yml` (Mondays 10:15 UTC) alerts on pinned container/package releases.
+- **Automated weekly bump PRs.** `update-flake.yml` (Mondays 09:23 UTC) refreshes `flake.lock` via `scripts/bump-flake-inputs.sh`, `update-bubblebox.yml` (Mondays 09:50 UTC) refreshes stale `profile.lock` digests against `https://bubblebox.internal.crussell.io` via `scripts/bump-bubblebox-locks.sh`, and `check-updates.yml` (Mondays 10:15 UTC) alerts on pinned container/package releases — and on Gloo model catalog drift: a model curated in `lib/models.nix` that Gloo retired, deprecated, or re-priced upstream (fix by editing that file; it feeds both Hermes and OpenCode).
 - **Open PRs stay current with main.** After every merge, `pr-autoupdate.yml` merges `main` into each open PR that is behind (Forgejo's update API, as glen), which re-runs CI on the PR. A PR whose merge has a real textual conflict gets a comment listing the files, plus a Discord `#infra` ping; resolving it is agent work, so hand the PR link back to an agent.
 - **Agents: one PR per independent change.** If a PR depends on another one, say so in its description and base it on that branch, not on `main`.
 - **Deploys queue instead of cancelling.** Two deploys never run at once: a second one waits, because a deploy cancelled mid-switch is worse than a queued one.

@@ -2,7 +2,9 @@
 #
 # Acts as a lightweight Dependabot-style alert for manually-pinned packages,
 # flake tags, and quadlet container images (bubblebox, hermes-agent,
-# immich, kaneo, jellyfin, zot).
+# immich, kaneo, jellyfin, zot). It also diffs the curated Gloo model list
+# (lib/models.nix — feeds Hermes and OpenCode) against Gloo's live catalog:
+# a model Gloo retired, deprecated, or re-priced counts as an update.
 #
 # Runs scripts/check-updates.sh against main and pings Discord #infra ONLY when
 # at least one newer stable release exists (silent when everything is up to
