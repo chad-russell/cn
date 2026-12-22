@@ -14,6 +14,8 @@ Never hard-code a Nebula IP or the registry address. In Nix code, use `fleet = i
 4. Deploy with `nix run .#deploy -- <host>`.
 5. Verify with `systemctl status`, `journalctl`, `podman compose logs`, and HTTP checks.
 
+If the service runs an image on demand (`podman run --rm`, so no container exists while it is idle), add the image to `scripts/podman-images.keep`: nothing else on the host shows that it is needed.
+
 ## System Podman Quadlet on bees
 
 Existing examples: `hosts/bees/system-bubblebox/quadlets/{linkding,papra,excalidraw,jellyfin,kaneo,zot,immich-server}.container` (managed by `bubblebox --system` via `hosts/bees/system-bubblebox/profile.toml`, with `[vars]` for `@<host>.nebula@` and `restart_triggers` for config/network reloads).
@@ -50,6 +52,6 @@ Taking a service out is a deploy *plus* cleanup: NixOS removes the declarations,
    sudo podman rm <name>
    ```
    The `podman-orphan-containers` freshness check lists any that get missed.
-1. **Remove the image**, and any storage the service owned on its own (a CI build store, a separate `--root`): nothing prunes a directory that no module declares.
+1. **Remove the image.** `sudo ./scripts/podman-images.sh plan > /tmp/images.plan` lists every image with a reason; change the service's to `remove` and run `sudo ./scripts/podman-images.sh apply /tmp/images.plan`. Also remove any storage the service owned on its own (a CI build store, a separate `--root`): nothing prunes a directory that no module declares.
 1. **Remove state under `/var/lib`** once you are sure you will not want it. On bees, deleted files stay allocated for up to 30 days because of the daily snapshots.
 1. **Remove the references outside this repo**: DNS record, dashboard entries (Beszel, Home Assistant), and any freshness or liveness check.

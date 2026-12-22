@@ -58,7 +58,7 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 ├── lib/fleet.nix             # Addresses for Nix code + `@bees.nebula@`/`@registry@` placeholders in quadlets and Caddy routes
 ├── nebula/                   # Overlay network: PKI, config templates, scripts, README
 ├── pkgs/                     # In-repo packages (bubblebox, publish-artifact, monarch)
-├── scripts/                  # deploy.sh, ci-log.sh, check-repo.sh, check-updates.sh, verify-immich.sh
+├── scripts/                  # deploy.sh, ci-log.sh, check-repo.sh, check-updates.sh, verify-immich.sh; podman-images.sh (plan, then apply a reviewed manifest; rig in scripts/tests/)
 ├── docs/                     # change-workflow, adding-a-service, home-directory-layout, service-map, agent-skills; topic runbooks
 ├── secrets/                  # Agenix-encrypted secrets, secrets.nix, README
 └── .forgejo/workflows/       # ci.yml (PR checks), deploy.yml (merge → auto-deploy), update-flake.yml, check-updates.yml, pr-autoupdate.yml (keeps open PRs current with main)
