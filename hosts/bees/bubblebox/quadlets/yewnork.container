@@ -3,8 +3,8 @@
 #
 # Deploy flow (no cn change needed): push to chad/yewnork main → the bees
 # Forgejo runner tests it, builds localhost/yewnork:latest and restarts this
-# unit, putting the previous image back if the new one is not healthy
-# (.forgejo/deploy.sh there).
+# unit, putting the previous image back if the new one is not healthy (the
+# deploy workflow in that repo).
 [Unit]
 Description=Yew Nork town simulation (yewnork.internal.crussell.io)
 Wants=network-online.target
