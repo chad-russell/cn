@@ -41,6 +41,7 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `sonarr.internal.crussell.io` | `bees` (`127.0.0.1:8989`) | `sonarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `trades.internal.crussell.io` | `bee` (`10.10.0.12:3320`) | `tastyquant.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bee/bubblebox/profile.toml`, `hosts/bee/tastyquant.nix` |
 | `wankbank.internal.crussell.io`, `spankbank.internal.crussell.io` | `bees` (`127.0.0.1:3098`) | `wankbank.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/bubblebox/profile.toml` |
+| `yewnork.internal.crussell.io` | `bees` (`127.0.0.1:3099`) | `yewnork.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/bubblebox/profile.toml` |
 | `pv-*.preview.internal.crussell.io` (`*.preview.internal.crussell.io`) | `bees` (`10.10.0.6:7080`) | `preview-caddy` (user, `preview` CLI) | `hosts/bees/caddy/Caddyfile`, `hosts/bees/caddy/routes/preview/preview-cli.caddy` |
 
 ## 3. Non-HTTP & Overlay Infrastructure

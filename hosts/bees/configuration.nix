@@ -121,7 +121,7 @@
   # ── User-scope bubblebox (per-host overlay) ──────────────────────
   # Inherits hosts/server-bubblebox/ (shared server packages, dotfiles, and GC
   # units) and adds bees-only durable state directories and rootless Podman
-  # quadlets (`wankbank.container`).
+  # quadlets (`wankbank.container`, `yewnork.container`).
   services.homelab-bubblebox.hostProfileDir = "bees/bubblebox";
 
   # ── System-scope bubblebox (kernel composefs + direct-exec + quadlets) ─
