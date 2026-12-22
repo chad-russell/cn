@@ -57,3 +57,10 @@ handle @nsfw {
 handle @wankbank {
     reverse_proxy 127.0.0.1:3098
 }
+
+# Yew Nork (bees user quadlet — town simulation game; no built-in auth,
+# internal-only). The game streams over a WebSocket at /ws.
+@yewnork host yewnork.internal.crussell.io
+handle @yewnork {
+    reverse_proxy 127.0.0.1:3099
+}
