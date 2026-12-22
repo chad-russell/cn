@@ -285,6 +285,15 @@ let
         exit 1
       fi
     '';
+
+  # Grace for the reboot-required check, in days of uptime. A kernel
+  # mismatch on its own is not actionable (any weekly nixpkgs bump can
+  # change the kernel), and "time since the kernel changed" resets at
+  # every bump, so a host that is never rebooted would never alert —
+  # gateway ran a September kernel until December 2026. Uptime is the
+  # clock: alert once a host has been up this long and is still on a
+  # kernel that is no longer the configured one.
+  rebootWarnDays = 30;
 in
 {
   options.homelab = {
@@ -368,6 +377,8 @@ in
     # Auto-register default fleet checks:
     #   - root-space: alert if the root filesystem reaches >=90% usage (catches
     #     runaway logs/caches/builds on gateway's 75 GB VPS, bee, bees, nas, think)
+    #   - reboot-required: alert once a host has been up >= rebootWarnDays days
+    #     on a kernel that is no longer the configured one
     #   - nebula-certs: alert if any host cert has <45 days remaining, any CA
     #     cert has <90 days remaining, or any configured cert is missing/unreadable
     homelab.freshnessChecks = lib.mkMerge [
@@ -379,6 +390,33 @@ in
             [ -n "$p" ] || { echo "df / failed"; exit 1; }
             echo "/ ''${p}% full"
             [ "$p" -lt 90 ]
+          '';
+        };
+      }
+      {
+        reboot-required = lib.mkDefault {
+          description = "reboot to activate a pending kernel";
+          checkCommand = ''
+            # /run/booted-system is the generation the kernel booted from;
+            # /run/current-system/kernel is what the next boot would run.
+            kver() { basename "$(dirname "$(readlink -f "$1")")"; }
+            running="$(kver /run/booted-system/kernel)"
+            configured="$(kver /run/current-system/kernel)"
+            [ -n "$running" ] && [ -n "$configured" ] || {
+              echo "cannot resolve booted/configured kernel symlinks"
+              exit 1
+            }
+            [ "$running" != "$configured" ] || {
+              echo "running kernel is the configured one ($(uname -r))"
+              exit 0
+            }
+            # Store dir names look like <hash>-linux-6.18.69: drop the hash
+            # and the package prefix for the message.
+            configured="''${configured#*-}"
+            configured="''${configured#linux-}"
+            up_days=$(( ( $(date +%s) - $(awk '/btime/{print $2}' /proc/stat) ) / 86400 ))
+            echo "running $(uname -r), configured $configured, up ''${up_days}d (threshold ${toString rebootWarnDays}d)"
+            [ "$up_days" -lt ${toString rebootWarnDays} ]
           '';
         };
       }
