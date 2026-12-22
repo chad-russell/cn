@@ -56,6 +56,7 @@ All paths are relative to `hosts/bee/`; `configuration.nix` imports each host mo
 
 - `configuration.nix` — host config, local Nebula lighthouse
 - `hermes.nix` — Hermes Agent (`hermes-agent`, `hermes-serve`, checkpoint prune)
+- `hermes-prune-models.py` — `hermes.nix` activation helper: on switch, drops provider models from `config.yaml` that Nix no longer declares (the upstream module's config merge only ever adds keys, so retired models would stay listed forever)
 - `disk-config.nix` — NVMe disk layout
 - `backup.nix` — Restic backup to NAS + S3
 - `tailscale.nix` — on-demand Tailscale

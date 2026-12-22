@@ -16,6 +16,21 @@
 let
   fleet = import ../../lib/fleet.nix;
   models = import ../../lib/models.nix;
+
+  # Provider -> model ids Nix declares, for the activation step below. Only
+  # providers that declare a non-empty `models` mapping: the others (e.g.
+  # zai-coding) rely on what Hermes lists itself and must never be pruned.
+  declaredModels = pkgs.writeText "hermes-declared-models.json" (
+    builtins.toJSON (
+      lib.mapAttrs (_: provider: lib.attrNames provider.models) (
+        lib.filterAttrs (
+          _: provider: (provider.models or { }) != { }
+        ) config.services.hermes-agent.settings.providers
+      )
+    )
+  );
+  # Same interpreter as the module's own config.yaml merge.
+  prunePython = pkgs.python3.withPackages (ps: [ ps.ruamel-yaml ]);
 in
 {
   # crussell needs membership in the `hermes` group to read/write the
@@ -122,6 +137,22 @@ in
       ''
         chmod 2750 /var/lib/hermes/.hermes
       '';
+
+  # ── providers.<name>.models is exactly what Nix declares ─────────
+  # The hermes-agent module deep-merges our settings into config.yaml on
+  # every switch and never deletes a key (its nix/configMergeScript.nix
+  # keeps "user-added keys"). That is right for hand-made settings, but it
+  # also kept every model that was ever declared: on 2026-12-22 the live
+  # file listed 46 gloo models against the 24 in lib/models.nix, among them
+  # gemini-2.5-pro and mistral-large-3, which Gloo had deprecated and was
+  # silently redirecting to other models. (The OpenCode providers had
+  # drifted the same way; see lib/models.nix.) Runs right after the module's
+  # merge and drops what Nix no longer declares. Hermes caches config on the
+  # file's signature, so no unit needs restarting afterwards. See
+  # hermes-prune-models.py and checks.x86_64-linux.hermes-prune-models.
+  system.activationScripts.hermes-prune-models = lib.stringAfter [ "hermes-agent-setup" ] ''
+    ${prunePython}/bin/python ${./hermes-prune-models.py} ${declaredModels} /var/lib/hermes/.hermes/config.yaml
+  '';
 
   # ── Hermes Agent gateway ────────────────────────────────────────
   # Discord is the delivery platform (lane model — see the platform
