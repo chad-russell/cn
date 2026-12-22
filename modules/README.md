@@ -8,7 +8,7 @@ Shared NixOS modules. Each host's `configuration.nix` lists what it imports; ser
 - `server-shell.nix` — shared zsh/CLI setup and default `EDITOR`/`VISUAL` for servers
 - `nebula-client.nix` — shared Nebula client defaults (lighthouse IPs from `lib/host-meta.nix`, declarative certs from `nebula/pki/`, and agenix-decrypted host private keys)
 - `nebula-hosts.nix` — `/etc/hosts` entries for overlay names, generated from `lib/host-meta.nix` (imported by `base-server.nix`)
-- `podman-auto-update.nix` — unified nightly `podman auto-update` for quadlets with `AutoUpdate=registry` (`mode = "system"` or `"user"`)
+- `podman-auto-update.nix` — unified nightly `podman auto-update` for quadlets with `AutoUpdate=registry` (`mode = "system"` or `"user"`), weekly dangling-image prune, and a daily `podman-orphan-containers` freshness check (`scripts/podman-orphan-containers.sh`) for containers whose quadlet unit was removed
 - `restic-backup.nix` — shared restic backup job builder (optional NAS + S3, optional `excludeFile`, optional `btrfsSnapshot.enable` for crash-consistent read-only btrfs snapshot backups via private mount namespace, weekly integrity checks, automatic daily S3 freshness check)
 - `agent-backups.nix` — shared server restic backup paths and excludes for coding-agent state (Paseo) on `bee` and `bees`
 - `btrfs-snapshots.nix` — daily read-only Btrfs snapshot & prune timer (supports static `device` or dynamic `mountPoint` resolution via `findmnt` for multi-disk RAID arrays, with `alert-failure@` integration)

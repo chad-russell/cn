@@ -38,3 +38,18 @@ bee's services run as rootless quadlets in crussell's user units rather than sys
 2. Deploy `bees` so Nix updates `/etc/caddy`.
 3. **Deploy `bees`:** `services.caddy` automatically runs a zero-downtime `caddy reload` when `Caddyfile` or `routes/*.caddy` change ([Updating Caddy Routes](../hosts/bees/README.md#updating-caddy-routes)).
 4. Test with `curl -I https://<host>` from a network that can resolve/reach the domain.
+
+## Removing a Service
+
+Taking a service out is a deploy *plus* cleanup: NixOS removes the declarations, not the state. Two decommissions in December 2026 left things behind. A retired image pipeline kept about 0.4 TiB in a podman store no module declared, and a retired web app left two stopped containers whose healthchecks failed on every interval for five days.
+
+1. **Remove the declarations**: quadlet, module, timer, Caddy route, agenix secret, backup path. `scripts/check-repo.sh` fails the PR until every reference is gone (Caddy hostnames in `docs/service-map.md`, secrets in `secrets/secrets.nix` and `secrets/README.md`, bubblebox profile entries, dangling paths in docs).
+1. **After the deploy, remove the containers.** A quadlet teardown stops the service and deletes the unit, but the container stays in podman storage, and with it podman's healthcheck timer:
+   ```bash
+   sudo podman ps -a        # rootful on bees; plain `podman ps -a` for rootless on bee
+   sudo podman rm <name>
+   ```
+   The `podman-orphan-containers` freshness check lists any that get missed.
+1. **Remove the image**, and any storage the service owned on its own (a CI build store, a separate `--root`): nothing prunes a directory that no module declares.
+1. **Remove state under `/var/lib`** once you are sure you will not want it. On bees, deleted files stay allocated for up to 30 days because of the daily snapshots.
+1. **Remove the references outside this repo**: DNS record, dashboard entries (Beszel, Home Assistant), and any freshness or liveness check.

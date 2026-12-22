@@ -14,12 +14,18 @@
 # rootless storage on every enabled host, and also in the system manager
 # when `mode = "system"`.
 #
+# Also registers a daily `podman-orphan-containers` freshness check. A
+# decommission deletes a quadlet's systemd unit but not its container, so
+# the stopped container (and podman's healthcheck timer for it) stays
+# behind. scripts/podman-orphan-containers.sh lists any container whose
+# PODMAN_SYSTEMD_UNIT names a unit that no longer exists.
+#
 # Supports two modes:
 #   - mode = "system": rootful quadlets in the system systemd manager (e.g. bees)
 #   - mode = "user":   rootless quadlets in the user systemd manager (e.g. bee)
 #
 # Requires modules/freshness-checks.nix for the `alert-failure@` template
-# (both system and user variants live there).
+# (both system and user variants live there) and for the freshness checks.
 
 {
   config,
@@ -30,6 +36,19 @@
 
 let
   cfg = config.services.homelab-podman-auto-update;
+
+  # Puts the script's tools on PATH and forwards the scope argument.
+  orphanCheck = pkgs.writeShellScript "podman-orphan-containers" ''
+    export PATH="${
+      lib.makeBinPath [
+        pkgs.podman
+        pkgs.systemd
+        pkgs.coreutils
+        pkgs.util-linux
+      ]
+    }:$PATH"
+    exec ${pkgs.runtimeShell} ${../scripts/podman-orphan-containers.sh} "$@"
+  '';
 in
 {
   options.services.homelab-podman-auto-update = {
@@ -140,6 +159,19 @@ in
             RandomizedDelaySec = "30min";
             Persistent = true;
           };
+        };
+      }
+
+      # Decommission follow-through: once a removed quadlet's unit is gone,
+      # its stopped container (and podman's healthcheck timer) is an orphan
+      # nothing else reports. See scripts/podman-orphan-containers.sh.
+      {
+        homelab.freshnessChecks.podman-orphan-containers = lib.mkDefault {
+          description = "${
+            if cfg.mode == "system" then "rootful" else "rootless"
+          } quadlet containers whose systemd unit is gone";
+          checkCommand =
+            if cfg.mode == "system" then "${orphanCheck} system" else "${orphanCheck} user ${cfg.user}";
         };
       }
     ]
