@@ -1,0 +1,10 @@
+# scripts/podman-images.keep — images that `plan` keeps although nothing on the
+# host shows an interest in them. Read by scripts/podman-images.sh (bucket:
+# declared). One reference per line; `#` starts a comment.
+#
+# Add an image here when a service runs it on demand (`podman run --rm`: no
+# container exists while the service is idle) or when only a Nix module refers
+# to it. Quadlet images do not belong here; `plan` reads those itself.
+
+# bees: comfyui.service starts this on demand (hosts/bees/comfyui.nix)
+docker.io/kyuz0/amd-strix-halo-comfyui:latest

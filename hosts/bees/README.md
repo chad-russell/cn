@@ -78,6 +78,30 @@ NFS mounts from `nas` (`192.168.20.31`, option policy in `lib/nfs-mount.nix`):
 - `/mnt/photos` ← `192.168.20.31:/pool/photos`
 - `/mnt/backups` ← `192.168.20.31:/pool/backups` (automount)
 
+### Reclaiming image space
+
+CI pulls, version bumps and decommissions leave images behind that the weekly dangling prune never touches. Don't use `podman image prune -a`: it removes every image without a container, including on-demand ones that are idle (comfyui).
+
+`scripts/podman-images.sh` splits the job in two. `plan` is read-only and writes a manifest with a reason for every image. `apply` deletes exactly the manifest's `remove` lines, after re-checking each image and refusing a manifest written for another host or storage.
+
+```bash
+sudo ./scripts/podman-images.sh plan > /tmp/images.plan                  # rootful
+./scripts/podman-images.sh plan --rootless > /tmp/images-rootless.plan
+```
+
+`plan` proposes only what a rule can justify: untagged leftovers, and old tags of a repository that is still in use or declared. Everything else unused is listed as `review` and kept. That is where judgment belongs, so have an agent do that pass:
+
+> Read `/tmp/images.plan`. For each `review` line, look in this repo (modules, `hosts/`, skills) and on the host for anything that needs the image: an on-demand service (`podman run --rm`), a CI workflow, a skill. Change the line to `remove` only when you can say why nothing needs it, and leave a short note after a `#`. Leave anything doubtful as `review`. Do not run `apply`.
+
+Then read the manifest yourself and run:
+
+```bash
+sudo ./scripts/podman-images.sh apply /tmp/images.plan --dry-run
+sudo ./scripts/podman-images.sh apply /tmp/images.plan
+```
+
+Images that nothing on the host shows an interest in but that are needed (comfyui) go in `scripts/podman-images.keep`. Space comes back over up to 30 days, because of the daily snapshots.
+
 ### Beszel (resource monitoring)
 
 - **Hub:** `beszel.service` on `127.0.0.1:8091` → `https://beszel.internal.crussell.io` (PocketBase SQLite in `/var/lib/beszel`).

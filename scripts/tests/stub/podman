@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# scripts/tests/stub/podman — stands in for podman so that
+# scripts/tests/podman-images.sh can exercise scripts/podman-images.sh without
+# touching a real storage. Put first on PATH.
+# State file ($STUB_STATE), one record per line:
+#   image <id> <created YYYY-MM-DDTHH:MM:SS> <size> <tags comma-separated or -> <parent or ->
+#   container <cid> <image-id>
+# Mirrors the behaviours the script relies on, including the refusals a real
+# podman makes without --force.
+set -euo pipefail
+state="${STUB_STATE:?STUB_STATE not set}"
+
+img_line() { grep "^image $1 " "$state" || true; }
+
+tags_json() {
+    local csv="$1" out="[" sep="" t
+    if [[ "$csv" == "-" ]]; then
+        echo "[]"
+        return
+    fi
+    IFS=',' read -ra parts <<<"$csv"
+    for t in "${parts[@]}"; do out+="$sep\"$t\""; sep=","; done
+    echo "$out]"
+}
+
+resolve() { # ref -> image id, or fail
+    local ref="$1" id created size tags parent t
+    if [[ -n "$(img_line "$ref")" ]]; then
+        echo "$ref"
+        return 0
+    fi
+    while read -r _ id created size tags parent; do
+        [[ "$tags" == "-" ]] && continue
+        IFS=',' read -ra parts <<<"$tags"
+        for t in "${parts[@]}"; do
+            if [[ "$t" == "$ref" ]]; then
+                echo "$id"
+                return 0
+            fi
+        done
+    done < <(grep '^image ' "$state" || true)
+    return 1
+}
+
+drop_line() {
+    local tmp
+    tmp="$(mktemp)"
+    grep -v "^image $1 " "$state" >"$tmp"
+    cat "$tmp" >"$state"
+    rm -f "$tmp"
+}
+
+case "${1:-}" in
+    info) echo "${STUB_DRIVER:-overlay} ${STUB_GRAPHROOT:?STUB_GRAPHROOT not set}" ;;
+    images) { grep '^image ' "$state" | awk '{print "sha256:" $2}'; grep '^ghost ' "$state" | awk '{print "sha256:" $2}'; } || true ;;
+    ps) grep '^container ' "$state" | awk '{print $2}' || true ;;
+    inspect) # --format FMT ids...
+        shift 2 # past "inspect" and "--format"
+        shift   # past the format: the stub always answers in the script's layout
+        for id in "$@"; do
+            id="${id#sha256:}"
+            if grep -q "^ghost $id " "$state"; then continue; fi # listed, but no record
+            if grep -q "^container $id " "$state"; then
+                awk -v id="$id" '$1 == "container" && $2 == id {print $3}' "$state"
+            else
+                read -r _ id created size tags parent <<<"$(img_line "$id")"
+                [[ "$parent" == "-" ]] && parent=""
+                echo "$id|${created/T/ }.000000000 +0000 UTC|$size|$(tags_json "$tags")|$parent"
+            fi
+        done
+        ;;
+    image)
+        [[ "${2:-}" == inspect ]] || {
+            echo "stub podman: unsupported: image ${2:-}" >&2
+            exit 1
+        }
+        if [[ "${3:-}" == --format ]]; then ref="$5"; else ref="$3"; fi
+        id="$(resolve "$ref")" || {
+            echo "Error: no such image: $ref" >&2
+            exit 1
+        }
+        if [[ "${3:-}" == --format ]]; then echo "$id"; else echo "{}"; fi
+        ;;
+    rmi)
+        shift
+        rc=0
+        for ref in "$@"; do
+            if ! id="$(resolve "$ref")"; then
+                echo "Error: no such image: $ref" >&2
+                rc=1
+                continue
+            fi
+            if grep -q "^container [^ ]* $id\$" "$state"; then
+                echo "Error: image $id is in use by a container" >&2
+                rc=1
+                continue
+            fi
+            read -r _ _ created size tags parent <<<"$(img_line "$id")"
+            IFS=',' read -ra parts <<<"$tags"
+            if ((${#parts[@]} > 1)); then
+                # Real podman only untags here, and only by tag name.
+                new="" found=0
+                for t in "${parts[@]}"; do
+                    if [[ "$t" == "$ref" && $found == 0 ]]; then found=1; else new+="${new:+,}$t"; fi
+                done
+                if ((found == 0)); then
+                    echo "Error: image $id is referred to by multiple tags" >&2
+                    rc=1
+                    continue
+                fi
+                drop_line "$id"
+                [[ "$parent" == "" ]] && parent="-"
+                echo "image $id $created $size $new $parent" >>"$state"
+                echo "Untagged: $ref"
+            else
+                drop_line "$id"
+                echo "Deleted: $id"
+            fi
+        done
+        exit $rc
+        ;;
+    system) echo "stub: podman system df" ;;
+    *)
+        echo "stub podman: unsupported: $*" >&2
+        exit 1
+        ;;
+esac

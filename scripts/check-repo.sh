@@ -30,9 +30,12 @@
 #      file or directory.
 #   7. Python syntax check (py_compile) on all tracked *.py scripts.
 #   8. ShellCheck (warning severity) passes on scripts/*.sh,
+#      scripts/tests/*.sh and scripts/tests/stub/podman,
 #      nebula/scripts/*.sh, hosts/homeassistant/scripts/*.sh,
 #      hosts/think/wycliffe-vpn/connect.sh, and shell scripts under
 #      hosts/think/bubblebox/files/.local/bin/.
+#   9. scripts/podman-images.sh (the only script here that deletes anything)
+#      passes its end-to-end rig against the stub podman in scripts/tests/.
 #
 # Invoke locally:
 #   nix develop -c ./scripts/check-repo.sh
@@ -701,6 +704,8 @@ echo "==> Running shellcheck -S warning on repo shell scripts..."
 shopt -s nullglob
 scripts=(
   scripts/*.sh
+  scripts/tests/*.sh
+  scripts/tests/stub/podman
   nebula/scripts/*.sh
   hosts/homeassistant/scripts/*.sh
   hosts/think/wycliffe-vpn/connect.sh
@@ -721,5 +726,18 @@ echo "    shellcheck: ${#scripts[@]} scripts passed (-S warning)"
 echo "==> Validating Justfiles..."
 just --justfile hosts/think/Justfile --list >/dev/null
 echo "    just: hosts/think/Justfile parsed cleanly"
+
+echo "==> Testing scripts/podman-images.sh against the stub podman..."
+# The rig refuses to run unless the stub is the `podman` on PATH, so this can
+# never reach a real storage. Show everything on failure, the summary on success.
+rig_log="$(mktemp)"
+trap 'rm -rf -- "${rig_log:?}" ${py_cache_dir:+"$py_cache_dir"}' EXIT
+if scripts/tests/podman-images.sh scripts/podman-images.sh >"$rig_log" 2>&1; then
+  echo "    podman-images: $(grep -c '^  ok ' "$rig_log") checks passed against the stub"
+else
+  cat "$rig_log" >&2
+  echo "ERROR: the podman-images rig failed (scripts/tests/podman-images.sh)" >&2
+  exit 1
+fi
 
 echo "All repo checks passed."
