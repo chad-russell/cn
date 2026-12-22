@@ -45,6 +45,9 @@ die() {
     echo "podman-images: $*" >&2
     exit 2
 }
+host_name() { # `hostname` is missing from some minimal PATHs (the CI runner's, for one)
+    cat /proc/sys/kernel/hostname 2>/dev/null || hostname
+}
 
 command=""
 rootless=0
@@ -240,7 +243,7 @@ do_plan() {
     done
 
     echo "# podman-images manifest v1"
-    echo "host: $(hostname)"
+    echo "host: $(host_name)"
     echo "driver: $driver"
     echo "storage: $graphroot"
     echo "created: $(date +%Y-%m-%dT%H:%M:%S%z)"
@@ -301,8 +304,8 @@ do_apply() {
         esac
     done <"$file"
     [[ -n "$m_host" && -n "$m_driver" && -n "$m_storage" ]] || die "not a podman-images manifest: $file"
-    if [[ "$m_host" != "$(hostname)" || "$m_driver" != "$driver" || "$m_storage" != "$graphroot" ]]; then
-        die "manifest was written for $m_host, $m_driver $m_storage -- this is $(hostname), $driver $graphroot"
+    if [[ "$m_host" != "$(host_name)" || "$m_driver" != "$driver" || "$m_storage" != "$graphroot" ]]; then
+        die "manifest was written for $m_host, $m_driver $m_storage -- this is $(host_name), $driver $graphroot"
     fi
     for id in ${todo[@]+"${todo[@]}"}; do
         [[ "$id" =~ ^[0-9a-f]{64}$ ]] || die "bad image id on a remove line: '$id'"

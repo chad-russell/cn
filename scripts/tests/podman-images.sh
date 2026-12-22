@@ -82,7 +82,7 @@ check "grep -q '^review $R .* local-build ' '$T/plan'" "review: localhost build"
 check "grep -q '^review $R2 .* unused ' '$T/plan'" "review: unused, no kept sibling"
 check "grep -q '^review $M .* unused ' '$T/plan'" "review: multi-tag unused image"
 check "grep -qx 'storage: $T/storage/graph' '$T/plan'" "manifest records the storage"
-check "grep -qx 'host: $(hostname)' '$T/plan'" "manifest records the host"
+check "grep -qx \"host: $(cat /proc/sys/kernel/hostname)\" '$T/plan'" "manifest records the host"
 check "grep -q 'remove: 4 images' '$T/err'" "summary counts 4 proposed"
 check '[[ $(count_images) == 12 ]]' "plan deleted nothing"
 
