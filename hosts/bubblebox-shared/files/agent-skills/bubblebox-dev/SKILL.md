@@ -123,10 +123,11 @@ podman run --rm -v "$PWD":/src -v "$HOME/.cache/bubblebox/portable-cargo":/cargo
 ```
 
 Functional check: `bubblebox doctor` (host deps), then the package-loop
-verify below against an isolated store. `scripts/verify-store-objects.sh` is
-the store-verification end-to-end check (a real package from a disposable
-cache into a disposable store; copies, never `push --stage-dir`, which
-hard-links live objects). `run` leaves its FUSE mount up: any script that
+verify below against an isolated store. The engine repo's
+`~/Code/bubblebox/scripts/verify-store-objects.sh` is the
+store-verification end-to-end check (a real package from a disposable cache
+into a disposable store; copies, never `push --stage-dir`, which hard-links
+live objects). `run` leaves its FUSE mount up: any script that
 runs `run` and then deletes its RUN_DIR must `bubblebox unmount` first, or
 `rm -rf` walks the live mount. `store/` mixes composefs objects (composefs
 digest) with `[[files]]` home blobs (plain sha256 — these skills are among
