@@ -25,7 +25,15 @@ cache). Four repos/hosts, one system:
 Wiki = documentation home: `https://git.crussell.io/chad/bubblebox/wiki/raw/<Page>`
 (Architecture, Build-and-Run, Entrypoints, Gotchas, Decisions **binding**,
 Status, Testing, feature spokes). Push doc changes via a clone of
-`ssh://git@git.crussell.io:2222/chad/bubblebox.wiki.git`.
+`ssh://git@git.crussell.io:2222/chad/bubblebox.wiki.git`. On bee that clone
+is `~/Code/bubblebox.wiki`; it can sit ahead of the site, so check
+`git log origin/main..main` there before trusting the web view.
+
+**Backlog** = the work queue. Its "Pick up a session" names the next
+unblocked ID and its **Session log** is the handoff between agents: read it
+first, and append an entry when you finish (ID, date, repo, commits, tests
+with results, unresolved risks, next unblocked ID). Check an item only after
+its tests pass.
 
 ## Hard rules
 
@@ -53,13 +61,18 @@ non-admins; admins bypass):
   item `forgejo/glen-agent-token` (Glen vault), field `API Key`
   (write:repository). Never print it; use it as `Authorization: token <tok>`
   for PR create / close / comment via the Forgejo API. Rotation: chad mints
-  via gateway or UI and updates the Pass field. Gotchas: the item TITLE
-  contains a slash, so `pass://Glen/forgejo/glen-agent-token` does NOT
-  resolve — resolve the item by full id from `pass-cli item list Glen
-  --output json`, then `pass-cli item view --vault-name Glen --item-id <id>
-  --field "API Key"`; and do NOT verify repo-scoped tokens against
-  `/api/v1/user` (needs read:user — false negative) — hit a repo endpoint
-  instead. (Legacy one-shot minting via gateway root SSH is retired.)
+  via gateway or UI and updates the Pass field. Gotchas: read it BY TITLE —
+  `pass-cli item view --vault-name Glen --item-title 'forgejo/glen-agent-token'
+  --field "API Key"` (the slash in the title is fine). On pass-cli 2.3.3 both
+  `--item-id` forms and the `pass://<share>/<id>` URI answer 400 for this item.
+  In a sandboxed shell point `TMPDIR` and `PROTON_PASS_SESSION_DIR` at a
+  writable dir and `pass-cli logout; pass-cli login` first (proton-pass skill).
+  Do NOT verify the token against `/api/v1/user` (needs read:user — false
+  negative), NOR with a GET on the public repo (200 anonymously — proves
+  nothing): the PR POST is the real check. Hand it to the request from a
+  process ENVIRONMENT (e.g. python urllib), never on a command line;
+  `curl -H @<(printf …)` did not deliver the header ("token is required").
+  (Legacy one-shot minting via gateway root SSH is retired.)
 - NEVER approve or merge own PRs — that's the human gate. Everything to
   bubblebox-pkgs main goes through a PR + chad's approval. The glen token is
   repo-write only: it cannot approve or merge, by scope.
@@ -97,13 +110,28 @@ cd ~/Code/bubblebox
 podman run --rm -v "$PWD":/src -v "$HOME/.cache/bubblebox/portable-cargo":/cargo \
   -w /src -e CARGO_HOME=/cargo -e CARGO_TARGET_DIR=/src/target-bookworm \
   docker.io/library/rust:bookworm cargo build --release --workspace
-# same invocation with `cargo test --workspace` for the suite (99 tests).
+# same invocation with `cargo test -p bubblebox` for the suite (216 tests on
+# 0.7.x). Clippy is the lint bar (clippy::all denied) but the image ships
+# without it — in one container: `sh -c 'rustup component add clippy &&
+#   cargo clippy --workspace --all-targets'` (network, ~20 s; each container
+#   is fresh, so "no warnings" from a run that skipped the install is not a pass).
+# A test that needs the host's composefs-info (object-digest differential):
+#   add `-v /nix/store:/nix/store:ro` and
+#   `-e BUBBLEBOX_TEST_COMPOSEFS_INFO=$(readlink -f $(command -v composefs-info))`.
 # Binaries land side-by-side in target-bookworm/release/{bubblebox,bubblebox-fuse}
 # (exe-adjacent FUSE resolution — no env var needed).
 ```
 
 Functional check: `bubblebox doctor` (host deps), then the package-loop
-verify below against an isolated store. Read wiki Gotchas before touching
+verify below against an isolated store. `scripts/verify-store-objects.sh` is
+the store-verification end-to-end check (a real package from a disposable
+cache into a disposable store; copies, never `push --stage-dir`, which
+hard-links live objects). `run` leaves its FUSE mount up: any script that
+runs `run` and then deletes its RUN_DIR must `bubblebox unmount` first, or
+`rm -rf` walks the live mount. `store/` mixes composefs objects (composefs
+digest) with `[[files]]` home blobs (plain sha256 — these skills are among
+them): never audit or sweep it by directory walk (wiki Gotchas #15).
+Read wiki Gotchas before touching
 mount/FUSE code. Cache-specific loops: wiki Testing page. `bubblebox plan
 [--refresh] [--json]` is the read-only dry-run of apply (packages, wrappers,
 files, units, would-be generation id; exits 1 when apply would fail) — use it
