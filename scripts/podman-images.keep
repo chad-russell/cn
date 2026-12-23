@@ -8,3 +8,6 @@
 
 # bees: comfyui.service starts this on demand (hosts/bees/comfyui.nix)
 docker.io/kyuz0/amd-strix-halo-comfyui:latest
+
+# bees: llama-server@<model>.service starts this on demand (hosts/bees/llama-server.nix)
+docker.io/kyuz0/amd-strix-halo-toolboxes:vulkan-radv
