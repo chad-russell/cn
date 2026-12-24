@@ -517,20 +517,21 @@ status:
 # .gguf extension. Only ONE model runs at a time (single :8888). Full ops
 # guide: strix-halo-llm-serving skill; module: hosts/bees/llama-server.nix.
 #
-#   cjust llama           # start default model (Qwen3.8-27B), wait for :8888
+#   cjust llama           # start default model (Gemma 4 31B), wait for :8888
 #   cjust llama stop      # stop default model (frees VRAM immediately)
 #   cjust llama status    # which model is running + systemd status
 #   cjust llama models    # list GGUFs on bees (valid instance names)
-#   cjust llama start L3.3-MS-Nevoria-70b-Q4_K_M    # start a different model
+#   cjust llama start <other-gguf-basename>  # start a different model
 #
+# While a model is loaded, llama.cpp's own web UI is at http://10.10.0.6:8888/
 # Override the target with BEES=user@host (default crussell@10.10.0.6).
 
 # Start/stop/restart/status the on-demand llama-server on bees over SSH.
 # `start` refuses if a DIFFERENT model is already loaded (only one fits :8888)
 # and then polls /v1/models until the server answers — loading the GGUF into
-# VRAM takes ~30-60s for the 27B, so expect a short wait.
+# VRAM takes ~10s warm for the 31B, so expect a short wait.
 [group('bees')]
-llama action="start" model="Qwen3.8-27B-UD-Q6_K_XL":
+llama action="start" model="gemma-4-31B-it-uncensored-heretic-Q6_K":
     #!/usr/bin/env bash
     set -euo pipefail
     BEES="${BEES:-crussell@10.10.0.6}"
@@ -576,6 +577,7 @@ llama action="start" model="Qwen3.8-27B-UD-Q6_K_XL":
       if curl -sf "http://${host}:8888/v1/models" >/dev/null 2>&1; then
         echo "==> serving on http://${host}:8888/v1 :"
         curl -sf "http://${host}:8888/v1/models"; echo
+        echo "==> web UI: http://${host}:8888/"
         exit 0
       fi
       sleep 2
