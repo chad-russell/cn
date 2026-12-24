@@ -19,8 +19,8 @@ done
 echo "==> Running structural repo hygiene checks..."
 python3 -B -m scripts.repo_checks
 
-echo "==> Testing repo checks against temporary fixtures..."
-python3 -B -m unittest scripts.tests.test_repo_checks
+echo "==> Running offline Python tests..."
+python3 -B -m unittest discover -s scripts/tests
 
 echo "==> Running Python syntax check (py_compile) on tracked *.py files..."
 mapfile -t py_files < <(git ls-files '*.py')
