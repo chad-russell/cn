@@ -431,7 +431,6 @@ declare -a BB_STALE=()
 declare -a BB_STATUS=()
 declare -a BB_STALE_DETAILS=()
 BUBBLEBOX_SKIPPED_REASON=""
-declare -A BUBBLEBOX_INDEX_CACHE=()
 
 declare -a GLOO_IDS=()
 declare -a GLOO_STATUS=()
@@ -642,24 +641,15 @@ extract_profile_lock_packages() {
 fetch_bubblebox_index_digest() {
   local cache_url="$1"
   local pkg_name="$2"
-  local key="${cache_url}|${pkg_name}"
-
-  if [[ -v "BUBBLEBOX_INDEX_CACHE[$key]" ]]; then
-    printf '%s\n' "${BUBBLEBOX_INDEX_CACHE[$key]}"
-    return 0
-  fi
-
   local body digest
   if body="$(curl -fsSL --connect-timeout 5 --max-time 10 -H "User-Agent: cn-check-updates" "${cache_url}/index/${pkg_name}" 2>/dev/null)"; then
     digest="$(printf '%s' "$body" | tr -d '[:space:]')"
     if [[ "$digest" =~ ^[0-9a-fA-F]{64}$ ]]; then
-      BUBBLEBOX_INDEX_CACHE["$key"]="$digest"
       printf '%s\n' "$digest"
       return 0
     fi
   fi
 
-  BUBBLEBOX_INDEX_CACHE["$key"]=""
   return 1
 }
 
@@ -682,6 +672,8 @@ check_bubblebox_locks() {
   local lock_file label pkg_count stale_count err_count
   local pkg_name locked_digest cache_url latest_digest stale_list status
   local -a stale_names=()
+  local key
+  local -A index_cache=()
 
   for lock_file in "${lock_files[@]}"; do
     [[ -f "$lock_file" ]] || continue
@@ -698,7 +690,11 @@ check_bubblebox_locks() {
     while IFS=$'\t' read -r pkg_name locked_digest cache_url; do
       [[ -n "$pkg_name" ]] || continue
       pkg_count=$((pkg_count + 1))
-      latest_digest="$(fetch_bubblebox_index_digest "$cache_url" "$pkg_name" || true)"
+      key="${cache_url}|${pkg_name}"
+      if [[ ! -v "index_cache[$key]" ]]; then
+        index_cache[$key]="$(fetch_bubblebox_index_digest "$cache_url" "$pkg_name")" || index_cache[$key]=""
+      fi
+      latest_digest="${index_cache[$key]}"
       if [[ -z "$latest_digest" ]]; then
         err_count=$((err_count + 1))
       elif [[ "${locked_digest,,}" != "${latest_digest,,}" ]]; then
