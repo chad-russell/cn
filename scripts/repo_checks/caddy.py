@@ -9,10 +9,8 @@ def check_routes(root: Path, meta_ips: dict[str, str], errors: list[str]) -> Non
     service_map_text = service_map_path.read_text(encoding="utf-8")
     caddy_hosts: dict[str, set[str]] = {}
 
-
     def record_host(hostname: str, source: str) -> None:
         caddy_hosts.setdefault(hostname, set()).add(source)
-
 
     caddyfile_path = root / "hosts" / "bees" / "caddy" / "Caddyfile"
     depth = 0
@@ -28,7 +26,8 @@ def check_routes(root: Path, meta_ips: dict[str, str], errors: list[str]) -> Non
         depth += code.count("{") - code.count("}")
 
     routes_dir = root / "hosts" / "bees" / "caddy" / "routes"
-    for route_file in sorted(routes_dir.rglob("*.caddy")):
+    routes = sorted(routes_dir.rglob("*.caddy"))
+    for route_file in routes:
         rel_route = route_file.relative_to(root).as_posix()
         for line in route_file.read_text(encoding="utf-8").splitlines():
             code = line.split("#", 1)[0].strip()
@@ -67,7 +66,7 @@ def check_routes(root: Path, meta_ips: dict[str, str], errors: list[str]) -> Non
                 )
         print(f"    service-map: {len(caddy_hosts)} Caddy route hostnames verified against docs/service-map.md")
 
-    check_syntax(root, [caddyfile_path] + sorted(routes_dir.rglob("*.caddy")), meta_ips, errors)
+    check_syntax(root, [caddyfile_path, *routes], meta_ips, errors)
 
 
 def check_syntax(
