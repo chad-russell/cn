@@ -46,7 +46,7 @@ Dev host running the local Nebula lighthouse, Hermes Agent, and rootless user qu
 - **Local agent-shell `sudo`:** `PATH` in local agent shells lacks `/run/wrappers/bin`, so bare `sudo` resolves to the unwrapped store binary and fails with a setuid error. Always call `/run/wrappers/bin/sudo`.
 - **Self-deploy bounce:** Activating a new generation on `bee` can restart services hosting the active session. Use `~/Code/cn/scripts/deploy.sh bee` (schedules activation via `systemd-run` over root SSH); see [docs/change-workflow.md](../../docs/change-workflow.md).
 - **Primary group rule for rootless podman:** Services that spawn rootless podman as `crussell` (`hermes-agent`, `hermes-serve`) must keep primary `Group = "users"` and put `hermes` in `SupplementaryGroups`, or `newuidmap`/`newgidmap` fails with exit 125.
-- **HERMES_HOME must not be group-writable:** `/var/lib/hermes/.hermes` is `2750`, not the hermes-agent module's `2770` — `hosts/bee/hermes.nix` overrides both the module's tmpfiles rule and the `chmod` in its activation. Hermes refuses to drive a gateway whose state directory is group-writable, and that one check backs `hermes chat`, the desktop's SSH attach, and the relay inside `hermes-serve`. When remote clients connect over HTTP and drop on the WebSocket (code 4513), check `session_relay.state` on `http://10.10.0.12:9119/api/status` and the directory's mode.
+- **HERMES_HOME must not be group-writable:** `/var/lib/hermes/.hermes` is `2750`, not the hermes-agent module's `2770` — `hosts/bee/hermes/state.nix` overrides both the module's tmpfiles rule and the `chmod` in its activation. Hermes refuses to drive a gateway whose state directory is group-writable, and that one check backs `hermes chat`, the desktop's SSH attach, and the relay inside `hermes-serve`. When remote clients connect over HTTP and drop on the WebSocket (code 4513), check `session_relay.state` on `http://10.10.0.12:9119/api/status` and the directory's mode.
 - **WoL watcher during planned maintenance:** Stop `wol-watch.timer` before deliberately shutting down `bees` or `nas`, or `bee` will wake them back up ~6 minutes later.
 - **Home-directory layout:** Nothing ad-hoc under `~crussell` — see [docs/home-directory-layout.md](../../docs/home-directory-layout.md).
 
@@ -55,8 +55,8 @@ Dev host running the local Nebula lighthouse, Hermes Agent, and rootless user qu
 All paths are relative to `hosts/bee/`; `configuration.nix` imports each host module.
 
 - `configuration.nix` — host config, local Nebula lighthouse
-- `hermes.nix` — Hermes Agent (`hermes-agent`, `hermes-serve`, checkpoint prune)
-- `hermes-prune-models.py` — `hermes.nix` activation helper: on switch, drops provider models from `config.yaml` that Nix no longer declares (the upstream module's config merge only ever adds keys, so retired models would stay listed forever)
+- `hermes.nix` — gateway settings, credentials and unit overrides. Under `hermes/`: `models.nix` (routing), `state.nix` (permissions and activation), `serve.nix` (remote API), `maintenance.nix` (log rotation and checkpoint pruning)
+- `hermes-prune-models.py` — `hermes/state.nix` activation helper: on switch, drops provider models from `config.yaml` that Nix no longer declares (the upstream module's config merge only ever adds keys, so retired models would stay listed forever)
 - `disk-config.nix` — NVMe disk layout
 - `backup.nix` — Restic backup to NAS + S3
 - `tailscale.nix` — on-demand Tailscale
