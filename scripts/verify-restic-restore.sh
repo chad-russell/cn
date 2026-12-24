@@ -177,26 +177,30 @@ if [[ -z "$SNAP_ID" ]]; then
 fi
 echo "    snapshot: ${SNAP_ID} (${SNAP_TIME})"
 
-echo "==> Discovering SQLite databases in snapshot ${SNAP_ID}..."
-mapfile -t DB_CANDIDATES < <(
-  restic ls --json "$SNAP_ID" \
-    | jq -r 'select(.struct_type == "node" and .type == "file") | .path' \
-    | grep -E '\.(db|sqlite|sqlite3)$' \
-    | sort -u || true
-)
-
-if [[ ${#DB_CANDIDATES[@]} -eq 0 ]]; then
-  echo "WARN: no *.db/*.sqlite/*.sqlite3 files found in snapshot ${SNAP_ID}"
-  exit 0
-fi
-echo "    found ${#DB_CANDIDATES[@]} candidate file(s)"
-
 WORKDIR="$(mktemp -d "${TMPDIR:-/tmp}/restic-restore-drill.XXXXXX")"
 chmod 0700 "$WORKDIR"
 cleanup() {
   rm -rf "$WORKDIR"
 }
 trap cleanup EXIT
+
+echo "==> Discovering SQLite databases in snapshot ${SNAP_ID}..."
+# Check the pipeline before consuming its output: restic can fail mid-listing.
+if ! restic ls --json "$SNAP_ID" \
+    | jq -r 'select(.struct_type == "node" and .type == "file")
+             | .path | select(endswith(".db") or endswith(".sqlite") or endswith(".sqlite3"))' \
+    | sort -u >"$WORKDIR/candidates"; then
+  notify_failure "Failed to list databases in snapshot ${SNAP_ID}"
+  echo "ERROR: failed to list databases in snapshot ${SNAP_ID}" >&2
+  exit 1
+fi
+mapfile -t DB_CANDIDATES <"$WORKDIR/candidates"
+if [[ ${#DB_CANDIDATES[@]} -eq 0 ]]; then
+  notify_failure "No SQLite candidates in snapshot ${SNAP_ID}"
+  echo "ERROR: no *.db/*.sqlite/*.sqlite3 files found in snapshot ${SNAP_ID}" >&2
+  exit 1
+fi
+echo "    found ${#DB_CANDIDATES[@]} candidate file(s)"
 
 declare -a INCLUDE_ARGS=()
 for p in "${DB_CANDIDATES[@]}"; do
