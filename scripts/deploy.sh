@@ -10,17 +10,11 @@
 # What it does:
 #   1. Reads deployable hosts and Nebula addresses from `.#deployTargets`
 #      (single source of truth in lib/host-meta.nix — no hardcoded IPs)
-#   2. Verifies local checkout does not have unmerged commits ahead of
-#      origin/main (main is branch-protected; changes go through PRs)
+#   2. Warns about local commits ahead of origin/main
 #   3. SSHes into bees (the deploy origin), fast-forwards ~/Code/cn to
 #      origin/main, runs `nix run .#deploy -- <hosts>` fully detached so it
 #      survives session drops
 #   4. Tails the log on bees until done, reporting success/failure here
-#
-# bee self-deploy bounce trap: activating a new generation on bee restarts
-# hermes-agent, killing a session running on bee. We detect this case and
-# schedule the activation via `systemd-run` from root SSH on bee so the
-# switch completes independently.
 
 set -euo pipefail
 
@@ -39,8 +33,6 @@ TARGETS_JSON="$(nix eval --json "${CN_DIR}#deployTargets")"
 mapfile -t VALID_HOSTS < <(printf '%s' "$TARGETS_JSON" | jq -r 'keys | sort[]')
 
 BEES_SSH="$(printf '%s' "$TARGETS_JSON" | jq -r '.bees.target')"
-BEE_NEBULA="$(printf '%s' "$TARGETS_JSON" | jq -r '.bee.nebula')"
-BEE_ROOT_SSH="root@${BEE_NEBULA}"
 
 # ── Validate args ─────────────────────────────────────────────────────────────
 if [[ ${#HOSTS[@]} -eq 0 ]]; then
@@ -73,11 +65,7 @@ if [[ "$AHEAD" -gt 0 ]]; then
     echo "    Open and merge a PR first (main is branch-protected); deploying current origin/main." >&2
 fi
 
-# ── Step 2: Detect bee self-deploy ────────────────────────────────────────────
-DEPLOYING_BEE=0
-for h in "${HOSTS[@]}"; do [[ "$h" == "bee" ]] && DEPLOYING_BEE=1; done
-
-# ── Step 3: Kick off detached deploy on bees ──────────────────────────────────
+# ── Step 2: Kick off detached deploy on bees ──────────────────────────────────
 echo "  starting deploy on bees (${BEES_SSH}, log: bees:${LOG}) …"
 
 # NB: args MUST be single-quoted inside the remote command string — ssh
@@ -85,17 +73,19 @@ echo "  starting deploy on bees (${BEES_SSH}, log: bees:${LOG}) …"
 # "gateway bees" arrives as two words and HOSTS_STR=$2 silently keeps
 # only "gateway" (multi-host deploys ran just the first host, false green).
 ssh -o IdentitiesOnly=yes -o ConnectTimeout=10 "$BEES_SSH" "bash -s -- '$LOG' '$HOSTS_STR'" << 'REMOTE'
+set -eu
 LOG="$1"
 HOSTS_STR="$2"
 cd ~/Code/cn
-# Always fetch first so a checkout sitting at a stale origin/main ref never
-# skips pulling new merges.
-git fetch --quiet origin
-LOCAL=$(git rev-parse HEAD)
-REMOTE_REV=$(git rev-parse origin/main)
-if [[ "$LOCAL" != "$REMOTE_REV" ]]; then
-    git checkout --quiet main
-    git pull --ff-only origin main
+git fetch --quiet origin main
+if [[ $(git branch --show-current) != main ]] || ! git diff --quiet HEAD --; then
+    echo 'ERROR: expected a clean main checkout on bees' >&2
+    exit 1
+fi
+git merge --ff-only origin/main
+if [[ $(git rev-parse HEAD) != "$(git rev-parse origin/main)" ]]; then
+    echo 'ERROR: main on bees is ahead of origin/main' >&2
+    exit 1
 fi
 # Detach fully — survives SSH disconnect and any session drop on bee
 setsid nohup bash -c "nix run .#deploy -- ${HOSTS_STR} >'${LOG}' 2>&1; echo EXIT:\$? >>'${LOG}'" </dev/null >/dev/null 2>&1 &
@@ -105,7 +95,7 @@ REMOTE
 echo "  tailing log — Ctrl-C is safe, deploy continues on bees regardless"
 echo ""
 
-# ── Step 4: Tail log from bees until done ─────────────────────────────────────
+# ── Step 3: Tail log from bees until done ─────────────────────────────────────
 LAST_LINE=0
 DONE=0
 for _ in $(seq 1 360); do   # max 30 min (360 × 5s)
@@ -138,34 +128,3 @@ fi
 
 echo ""
 echo "✓ All hosts deployed [${HOSTS_STR}]"
-
-# ── Step 5: bee self-deploy bounce ────────────────────────────────────────────
-# If bee was in the host set, bees pushed the new closure to bee's Nix store
-# but the activation (switch-to-configuration) kills hermes-agent — i.e. kills
-# a session running on bee. Schedule it via systemd-run from root SSH on bee
-# so it runs independently of whether this session survives.
-if [[ $DEPLOYING_BEE -eq 1 ]]; then
-    echo ""
-    echo "  bee was in the deploy set — scheduling activation via systemd-run …"
-    echo "  (hermes-agent will restart; this session may drop — that's expected)"
-
-    # The newest system-*-link on bee is the just-built generation.
-    # NB: -d is required — without it ls lists the symlink's TARGET dir.
-    NEW_GEN=$(ssh -o IdentitiesOnly=yes -o ConnectTimeout=8 "$BEE_ROOT_SSH" \
-        "ls -dt /nix/var/nix/profiles/system-*-link | head -1 | xargs readlink -f" 2>/dev/null || true)
-
-    if [[ -z "$NEW_GEN" ]]; then
-        echo "  ⚠ could not determine new generation path on bee — activate manually:" >&2
-        echo "    ssh ${BEE_ROOT_SSH} systemd-run --collect /nix/store/<gen>/bin/switch-to-configuration switch" >&2
-    else
-        echo "  new generation: $NEW_GEN"
-        ssh -o IdentitiesOnly=yes -o ConnectTimeout=8 "$BEE_ROOT_SSH" \
-            "systemd-run --collect --unit=cn-switch-bee \
-             '${NEW_GEN}/bin/switch-to-configuration' switch" \
-        && echo "  activation scheduled ✓ (hermes will restart shortly)" \
-        || echo "  ⚠ failed to schedule — activate manually on bee" >&2
-    fi
-fi
-
-echo ""
-echo "Done."
