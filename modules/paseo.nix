@@ -5,6 +5,8 @@
 #   - Runs `paseo-server` as a lingering systemd user service (`paseo.service`)
 #     for crussell, loading shared agenix provider/Forgejo tokens via
 #     EnvironmentFile and putting bubblebox + Nix harness CLIs on PATH.
+#   - Sets `PODMAN_NO_PAUSE_PROCESS=1` for agent shells, so the disposable
+#     Podman stores agent scripts build leave no pause process behind.
 #   - Listens on loopback (`127.0.0.1:6767`) as the primary listener (so boot
 #     never races `nebula@homelab.service`, and local CLI + `ssh://` remote
 #     connections + Paseo Desktop auto-attach work out of the box) plus the
@@ -128,6 +130,15 @@ in
         # by bubblebox user/system bins (gh, delta, lazygit, agent-browser),
         # cargo bin, and the NixOS system profile (claude, codex, opencode, fj, git, just).
         PATH = lib.mkForce "/run/wrappers/bin:${crussellHome}/.local/bin:/usr/local/bin:${crussellHome}/.cargo/bin:/run/current-system/sw/bin";
+        # Rootless Podman starts a `podman pause` process for every store, and
+        # nothing ends it: not the command that started it, a later command,
+        # `prune` or `system reset`. Agent scripts build a disposable store each
+        # time they run, and with this user manager lingering, every one stayed
+        # behind for good (fifteen from one evening of sessions, 2026-12-24).
+        # Set on the daemon so every agent shell inherits it: Podman then keeps
+        # namespace handles instead and starts no pause process. Other units,
+        # the default store included, are untouched.
+        PODMAN_NO_PAUSE_PROCESS = "1";
       }
       // lib.optionalAttrs (cfg.hostnames != [ ]) {
         PASEO_HOSTNAMES = lib.concatStringsSep "," cfg.hostnames;
