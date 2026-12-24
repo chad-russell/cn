@@ -37,13 +37,13 @@ Job shells execute as `crussell` on bees (host-exec runner, per-host override in
 Standard deploy — use the helper script from bee (or bees):
 
 ```bash
-~/Code/cn/scripts/deploy.sh bee          # push local commits, build+switch bee
+~/Code/cn/scripts/deploy.sh bee          # build+switch bee from origin/main
 ~/Code/cn/scripts/deploy.sh bees         # build+switch bees (local switch on bees)
 ~/Code/cn/scripts/deploy.sh bee bees     # multiple at once
 ~/Code/cn/scripts/deploy.sh gateway      # build on bees, push closure to gateway
 ```
 
-The script handles: push-before-pull sequencing (no "local commit not on bees" failures), fully detached deploy so session drops don't abort the build, log tailing with pass/fail detection, and the bee self-deploy bounce trap (schedules the activation via `systemd-run` from root SSH on bee so it survives a hermes-agent restart mid-switch).
+The helper fast-forwards a clean `main` on bees to `origin/main`. It stops if that checkout is on another branch, has tracked changes, or contains unmerged commits. It runs the deploy app detached on bees and tails its log, so a session restart on bee only interrupts the log viewer.
 
 Manual fallback (raw commands on bees):
 
