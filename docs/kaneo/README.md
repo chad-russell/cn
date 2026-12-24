@@ -107,11 +107,25 @@ the volume's first init.
 - **Freshness check:** `homelab.freshnessChecks.kaneo-db` alerts on
   Discord `#infra` if the newest dump is older than 36 h (or missing).
 - **Restic:** `/var/lib/kaneo` is in the bees backup paths
-  (`hosts/bees/backup.nix`); the postgres volume itself is covered by
-  the `/var/lib/containers/storage/volumes` path.
-- Restore sketch (fresh bees): bring the quadlets up with an empty
-  volume, `gunzip -c kaneo-pgdump-<ts>.sql.gz | podman exec -i
-  kaneo-postgres psql -U kaneo -d kaneo`, then restart `kaneo.service`.
+  (`hosts/bees/backup.nix`). The live `kaneo_postgres_data` volume is
+  explicitly excluded. [Stage a logical dump](../recovery.md#restore-into-a-private-directory)
+  and test it with `gzip -t` before import.
+- On replacement `bees`, preserve any existing database and keep `kaneo.service`
+  and the dump timer stopped. Start **only** `kaneo-postgres.service` with the
+  original environment and a fresh volume. Confirm the `kaneo` database is
+  empty. Import a trusted dump as root in Bash:
+
+  ```bash
+  set -euo pipefail
+  read -rp 'Staged Kaneo SQL gzip path: ' dump
+  gzip -t "$dump"
+  gzip -dc "$dump" | podman exec -i kaneo-postgres psql -X -v ON_ERROR_STOP=1 -U kaneo -d kaneo
+  podman exec kaneo-postgres psql -X -U kaneo -d kaneo -c '\dt'
+  ```
+
+  On failure keep the app stopped and retry in a fresh database. On success
+  verify expected tables, start `kaneo.service` (runs migrations), check login
+  and an existing project, then resume the timer.
 
 ## Upgrades
 

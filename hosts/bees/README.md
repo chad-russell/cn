@@ -48,7 +48,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `bubblebox-mount.service` + `bubblebox-system-apply.service` + `bubblebox-system-check.timer` | system | boot + on switch + daily | Runs `bubblebox --system` (`hosts/bees/system-bubblebox/`, inheriting `hosts/system-bubblebox/`): kernel composefs mounts at `/run/bubblebox/<pkg>`, 0 ms direct-exec symlinks in `/usr/local/bin`, rootful quadlets (`linkding`, `papra`, `excalidraw`, media stack, `kaneo`, `zot`, `immich`), and daily drift/update checks (`modules/bubblebox-host.nix`) |
 | `e610-link-watchdog.timer` | system | timer every 2 min | Bounces `enp196s0f1` on 5 missed pings; single warm reboot per episode at 10 misses (Intel E610 firmware wedge mitigation) |
 | `gateway-watch.timer` | system | timer every 2 min | Reverse liveness probe for `gateway` (Nebula `10.10.0.2` + `https://git.crussell.io/api/v1/version`); alerts Discord `#infra` after 3 misses (~6 min) |
-| `forgejo-backup-pull.timer` | system | nightly | Pulls gateway Forgejo dumps into bees restic scope ([docs/forgejo-backup/](../../docs/forgejo-backup/README.md)) |
+| `forgejo-dump-pull.timer` | system | nightly | Pulls gateway Forgejo dumps into bees restic scope ([docs/forgejo-backup/](../../docs/forgejo-backup/README.md)) |
 | `beszel-agent.service` | system | outbound WebSocket | Local host metrics agent |
 | `restic-backups-*.timer` | system | daily | Restic backups to NAS `/mnt/backups` + AWS S3 |
 | `podman-auto-update.timer` | system | nightly | Updates system quadlets labeled `AutoUpdate=registry` |

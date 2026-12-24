@@ -2,7 +2,7 @@
 
 This directory holds one live file: `excludes`, the list of what think's
 restic backup skips. The backup itself is NixOS config,
-[`services.restic.backups.think`](../backup.nix).
+[`services.homelab-backup`](../backup.nix) via the [shared module](../../../modules/restic-backup.nix).
 
 ## What runs
 
@@ -10,13 +10,14 @@ S3-only restic backup of `/home/crussell`: a daily backup plus forget/prune
 (`--keep-daily 30 --keep-monthly 12`), and a weekly integrity check that
 reads 5% of the repo. Failures notify Discord `#infra`.
 
-- Units: `restic-backups-think.service` / `.timer`,
-  `restic-backups-think-check.service` / `.timer`.
+- Units: `restic-backups-homelab-s3.service` / `.timer`,
+  `restic-checks-homelab-s3.service` / `.timer`.
 - Repository: `s3:https://s3.us-east-2.amazonaws.com/crussell-restic-backups/think`
-  (defined once, in `backup.nix`).
+  (built from bucket, region and host name in the shared module).
 - Credentials: agenix, `secrets/restic-password-think.age` and
   `secrets/restic-s3-credentials.age`, decrypted to `/run/agenix/`.
-- Identity: `~/.config/age/key.txt`, the fleet age key
+- System identity: `/etc/ssh/ssh_host_ed25519_key`. User Bubblebox secrets
+  use `~/.config/age/key.txt`, the admin age key
   ([secrets/README.md](../../../secrets/README.md)).
 
 **S3-only by design.** The laptop roams, and NFS-to-NAS is fragile off the home
@@ -45,8 +46,8 @@ Nothing to re-run after an edit: commit, merge, and apply on the laptop
 
 ```bash
 # run a backup right now
-sudo systemctl start restic-backups-think.service
-sudo journalctl -u restic-backups-think.service -f
+sudo systemctl start restic-backups-homelab-s3.service
+sudo journalctl -u restic-backups-homelab-s3.service -n 50
 
 # the timers
 systemctl list-timers 'restic-*'
@@ -63,29 +64,14 @@ restic ls latest
 restic stats --mode raw-data
 ```
 
-If you prefer to run the system unit's root-only binary and `/var/cache/restic-backups-think`
-cache directly:
+The NixOS wrapper selects the same repository and credentials as the system unit:
 
 ```bash
-R=$(systemctl show -p ExecStart --value restic-backups-think.service \
-  | sed -n 1p | sed -E 's/^.*path=([^ ;]+).*$/\1/')
-sudo systemd-run --pipe --wait --collect --quiet \
-  -p EnvironmentFile=/run/agenix/restic-s3-credentials \
-  -p Environment="RESTIC_REPOSITORY=s3:https://s3.us-east-2.amazonaws.com/crussell-restic-backups/think RESTIC_PASSWORD_FILE=/run/agenix/restic-password RESTIC_CACHE_DIR=/var/cache/restic-backups-think" \
-  "$R" snapshots
+sudo /run/current-system/sw/bin/restic-homelab-s3 snapshots --latest 5
 ```
 
-The last word is any restic subcommand: `snapshots`, `ls latest`,
-`stats --mode raw-data`, `forget <snapshot-id> --prune`. For a restore, make
-the target first and pass it more arguments (`"$R" restore --target
-/var/tmp/restore latest`); restic will not create the target itself.
-
-## Notes
-
-- The restic cache is `/var/cache/restic-backups-think` (the unit sets
-  `RESTIC_CACHE_DIR`; a transient unit has no `$HOME`, hence passing it).
-  Deleting it only slows the next run.
-- Not in the backup, and not in the repo either: the Nebula certs in
-  `/etc/nebula`, the NetworkManager profiles, the SSH host keys and the
-  Bluetooth pairings. They are hand-placed state, listed in
-  [hosts/think/README.md](../README.md), "Disk layout".
+For a restore, [stage a copy](../../../docs/recovery.md#restore-into-a-private-directory)
+of the needed paths under `/home/crussell`. For a lost laptop, use the
+[independent recovery procedure](../../../docs/recovery.md#when-the-source-host-is-gone)
+with `host=think`. See [reinstall](../README.md#reinstall) for SSH host keys,
+Nebula rekeying, Wi-Fi and Bluetooth state.

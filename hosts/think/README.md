@@ -10,7 +10,7 @@ NixOS system configuration and bubblebox user layer for `think` (Intel Core Ultr
 | Session | GDM + GNOME only |
 | Nebula | native `nebula@homelab`, `10.10.0.10` |
 | Tailscale | native `services.tailscale`, on demand (disabled at boot) |
-| Backup | `restic-backups-think.timer` (daily S3) + `restic-backups-think-check.timer` (weekly) |
+| Backup | `restic-backups-homelab-s3.timer` (daily S3) + `restic-checks-homelab-s3.timer` (weekly) |
 | Coding agents | local CLIs via `modules/ai-harnesses.nix` (`codex`, `claude-code`, `opencode`, `antigravity-cli`, `cursor-cli`, `forgejo-cli`) + `/run/agenix/*` secrets (`~/.local/share/forgejo-cli/keys.json` included) |
 | Hermes Desktop | upstream v1.0 Electron app, Nix-packaged from the `hermes-agent` flake input ([`hermes-desktop.nix`](hermes-desktop.nix)) — a client for the agent on `bee` ([Hermes Desktop](#hermes-desktop)) |
 | Paseo | local headless lingering user daemon (`paseo.service`, `127.0.0.1:6767` + `10.10.0.10:6767`, API/WSS at `paseo-think.internal.crussell.io`, Nebula-only, relay off, `modules/paseo.nix`) + Nix-packaged Paseo Desktop Electron app ([`paseo-desktop.nix`](paseo-desktop.nix)) pinned to the same `paseo` flake rev as `bees` and `bee` |
@@ -149,7 +149,7 @@ NixOS does not manage these; a rebuild leaves them alone, and a reinstall must r
 
 | Path | What | On a reinstall |
 |---|---|---|
-| `~/.config/age/key.txt` | admin age identity (for bubblebox user-level `[[secrets]]` and re-encrypting `secrets/*.age`) | copy from `bees`; see `secrets/README.md` |
+| `~/.config/age/key.txt` | admin age identity (for bubblebox user-level `[[secrets]]` and re-encrypting `secrets/*.age`) | restore securely from an independent copy; see [recovery kit](../../docs/recovery.md#prepare-while-healthy) |
 | `/etc/NetworkManager/system-connections` | Wi-Fi profiles and secrets | rejoin networks or restore |
 | `/etc/ssh/ssh_host_*_key` | SSH host keys (ed25519 key is also think's agenix identity, including Nebula `thinkpad.key.age`) | regenerate; update `known_hosts` elsewhere and `secrets/secrets.nix` + `nebula/pki/secrets.nix` + re-encrypt |
 | `/var/lib/bluetooth` | Bluetooth pairings | pair again |

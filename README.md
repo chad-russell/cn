@@ -4,6 +4,11 @@ Unified NixOS configurations for my homelab infrastructure — one flake, every
 machine: home servers, the public ingress VPS, the NAS, and a NixOS
 laptop, all tied together by a Nebula overlay network.
 
+**Something down? [Start with the recovery guide](docs/recovery.md).** It covers
+console and LAN access, missing storage, rollback, and restoring data without
+Forgejo or an agent. While healthy, [prepare an offline kit](docs/recovery.md#prepare-while-healthy).
+For an individual app, find its host, unit and port in the [service map](docs/service-map.md).
+
 **Source of truth:** `flake.nix`, `hosts/*/*.nix`, `modules/*.nix`, and live
 host state. Prefer these over older docs when facts disagree. Agent-facing
 operating guide: [AGENTS.md](AGENTS.md), a hub that links to per-host
@@ -52,9 +57,10 @@ the home WAN.
 
 - **Origin is Forgejo** (`git.crussell.io/chad/cn`). GitHub `chad-russell/cn`
   is an automatic push mirror — never push to GitHub directly.
-- PRs run `ci.yml` (nix flake check + treefmt); merging to `main` triggers
+- PRs run `ci.yml` (formatting, repo tests and NixOS builds); merging to `main` triggers
   `deploy.yml` to auto-deploy.
 - Deploy by hand with `nix run .#deploy -- <host>` **from `bees`** (the deploy
   origin).
 - Formatting: `treefmt` (nixfmt RFC 166, via `nix develop -c treefmt --ci`).
 - Secrets: agenix — never commit plaintext.
+- [Change workflow and rollback](docs/change-workflow.md) · [Add or retire a service](docs/adding-a-service.md) · [Secrets and host replacement](secrets/README.md)

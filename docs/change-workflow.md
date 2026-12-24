@@ -20,7 +20,7 @@ Infrastructure changes go through Forgejo Actions (`.forgejo/workflows/`):
 1. **Branch + PR.** Push a branch, open a PR against `main` — agents through the API; with Chad's own login, `tea pr create --repo chad/cn --base main --head <branch> ...`.
 2. **PR checks** (`ci.yml`, bees runner, `nix-host` label): `treefmt --ci`, `scripts/check-repo.sh`, then `nix flake check` — the flake's checks BUILD every host toplevel, so this is a real build gate, incremental on bees's persistent store. Branch protection on `main` requires the check before merging.
 3. **Merge → deploy** (`deploy.yml`): evaluates all deployable host toplevels in one `nix eval --json .#deployToplevels` call and compares each outPath against `readlink /run/current-system` on the target; deploys only where they differ (a `modules/` change fans out to every host it touches; a `hosts/bee/`-only change deploys just bee). Both remote hosts (switched in parallel) and the detached `bees` self-switch (`systemd-run`, registering the system profile generation before switching) go through the same `nix run .#deploy --` app as the manual path. `think` is never deployed: it is applied at the laptop ([hosts/think/README.md](../hosts/think/README.md), "Applying changes").
-4. **Watch / retry**: runs at https://git.crussell.io/chad/cn/actions; job logs from any host with gateway root SSH: `scripts/ci-log.sh [run]` (run = the number in the Actions URL, or omit for latest; this Forgejo build predates the Actions log API, so the script reads the zstd logs straight off the gateway's actions_log storage). Failures ping Discord `#infra` via `homelab-notify`. Retry = re-run the job from the Actions UI; `sudo nixos-rebuild --rollback` on a target (or the manual path below) always remains available.
+4. **Watch / retry**: runs at https://git.crussell.io/chad/cn/actions; job logs from any host with gateway root SSH: `scripts/ci-log.sh [run]` (run = the number in the Actions URL, or omit for latest; this Forgejo build predates the Actions log API, so the script reads the zstd logs straight off the gateway's actions_log storage). Failures ping Discord `#infra` via `homelab-notify`. Check what actually switched before choosing [rollback](#rollback) or retrying via **Run workflow**.
 
 Job shells execute as `crussell` on bees (host-exec runner, per-host override in `hosts/bees/forgejo-runner.nix`). Single-user forge with registration disabled — only chad/glen can trigger runs — but treat PR job definitions with the same care as shell access to bees.
 
@@ -31,6 +31,29 @@ Job shells execute as `crussell` on bees (host-exec runner, per-host override in
 - **Agents: one PR per independent change.** If a PR depends on another one, say so in its description and base it on that branch, not on `main`.
 - **Deploys queue instead of cancelling.** Two deploys never run at once: a second one waits, because a deploy cancelled mid-switch is worse than a queued one.
 - **Retry after a failed deploy** uses the `workflow_dispatch` trigger ("Run workflow" in the Actions UI): a run on current main re-evaluates drift and deploys only what changed. This Forgejo build has no re-run API.
+
+## Rollback
+
+On the affected NixOS machine, pause deployments and inspect the running system
+and the system profile. A failed job can leave them pointing at different builds.
+
+```bash
+readlink -f /run/current-system
+readlink -f /nix/var/nix/profiles/system
+sudo nix-env --profile /nix/var/nix/profiles/system --list-generations
+```
+
+If the host cannot boot, select a known good generation from the boot menu
+at the console. Otherwise, **only if the preceding profile generation is the
+one you want**, run `sudo nixos-rebuild switch --rollback` on that host. This
+activates an existing local build and can restart services. Keep a console or
+independent access path available. A rollback leaves mutable state in place:
+check database migrations and preserve data before downgrading an application.
+
+Verify `/run/current-system`, `systemctl --failed` and a real client request.
+Revert or fix the offending change on `main` before resuming deployments;
+the next deploy will reconcile any drift. See [recovery](recovery.md) for
+missing data or unavailable hosts.
 
 ## Manual Deploy (Fallback)
 
@@ -56,22 +79,28 @@ nix run .#deploy -- bee bees  # multiple at once
 nix run .#deploy -- gateway   # build on bees, push closure to gateway
 ```
 
-Fallback if `bees` is down — pull the flake from the GitHub mirror and build on each target (secrets still decrypt on-target via agenix, so no key material is needed beyond what the target already holds). The mirror lags origin by at most the sync interval (~8h worst case; normally seconds after each push):
+If `bees` is down, use a verified local checkout on the affected host. Compare
+the commit with a known good revision; the [GitHub mirror](https://github.com/chad-russell/cn)
+may lag. A cold build may still require private Forgejo inputs and release
+assets. Check access as the building user; root may lack the user's Git SSH key.
+If the build cannot fetch dependencies, use [rollback](#rollback) or restore
+Forgejo first. Example on `bee` with a clean checkout:
 
 ```bash
-ssh -o IdentitiesOnly=yes crussell@<host-nebula-ip>
-sudo nixos-rebuild switch --flake github:chad-russell/cn#<host>
-```
-
-Forgejo runs on the gateway, so any host that can reach the overlay can pull origin directly without bees:
-
-```bash
-sudo nixos-rebuild switch --flake 'git+ssh://git@git.crussell.io:2222/chad/cn.git#<host>'
+cd ~/Code/cn
+git status -sb
+git log -1
+nixos-rebuild build --flake .#bee
+# After successful build and review, with independent access:
+sudo nixos-rebuild switch --flake .#bee
 ```
 
 ## Install
 
 Install/wipe a new host with nixos-anywhere (requires mandatory safety flag).
+Before wiping anything, verify backups, target disk IDs and the [replacement
+key plan](recovery.md#recover-the-dependencies). **The NAS disk layout includes
+the data pool.** Keep surviving disks isolated from destructive installation.
 **Not for `think`**: the app refuses it (no `installUser`), and the laptop has no scripted
 install at all — [hosts/think/README.md](../hosts/think/README.md) ("Reinstall") says what one takes.
 
