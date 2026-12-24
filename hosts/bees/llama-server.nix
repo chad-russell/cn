@@ -13,14 +13,26 @@
 #   # model-name maps to /var/lib/llama/models/<model-name>.gguf
 #   sudo systemctl stop llama-server@<model-name>
 #   curl http://localhost:8888/v1/models   # check what's loaded
+#   http://10.10.0.6:8888/                 # llama.cpp's own web UI, up
+#                                          # only while a model is loaded
 #
 # The server exposes an OpenAI-compatible API at port 8888.
 # Reachable over Nebula as http://10.10.0.6:8888
 #
-# Model download (run on bees):
-#   hf download bartowski/L3.3-MS-Nevoria-70b-GGUF \
-#     L3.3-MS-Nevoria-70b-Q4_K_M.gguf \
+# Model download (run on bees; a vision model also needs its projector
+# symlinked to <model>.mmproj.gguf beside it):
+#   hf download llmfan46/gemma-4-31B-it-uncensored-heretic-v1-GGUF \
+#     gemma-4-31B-it-uncensored-heretic-Q6_K.gguf \
+#     gemma-4-31B-it-mmproj-BF16.gguf \
 #     --local-dir /var/lib/llama/models
+#   ln -s gemma-4-31B-it-mmproj-BF16.gguf \
+#     /var/lib/llama/models/gemma-4-31B-it-uncensored-heretic-Q6_K.mmproj.gguf
+#
+# Image builds and flags: the image tag floats and nothing pulls it for
+# you, so the copy on the host can be months older than the flags below
+# expect. `--load-mode` and `--reasoning` are accepted by both the Sep
+# 2026 and Dec 2026 builds; if a start fails with `invalid argument`,
+# `sudo podman pull` the tag and try again.
 
 {
   config,
@@ -37,9 +49,10 @@ let
   # Host port for the OpenAI-compatible API (Nebula: 10.10.0.6:8888)
   hostPort = 8888;
 
-  # Context window (tokens). 128K for long-doc sessions; Qwen3.8-27B is
-  # hybrid attention (16/64 full-attn layers), so Q8 KV is only ~16 KB/token
-  # — 128K costs a few GB, well within VRAM. Native max is 262K (n_ctx_train).
+  # Context window (tokens). 128K for long-doc sessions. The models run here
+  # keep a small KV cache at this size (Qwen3.5 family: hybrid linear
+  # attention; Gemma 4: mostly sliding-window layers), so Q8 KV costs a few
+  # GB — Gemma 4 31B Q6_K with its projector sits at 33.1 GiB VRAM in total.
   contextSize = 131072;
 
   # Wrapper: takes a model basename, runs the llama-server container.
@@ -47,6 +60,21 @@ let
   # Vision: if a sidecar projector exists at <name>.mmproj.gguf (usually a
   # symlink to the family's mmproj-*.gguf), it is passed via --mmproj.
   # Text-only models simply have no sidecar.
+  #
+  # Two flags need a reason:
+  #   --load-mode none  The replacement for --no-mmap (read the weights
+  #                     instead of memory-mapping them), which upstream
+  #                     removed. This spelling is accepted by both the Sep
+  #                     2026 and Dec 2026 builds of the image.
+  #   --reasoning off   Thinking stays off unless a request asks for it. At
+  #                     ~8 tok/s a thinking reply costs 2-3 minutes and is
+  #                     often never delivered: measured 2026-12-23 on Gemma
+  #                     4 31B, 2 of 3 story prompts came back empty or cut
+  #                     off at a 1500-token cap because the scene was written
+  #                     inside the thinking block. A client opts back in per
+  #                     request with chat_template_kwargs.enable_thinking
+  #                     =true; the request flag wins over this one in both
+  #                     directions.
   llama-run = pkgs.writeShellScriptBin "llama-run" ''
     set -euo pipefail
     MODEL="''${1:?usage: llama-run <model-name>}"
@@ -70,8 +98,9 @@ let
         -c ${toString contextSize} \
         -ngl 999 \
         -fa 1 \
-        --no-mmap \
+        --load-mode none \
         --cache-type-k q8_0 --cache-type-v q8_0 \
+        --reasoning off \
         --alias "$MODEL"
   '';
   # GPU VRAM + port 8888 mutual-exclusion guard: refuse to start if comfyui or
