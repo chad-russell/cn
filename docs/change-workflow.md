@@ -18,7 +18,7 @@ Agent sessions act on Forgejo as the `glen` Forgejo user — never `chad` — so
 Infrastructure changes go through Forgejo Actions (`.forgejo/workflows/`):
 
 1. **Branch + PR.** Push a branch, open a PR against `main` — agents through the API; with Chad's own login, `tea pr create --repo chad/cn --base main --head <branch> ...`.
-2. **PR checks** (`ci.yml`, bees runner, `nix-host` label): `treefmt --ci` then `nix flake check` — the flake's checks BUILD every host toplevel, so this is a real build gate, incremental on bees's persistent store. Branch protection on `main` requires the check before merging.
+2. **PR checks** (`ci.yml`, bees runner, `nix-host` label): `treefmt --ci`, `scripts/check-repo.sh`, then `nix flake check` — the flake's checks BUILD every host toplevel, so this is a real build gate, incremental on bees's persistent store. Branch protection on `main` requires the check before merging.
 3. **Merge → deploy** (`deploy.yml`): evaluates all deployable host toplevels in one `nix eval --json .#deployToplevels` call and compares each outPath against `readlink /run/current-system` on the target; deploys only where they differ (a `modules/` change fans out to every host it touches; a `hosts/bee/`-only change deploys just bee). Both remote hosts (switched in parallel) and the detached `bees` self-switch (`systemd-run`, registering the system profile generation before switching) go through the same `nix run .#deploy --` app as the manual path. `think` is never deployed: it is applied at the laptop ([hosts/think/README.md](../hosts/think/README.md), "Applying changes").
 4. **Watch / retry**: runs at https://git.crussell.io/chad/cn/actions; job logs from any host with gateway root SSH: `scripts/ci-log.sh [run]` (run = the number in the Actions URL, or omit for latest; this Forgejo build predates the Actions log API, so the script reads the zstd logs straight off the gateway's actions_log storage). Failures ping Discord `#infra` via `homelab-notify`. Retry = re-run the job from the Actions UI; `sudo nixos-rebuild --rollback` on a target (or the manual path below) always remains available.
 
@@ -83,7 +83,19 @@ nix run .#install -- bee 192.168.20.105 --i-understand-this-wipes-the-disk
 
 ## Validation Commands
 
+For a repo check failure, start with [the list of checks](../scripts/repo_checks/__main__.py).
+`inventory.py` checks Git, secrets and Nebula; `bubblebox.py` checks profiles and
+locks; `caddy.py` checks routes against the service map; `docs.py` checks skill
+references and links. The shell wrapper also runs the tests, Python compilation,
+ShellCheck, Justfile parsing and the Podman stub tests.
+
 ```bash
+# Repo hygiene (same entry point as CI)
+nix develop -c ./scripts/check-repo.sh
+
+# Just the Python regression tests, from the repo root
+python3 -B -m unittest -v scripts.tests.test_repo_checks
+
 # Build gate: every host toplevel (what ci.yml runs) — incremental on bees
 nix flake check
 
