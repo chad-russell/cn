@@ -4,7 +4,7 @@
 # Delivery platform: Discord (#general + DMs) via `hermes-agent.service`.
 # Remote client API: `hermes-serve.service` on Nebula 10.10.0.12:9119.
 # Shared state dir: /var/lib/hermes/.hermes (2750 crussell:hermes — never
-# group-writable; see "HERMES_HOME must not be group-writable" below).
+# group-writable; see hermes/state.nix).
 
 {
   config,
@@ -12,27 +12,13 @@
   pkgs,
   ...
 }:
-
-let
-  fleet = import ../../lib/fleet.nix;
-  models = import ../../lib/models.nix;
-
-  # Provider -> model ids Nix declares, for the activation step below. Only
-  # providers that declare a non-empty `models` mapping: the others (e.g.
-  # zai-coding) rely on what Hermes lists itself and must never be pruned.
-  declaredModels = pkgs.writeText "hermes-declared-models.json" (
-    builtins.toJSON (
-      lib.mapAttrs (_: provider: lib.attrNames provider.models) (
-        lib.filterAttrs (
-          _: provider: (provider.models or { }) != { }
-        ) config.services.hermes-agent.settings.providers
-      )
-    )
-  );
-  # Same interpreter as the module's own config.yaml merge.
-  prunePython = pkgs.python3.withPackages (ps: [ ps.ruamel-yaml ]);
-in
 {
+  imports = [
+    ./hermes/state.nix
+    ./hermes/maintenance.nix
+    ./hermes/serve.nix
+  ];
+
   # crussell needs membership in the `hermes` group to read/write the
   # gateway's state dir (/var/lib/hermes/.hermes, 2750 crussell:hermes)
   # from the desktop app's SSH connection, which attaches to the gateway
@@ -47,6 +33,16 @@ in
   # keeps working for both the gateway (crussell:hermes) and `hermes serve`.
   users.groups.hermes = { };
   users.users.crussell.extraGroups = [ "hermes" ];
+
+  # Keep these list entries here to preserve ordering in 00-nixos.conf.
+  systemd.tmpfiles.rules = [
+    # Restore the parent at boot even after a state wipe. The gateway needs
+    # it before activation; hermes/state.nix enforces 2750 on .hermes itself.
+    "d /var/lib/hermes 2770 crussell hermes -"
+    # Hermes probes `systemd-run --user --scope -- /bin/true` before cron
+    # jobs. Without this compatibility link the probe fails on NixOS.
+    "L+ /bin/true - - - - ${pkgs.coreutils}/bin/true"
+  ];
 
   # ── Age secrets ─────────────────────────────────────────────────
   # Single brain since 2026-09-06: the default glen gateway
@@ -66,94 +62,6 @@ in
     group = "hermes";
   };
 
-  # ── HERMES_HOME must not be group-writable ───────────────────────
-  # Hermes' control plane finds the running gateway through a socket in
-  # HERMES_HOME, and refuses to use it while another user could write to
-  # the directory (and so swap the socket): hermes_cli/
-  # gateway_runtime_discovery.py, home_mode_unsafe. Everything that drives
-  # the gateway from outside its own unit goes through it — `hermes chat`,
-  # the `hermes gateway attach` that Hermes Desktop's SSH connection runs,
-  # and, since v1.0, `hermes serve` itself: a standalone serve no longer
-  # runs chat turns, it relays every client /api/ws socket to the gateway
-  # over that control socket.
-  #
-  # The check forgives a group-write bit only when the group is the owner's
-  # private group. Ours is `hermes`, and crussell's primary group is `users`
-  # (the rootless-podman newuidmap fix), so the module's 2770 can never
-  # pass. Until 2026-12-11 nothing external could reach the gateway: SSH
-  # attach died with unsafe_control_permissions, and Remote machine got as
-  # far as HTTP before `hermes serve` closed every WebSocket with 4513,
-  # "gateway unavailable ... (no running gateway (unsafe_control_
-  # permissions))" — from the moment v1.0 was deployed, so the mobile
-  # clients too.
-  #
-  # Dropping group-write is safe here: crussell owns the directory, is the
-  # only member of `hermes`, and runs every Hermes unit (the group sharing
-  # is a leftover from a separate `hermes` user). The setgid bit stays, so
-  # new files keep group hermes.
-  #
-  # It takes two declarations, because the hermes-agent module enforces
-  # 2770 itself: a tmpfiles rule for HERMES_HOME, and a `chmod 2770` in its
-  # `hermes-agent-setup` activation on every switch.
-  #   - At boot, tmpfiles: NixOS writes `systemd.tmpfiles.rules` into
-  #     00-nixos.conf, one line per rule and in list order — an order
-  #     property on a list element does not move it (checked in the built
-  #     file). So the rule below ships in its own file, named to sort
-  #     before 00-nixos.conf: when two files name a path, systemd-tmpfiles
-  #     applies the lexicographically earliest file and ignores the other
-  #     ("Duplicate line for path", a notice, exit 0 — measured on systemd
-  #     262, both name orders).
-  #   - On a switch, activation: a switch does not re-run systemd-tmpfiles
-  #     (bees's setup unit last started at boot, across many deploys), so
-  #     without the script below every deploy would leave 2770 in place
-  #     until the next reboot.
-  # Clearing the bit by hand on 2026-12-11 flipped `hermes serve`'s relay
-  # from unavailable to ready on its own (it re-dials every ≤30 s); neither
-  # unit restarted.
-  environment.etc."tmpfiles.d/00-hermes-home.conf".text = ''
-    d /var/lib/hermes/.hermes 2750 crussell hermes - -
-  '';
-  systemd.tmpfiles.rules = [
-    # HERMES_HOME state-dir parent. The hermes-agent module's activation
-    # creates /var/lib/hermes at switch time, but if the state is ever wiped
-    # between switches the gateway crash-loops ("Permission denied /
-    # Required directory does not exist") until the next activation —
-    # observed live at the 2026-11-06 fresh-start wipe. Declare it here so
-    # tmpfiles guarantees it at boot/apply, same convention as the module:
-    # 2770 + setgid, crussell:hermes (the three units share via the group).
-    # Only HERMES_HOME itself, one level down, must drop the group-write
-    # bit.
-    "d /var/lib/hermes 2770 crussell hermes -"
-    # /bin/true compat symlink: hermes ≥0.21's restart-safe-scope probe runs
-    # `systemd-run --user --scope -- /bin/true` (tools/process_registry.py);
-    # NixOS ships no /bin/true, so without this the probe always fails and
-    # every cron fire dies fail-closed ("cannot create restart-safe systemd
-    # scope ... unavailable"). Verified live 2026-09-04.
-    "L+ /bin/true - - - - ${pkgs.coreutils}/bin/true"
-  ];
-
-  system.activationScripts.hermes-home-not-group-writable =
-    lib.stringAfter [ "hermes-agent-setup" ]
-      ''
-        chmod 2750 /var/lib/hermes/.hermes
-      '';
-
-  # ── providers.<name>.models is exactly what Nix declares ─────────
-  # The hermes-agent module deep-merges our settings into config.yaml on
-  # every switch and never deletes a key (its nix/configMergeScript.nix
-  # keeps "user-added keys"). That is right for hand-made settings, but it
-  # also kept every model that was ever declared: on 2026-12-22 the live
-  # file listed 46 gloo models against the 24 in lib/models.nix, among them
-  # gemini-2.5-pro and mistral-large-3, which Gloo had deprecated and was
-  # silently redirecting to other models. (The OpenCode providers had
-  # drifted the same way; see lib/models.nix.) Runs right after the module's
-  # merge and drops what Nix no longer declares. Hermes caches config on the
-  # file's signature, so no unit needs restarting afterwards. See
-  # hermes-prune-models.py and checks.x86_64-linux.hermes-prune-models.
-  system.activationScripts.hermes-prune-models = lib.stringAfter [ "hermes-agent-setup" ] ''
-    ${prunePython}/bin/python ${./hermes-prune-models.py} ${declaredModels} /var/lib/hermes/.hermes/config.yaml
-  '';
-
   # ── Hermes Agent gateway ────────────────────────────────────────
   # Discord is the delivery platform (lane model — see the platform
   # block below). Legacy Buzz relay/harness removed 2026-08-20; Telegram
@@ -164,7 +72,7 @@ in
   # matrix, etc. — no custom extraDependencyGroups override needed).
   #
   # Backend: `backend.mode` intentionally left at upstream default `"none"`
-  # so our custom `hermes-serve.service` unit below remains authoritative.
+  # so our custom `hermes-serve.service` unit in hermes/serve.nix remains authoritative.
   services.hermes-agent = {
     enable = true;
 
@@ -190,154 +98,7 @@ in
     # and the attach depends on "HERMES_HOME must not be group-writable".
     addToSystemPackages = true;
 
-    settings = {
-      # Custom providers in the MODERN v12+ `providers:` DICT shape (keyed
-      # by provider id), NOT the legacy `custom_providers:` list.
-      #
-      # WHY (2026-09-07 incident — "Provider authentication failed"):
-      # Hermes 0.21.0 runs a v11→v12 config migration that converts a
-      # `custom_providers` LIST into a `providers` DICT and pops the list
-      # (config_migrations.py:_migrate_to_12). The NixOS module deep-merges
-      # our declared settings into config.yaml on every switch
-      # (hermes-agent nix/configMergeScript.nix). When Nix declared the
-      # legacy LIST, the module's merge and Hermes' own migration fought:
-      # a switch left `providers:` holding LIST content, which the runtime
-      # reader (config_providers.providers_dict_to_custom_providers) rejects
-      # because it requires a dict — so zai-coding AND gloo silently vanished
-      # ("Unknown provider 'zai-coding'") and every request, including all
-      # auxiliary slots, failed provider auth with the fallback also failing.
-      # Declaring the dict form directly makes the NixOS merge and the Hermes
-      # migration agree on ONE shape; verified idempotent under a full
-      # v0→current migration pass, so it cannot regress on a future
-      # switch/restart. Runtime still reads a list view via
-      # get_compatible_custom_providers(). Modern entries use `api:` for the
-      # base URL (not `base_url:`); an explicit `enabled = false` hides a
-      # provider from the picker/resolver/doctor (is_provider_enabled).
-      providers = {
-        # Disable the built-in zai provider so it doesn't shadow the
-        # zai-coding custom provider. The built-in zai auto-detects ZAI keys
-        # in env vars (GLM_API_KEY, ZAI_API_KEY, Z_AI_API_KEY) and would
-        # re-seed itself in auth.json on every restart. Using ZAI_CODING_KEY
-        # avoids this, and this flag suppresses any stale state.
-        zai.enabled = false;
-
-        zai-coding = {
-          api = "https://api.z.ai/api/coding/paas/v4";
-          key_env = "ZAI_CODING_KEY";
-        };
-
-        # Work-only provider (employer-paid). Direct to Gloo's platform —
-        # the self-hosted gloo proxy on bees is retired. Model IDs carry
-        # the gloo- prefix on the platform API. Never use for personal
-        # tasks; Z.AI (zai-coding) is the personal default.
-        # Shared catalog lives in lib/models.nix.
-        gloo = {
-          api = models.glooBase;
-          key_env = "GLOO_API_KEY";
-          discover_models = false;
-          # Per-model vision flags. agent/image_routing.py (branch 2b) reads
-          # providers.<name>.models.<model>.supports_vision: when a
-          # multimodal gloo model is the main model, images attach to it
-          # natively instead of detouring through the auxiliary vision
-          # pipeline.
-          models = builtins.listToAttrs (
-            map (m: {
-              name = m.id;
-              value = lib.optionalAttrs m.vision { supports_vision = true; };
-            }) models.glooModels
-          );
-        };
-      };
-      model = {
-        provider = "zai-coding";
-        default = "glm-5.3";
-      };
-      # Context compression (summarization). glm-5.3-flash on the Z.AI
-      # coding subscription: free, 1M context, thinking disabled for speed.
-      # Replaced openrouter/qwen3.7-flash 2026-08-27 — zero personal spend.
-      auxiliary.compression = {
-        provider = "zai-coding";
-        model = "glm-5.3-flash";
-        reasoning_effort = "none";
-      };
-      # Auxiliary vision model: fallback for image analysis whenever the
-      # main model lacks vision (e.g. glm-5.3 on zai-coding is text-only).
-      # glm-5.3-flash is natively multimodal and the coding endpoint
-      # accepts images on it (verified 2026-08-27: correct descriptions of
-      # a red-circle/blue-square test image, ~1.6s, with and without
-      # thinking). Replaced gloo-google-gemini-3.5-flash — vision is now
-      # fully on the personal subscription, no employer-platform usage.
-      auxiliary.vision = {
-        provider = "zai-coding";
-        model = "glm-5.3-flash";
-        reasoning_effort = "none";
-      };
-      # Title generation: trivial text task, fires every session — cheap
-      # slot on the subscription, thinking off.
-      auxiliary.title_generation = {
-        provider = "zai-coding";
-        model = "glm-5.3-flash";
-        reasoning_effort = "none";
-      };
-      # Fast aux slots on the subscription (thinking off):
-      #   approval             — dangerous-command classifier (reliability matters)
-      #   mcp                  — tool dispatch
-      #   memory_query_rewrite — 8s timeout demands a fast model
-      # (auxiliary.web_extract and auxiliary.skills_hub dropped in v1.0.0 —
-      # upstream no longer uses an auxiliary LLM for them.)
-      auxiliary.approval = {
-        provider = "zai-coding";
-        model = "glm-5.3-flash";
-        reasoning_effort = "none";
-      };
-      auxiliary.mcp = {
-        provider = "zai-coding";
-        model = "glm-5.3-flash";
-        reasoning_effort = "none";
-      };
-      auxiliary.memory_query_rewrite = {
-        provider = "zai-coding";
-        model = "glm-5.3-flash";
-        reasoning_effort = "none";
-      };
-      # Fallback chain when the primary fails (rate limit, overload, auth,
-      # connection). MUST be top-level `fallback_providers` — hermes reads
-      # ONLY that key (hermes_cli/fallback_config.py::get_fallback_chain);
-      # a nested model.fallback is silently ignored. Found 2026-09-08: the
-      # previous `model.fallback` declaration was dead config and bee ran
-      # with NO effective fallback. Pruned on switch (see activation script).
-      # Hop 1: same Z.AI subscription (free, absorbs soft rate limits).
-      # Hop 2: OpenAI Codex subscription (company-given, ChatGPT OAuth
-      # credential in auth.json — verified `hermes auth status openai-codex`).
-      # Genuinely cross-provider: covers a full Z.AI outage. gpt-6.1-sol is
-      # upstream v1.0.0's recommended Codex replacement for retired gpt-5.5
-      # (hermes_cli/model_retirement.py + config_migrations.py; gpt-6.2-sol
-      # requires account-level discovery and is not enabled on all plans).
-      # Fires only on failure-class errors; primary is restored automatically
-      # next turn.
-      fallback_providers = [
-        {
-          provider = "zai-coding";
-          model = "glm-5.3-flash";
-        }
-        {
-          provider = "openai-codex";
-          model = "gpt-6.1-sol";
-        }
-      ];
-      # Pull-based access to the Codex subscription: `/model gpt` in any
-      # session (session-scoped; `--global` to persist) routes to gpt-6.1-sol
-      # on the OAuth provider (replaced retired gpt-5.5 per v1.0.0
-      # model_retirement.py). Other catalog slugs (`gpt-6-sol`, `gpt-6-luna`,
-      # `gpt-6.2-sol` if entitled, ...) resolve natively once the provider is
-      # active. User aliases shadow builtins, so this pins `gpt` to the Codex
-      # OAuth path rather than the API-key path we have no key for. Agentic
-      # coding stays on the codex CLI (see the codex skill) — this alias is
-      # for pulling extra reasoning into a normal session, not delegation.
-      model_aliases.gpt = {
-        provider = "openai-codex";
-        model = "gpt-6.1-sol";
-      };
+    settings = (import ./hermes/models.nix { inherit lib; }) // {
       # Show token cost in session output
       display.show_cost = true;
       # Enable session checkpoints (rollback snapshots for long sessions)
@@ -516,148 +277,6 @@ in
       # set, systemd-run --user --scope succeeds from the unit context.
       XDG_RUNTIME_DIR = "/run/user/1000";
       DBUS_SESSION_BUS_ADDRESS = "unix:path=/run/user/1000/bus";
-    };
-  };
-
-  # ── Log rotation for Hermes' file logs (added 2026-09-01) ──────────
-  # The Python processes hold their fds open, so copytruncate (copy then
-  # zero the live file) instead of move-and-recreate. mcp-stderr.log has
-  # NO built-in rotation; agent.log/gateway.log self-rotate at ~5 MB but
-  # keep .1/.2/.3 tails. This caps the whole logs/ dir at ~1 week.
-  services.logrotate.settings.hermes-logs = {
-    files = [ "/var/lib/hermes/.hermes/logs/*.log" ];
-    frequency = "weekly";
-    rotate = 2;
-    copytruncate = true;
-    compress = true;
-    notifempty = true;
-    missingok = true;
-    su = "crussell hermes";
-  };
-
-  # ── hermes-checkpoints-prune: daily checkpoint retention sweep ──────
-  # The gateway's auto_prune sweep (checkpoints.auto_prune) runs at STARTUP
-  # only (maybe_auto_prune_checkpoints is a startup hook, rate-limited 24h
-  # via checkpoints/.last_prune). The gateway stays up for weeks between
-  # deploys, so on a long-lived process nothing re-enforces retention — and
-  # the in-checkpoint size cap cannot reclaim single-commit refs
-  # (_drop_oldest_commit never drops below one commit per project), so the
-  # only real reclaim path is this stale/orphan sweep. HML-4's "else a prune
-  # cron" fallback: run the same prune the startup hook would run, daily.
-  # Args are pinned to the declared knobs above — keep them in sync.
-  systemd.services.hermes-checkpoints-prune = {
-    description = "Hermes checkpoint store retention prune (HML-4)";
-    onFailure = [ "alert-failure@hermes-checkpoints-prune.service" ];
-    environment = {
-      HERMES_HOME = "/var/lib/hermes/.hermes";
-      HOME = "/home/crussell";
-    };
-    serviceConfig = {
-      Type = "oneshot";
-      User = "crussell";
-      Group = "hermes";
-      # git gc over the shared pack — keep it off the foreground I/O path.
-      Nice = 10;
-      IOSchedulingClass = "idle";
-      ExecStart =
-        "/run/current-system/sw/bin/hermes checkpoints prune -f" + " --retention-days 7 --max-size-mb 500";
-      # The prune runs git ref expire + gc --prune=now against the live
-      # gateway's store. Git's own ref/pack locking serializes the two
-      # writers (the startup sweep runs this same code with agents live),
-      # but bound it so a stuck gc can't hold a deploy restart.
-      TimeoutStartSec = "10m";
-    };
-  };
-
-  systemd.timers.hermes-checkpoints-prune = {
-    description = "Daily Hermes checkpoint retention prune (HML-4)";
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      # 04:41 — after the 04:17 bubblebox window, before the 09:00 state
-      # snapshot; deliberately staggered from both.
-      OnCalendar = "*-*-* 04:41:00";
-      RandomizedDelaySec = "10m";
-      Persistent = true;
-    };
-  };
-
-  # ── hermes-serve: HTTP/JSON-RPC API for remote clients over Nebula ────
-  # `hermes-agent.service` above runs `hermes gateway` — the messaging
-  # platform adapters (Discord) that make OUTBOUND connections and accept
-  # no inbound API. This is the complementary `hermes serve` backend: the
-  # JSON-RPC/WebSocket surface the desktop app and mobile clients attach to.
-  # Bound to the Nebula IP only (10.10.0.12:9119) → reachable from the
-  # overlay but never on the LAN or public internet.
-  #
-  # The June 2026 Hermes hardening removed `--insecure`: a non-loopback bind
-  # ALWAYS engages the auth gate. We configure the bundled `basic`
-  # dashboard-auth plugin (plugins/dashboard_auth/basic in the Hermes venv)
-  # by setting HERMES_DASHBOARD_BASIC_AUTH_{USERNAME,PASSWORD,SECRET} in
-  # secrets/hermes-bee-env-glen.age. Sessions are HMAC-signed opaque tokens
-  # the provider mints and verifies itself — no IDP, no database. The Android
-  # client authenticates via POST /auth/password-login. The SECRET must be
-  # stable across restarts or all sessions are invalidated on every redeploy.
-  #
-  # Since v1.0 this process does not run chat turns: it relays each client
-  # WebSocket to the gateway (dashboard.sessions = "gateway", the default),
-  # so chats started here run in `hermes-agent.service` and outlive this
-  # unit. That relay reaches the gateway through HERMES_HOME's control
-  # socket, which is why it needs the non-group-writable mode declared
-  # above; while that was 2770, /api/status reported
-  # `session_relay.state = "unavailable"` and every client socket was
-  # closed with 4513. Check that field first when a remote client connects
-  # over HTTP but drops on the WebSocket.
-  systemd.services.hermes-serve = {
-    description = "Hermes Serve API (Nebula ${fleet.hosts.bee.nebula}:9119)";
-    wantedBy = [ "multi-user.target" ];
-    # Widen the start-limit window so RestartSec=5 crash loops can reach
-    # "failed" and trigger alert-failure@ (see hosts/bees/beszel.nix).
-    startLimitIntervalSec = 60;
-    onFailure = [ "alert-failure@hermes-serve.service" ];
-    after = [
-      "network-online.target"
-      "hermes-agent.service"
-    ];
-    wants = [ "network-online.target" ];
-    environment = {
-      HERMES_HOME = "/var/lib/hermes/.hermes";
-      HOME = "/home/crussell";
-      # 2026-09-05: user-session env for systemd-run --user --scope — see
-      # the identical fix on hermes-agent above (cron/background dispatch).
-      XDG_RUNTIME_DIR = "/run/user/1000";
-      DBUS_SESSION_BUS_ADDRESS = "unix:path=/run/user/1000/bus";
-      # Hermes resolves its terminal-tool shell with `which bash`, falling
-      # back to $SHELL (zsh here) when bash is absent from PATH. systemd's
-      # default unit PATH has no bash (and NixOS has no /bin/bash), so every
-      # desktop-session terminal command silently ran under zsh — off-spec
-      # for Hermes' bash-engineered wrapper (zsh EQUALS-expansion turns
-      # `echo ===` into "== not found" and aborts the rest of the command;
-      # unmatched globs error instead of passing through). The upstream
-      # hermes-agent module's gateway unit already carries bashInteractive
-      # in PATH; this unit is hand-rolled and was missing it. mkForce because
-      # NixOS's systemd module defines a default PATH for every unit.
-      #
-      # SHELL: hermes' PTY/background spawn path (_find_shell) prefers
-      # $SHELL over bash by design, so without this, interactive PTY
-      # commands would still run under zsh while foreground ones ran bash.
-      # Pointing SHELL at the same bash makes both lanes bash-native —
-      # this only affects hermes-serve's subprocesses, never a login shell.
-      PATH = lib.mkForce "/run/wrappers/bin:${pkgs.bashInteractive}/bin:/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin";
-      SHELL = "${pkgs.bashInteractive}/bin/bash";
-    };
-    serviceConfig = {
-      Type = "simple";
-      User = "crussell";
-      # 2026-09-07: primary group = passwd group (users), hermes supplementary
-      # — same rootless-podman/newuidmap fix as hermes-agent above (shadow
-      # 4.19 rejects targets whose primary gid ≠ pw_gid; serve children hit
-      # it identically). Sharing via setgid dirs + supplementary group.
-      Group = "users";
-      SupplementaryGroups = [ "hermes" ];
-      ExecStart = "/run/current-system/sw/bin/hermes serve --host ${fleet.hosts.bee.nebula} --port 9119";
-      EnvironmentFile = [ config.age.secrets.hermes-bee-env-glen.path ];
-      Restart = "on-failure";
-      RestartSec = 5;
     };
   };
 }
