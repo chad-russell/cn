@@ -1,0 +1,35 @@
+# Managed by bubblebox --system (hosts/bees/system-bubblebox/profile.toml).
+# SillyTavern LLM frontend (https://sillytavern.internal.crussell.io).
+# No built-in auth and whitelistMode disabled because it binds loopback-only
+# behind bees's Nebula-internal Caddy — never route it through the gateway.
+[Unit]
+Description=SillyTavern LLM frontend
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60
+OnFailure=alert-failure@sillytavern.service
+
+[Container]
+Image=ghcr.io/sillytavern/sillytavern:latest
+# AutoUpdate=registry + nightly podman auto-update
+# (modules/podman-auto-update.nix) track the floating tag.
+AutoUpdate=registry
+ContainerName=sillytavern
+Environment=NODE_ENV=production
+Environment=SILLYTAVERN_LISTEN=true
+Environment=SILLYTAVERN_WHITELISTMODE=false
+Environment=TZ=America/New_York
+PublishPort=127.0.0.1:30092:8000
+# :U chowns the host dirs to the image's non-root user (node, uid 1000).
+Volume=/var/lib/sillytavern/config:/home/node/app/config:U
+Volume=/var/lib/sillytavern/data:/home/node/app/data:U
+Volume=/var/lib/sillytavern/plugins:/home/node/app/plugins:U
+Volume=/var/lib/sillytavern/extensions:/home/node/app/public/scripts/extensions/third-party:U
+
+[Service]
+Restart=always
+RestartSec=5
+MemoryMax=2G
+
+[Install]
+WantedBy=multi-user.target
