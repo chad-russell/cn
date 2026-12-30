@@ -1,0 +1,46 @@
+set -euo pipefail
+
+CONFIRM_FLAG="--i-understand-this-wipes-the-disk"
+
+# Filter out the confirm flag from positional args
+ARGS=()
+CONFIRMED=false
+for arg in "$@"; do
+  if [ "$arg" = "$CONFIRM_FLAG" ]; then
+    CONFIRMED=true
+  else
+    ARGS+=("$arg")
+  fi
+done
+set -- "${ARGS[@]}"
+
+if [ $# -lt 1 ] || [ "$CONFIRMED" = false ]; then
+  echo "Usage: nix run .#install -- <host> <ip> $CONFIRM_FLAG"
+  echo "  Example: nix run .#install -- bees 192.168.20.41 $CONFIRM_FLAG"
+  echo ""
+  echo "Runs nixos-anywhere to WIPE the target disk and install NixOS."
+  echo "The $CONFIRM_FLAG flag is MANDATORY."
+  echo ""
+  echo "Available hosts: @availableHosts@"
+  exit 1
+fi
+
+HOST="$1"
+IP="${2:-}"
+
+case "$HOST" in
+@installIpCase@
+  *)
+    echo "Unknown host: $HOST" >&2
+    exit 1
+    ;;
+esac
+
+echo ">>> Installing NixOS on $HOST ($IP)..."
+echo ">>> WARNING: This will ERASE the disk on $IP"
+
+case "$HOST" in
+@installUserCase@
+esac
+
+nix run github:nix-community/nixos-anywhere -- --flake .#$HOST $SSH_USER@$IP
