@@ -18,6 +18,7 @@ ContainerName=sillytavern
 Environment=NODE_ENV=production
 Environment=SILLYTAVERN_LISTEN=true
 Environment=SILLYTAVERN_WHITELISTMODE=false
+Environment=SILLYTAVERN_SECURITYOVERRIDE=true
 Environment=TZ=America/New_York
 PublishPort=127.0.0.1:30092:8000
 # :U chowns the host dirs to the image's non-root user (node, uid 1000).
