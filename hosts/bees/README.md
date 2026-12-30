@@ -104,6 +104,11 @@ sudo ./scripts/podman-images.sh apply /tmp/images.plan
 
 Images that nothing on the host shows an interest in but that are needed (comfyui) go in `scripts/podman-images.keep`. Space comes back over up to 30 days, because of the daily snapshots.
 
+### SillyTavern
+
+- **Backend whitelist:** `config.yaml` in the `/var/lib/sillytavern/config` volume (root-owned state, not repo-managed) must list the Nebula overlay under `privateAddressWhitelist.allowedRanges` (`'10.10.0.0/24'`). Without it the SSRF guard rejects the `llama-server` backend with `Blocked request to private IP address: 10.10.0.6`. Restart `sillytavern.service` after editing.
+- **Backend:** the on-demand `llama-server@<model>` unit at `10.10.0.6:8888` (OpenAI-compatible `/v1` — never Ollama mode). Start the model before connecting from the UI.
+
 ### Beszel (resource monitoring)
 
 - **Hub:** `beszel.service` on `127.0.0.1:8091` → `https://beszel.internal.crussell.io` (PocketBase SQLite in `/var/lib/beszel`).
