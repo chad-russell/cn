@@ -43,6 +43,25 @@ mode = 0o777
 path = "/var/lib/excalidraw-canvas"
 mode = 0o700
 
+# SillyTavern state directories (config, chats/characters/presets, plugins,
+# third-party extensions). Created 0700; `:U` chowns them to the image's
+# `node` user (uid 1000).
+[[dirs]]
+path = "/var/lib/sillytavern/config"
+mode = 0o700
+
+[[dirs]]
+path = "/var/lib/sillytavern/data"
+mode = 0o700
+
+[[dirs]]
+path = "/var/lib/sillytavern/plugins"
+mode = 0o700
+
+[[dirs]]
+path = "/var/lib/sillytavern/extensions"
+mode = 0o700
+
 # Jellyfin media server data & cache directories (existing mode 0700 on bees;
 # owned by jellyfin 995:994).
 [[dirs]]
@@ -98,6 +117,10 @@ name = "excalidraw.container"
 
 [[quadlets]]
 name = "excalidraw-canvas.container"
+
+# SillyTavern LLM frontend (internal-only via bees Caddy).
+[[quadlets]]
+name = "sillytavern.container"
 
 # Media stack (UID/GID reservations pinned in hosts/bees/configuration.nix).
 [[quadlets]]

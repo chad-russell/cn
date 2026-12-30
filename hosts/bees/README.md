@@ -27,6 +27,7 @@ Production host and NixOS deploy origin running shared, media, observability, an
 | `papra.service` | quadlet | `127.0.0.1:30083 -> 1221` | Document manager (`papra.internal.crussell.io`; managed via `hosts/bees/system-bubblebox/`) |
 | `excalidraw.service` | quadlet | `127.0.0.1:30090 -> 80` | Stock Excalidraw editor (`excalidraw.internal.crussell.io`; browser-local drawings, no server state; managed via `hosts/bees/system-bubblebox/`) |
 | `excalidraw-canvas.service` | quadlet | `127.0.0.1:30091 -> 3000` | Agent-driven Excalidraw canvas ([mcp_excalidraw](https://github.com/yctimlin/mcp_excalidraw) canvas server: UI + REST + WebSocket; `excalidraw-canvas.internal.crussell.io`; state in `/var/lib/excalidraw-canvas`; no built-in auth, internal-only; see the `excalidraw` skill) |
+| `sillytavern.service` | quadlet | `127.0.0.1:30092 -> 8000` | SillyTavern LLM frontend (`sillytavern.internal.crussell.io`; state in `/var/lib/sillytavern`; no built-in auth, internal-only; managed via `hosts/bees/system-bubblebox/`) |
 | `kaneo.service` + `kaneo-postgres.service` | quadlets | `10.10.0.6:5173` (bridge `kaneo.network`) | Project management (public via gateway `kaneo.crussell.io`; daily `kaneo-db-dump.timer`; see [docs/kaneo/](../../docs/kaneo/README.md)) |
 | `harmonia.socket` + `harmonia.service` | system | `127.0.0.1:5001` | Signed Nix binary cache (`nix-cache.internal.crussell.io`; priority `30`; port `5001` because `zot` holds `5000`) |
 | `zot.service` | quadlet | `10.10.0.6:5000` | Nebula-only OCI registry for CI-built images (`comfylab/app`, `tastyquant/app`) |
@@ -129,7 +130,7 @@ All paths are relative to `hosts/bees/`; `configuration.nix` imports each host m
 - `disk-config.nix` — NVMe disk layout
 - `caddy.nix` + `caddy/` — native NixOS Caddy (`pkgs.caddy.withPlugins` + Route53 DNS-01), Caddyfile, route snippets, zero-downtime reloads
 - `bubblebox/` — per-host user-scope bubblebox overlay (inherits `hosts/server-bubblebox/`, manages the `wankbank.container` and `yewnork.container` rootless quadlets and their state under `~/.local/share/`)
-- `system-bubblebox/` — per-host system-scope bubblebox overlay (inherits `hosts/system-bubblebox/` direct-exec binaries, manages rootful quadlets for `linkding`, `papra`, `excalidraw`, media stack, `kaneo`, `zot`, and `immich`, `/etc/zot/config.json`, and durable state dirs)
+- `system-bubblebox/` — per-host system-scope bubblebox overlay (inherits `hosts/system-bubblebox/` direct-exec binaries, manages rootful quadlets for `linkding`, `papra`, `excalidraw`, `sillytavern`, media stack, `kaneo`, `zot`, and `immich`, `/etc/zot/config.json`, and durable state dirs)
 - `immich.nix` — Immich host glue (UID/GID reservations, native Postgres/Redis, ML cache tmpfiles, nightly `pg_dump`, and freshness check; quadlets in `system-bubblebox/`)
 - `kaneo.nix` — Kaneo agenix secret (`kaneo-env`), nightly `pg_dump`, and freshness check (quadlets in `system-bubblebox/`)
 - `nsfw-suite.nix`, `beszel.nix`, `harmonia.nix` — native host services

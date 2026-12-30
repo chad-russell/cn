@@ -38,6 +38,7 @@ Single lookup table for every public route, internal route, and non-HTTP overlay
 | `prowlarr.internal.crussell.io` | `bees` (`127.0.0.1:9696`) | `prowlarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `qbittorrent.internal.crussell.io` | `bees` (`127.0.0.1:8080`) | `qbittorrent.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `radarr.internal.crussell.io` | `bees` (`127.0.0.1:7878`) | `radarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
+| `sillytavern.internal.crussell.io` | `bees` (`127.0.0.1:30092`) | `sillytavern.service` (quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `sonarr.internal.crussell.io` | `bees` (`127.0.0.1:8989`) | `sonarr.service` (quadlet) | `hosts/bees/caddy/routes/internal/media.caddy`, `hosts/bees/system-bubblebox/profile.toml` |
 | `trades.internal.crussell.io` | `bee` (`10.10.0.12:3320`) | `tastyquant.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bee/bubblebox/profile.toml`, `hosts/bee/tastyquant.nix` |
 | `wankbank.internal.crussell.io`, `spankbank.internal.crussell.io` | `bees` (`127.0.0.1:3098`) | `wankbank.service` (user quadlet) | `hosts/bees/caddy/routes/internal/services.caddy`, `hosts/bees/bubblebox/profile.toml` |

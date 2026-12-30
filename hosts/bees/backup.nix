@@ -47,6 +47,10 @@
       # Excalidraw agent canvas (canvas-state-v1.json + blobs/).
       "/var/lib/excalidraw-canvas"
 
+      # SillyTavern (sillytavern.internal.crussell.io): config, chats,
+      # characters, presets, plugins, and extensions.
+      "/var/lib/sillytavern"
+
       # Kaneo (kaneo.crussell.io): nightly `pg_dump` archives under
       # /var/lib/kaneo/db-dumps (guarded by freshness-kaneo-db) + local config;
       # the live kaneo_postgres_data podman volume is excluded below.

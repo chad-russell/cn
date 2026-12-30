@@ -25,6 +25,15 @@ handle @excalidraw-canvas {
     }
 }
 
+# SillyTavern LLM frontend (no built-in auth, internal-only). flush_interval -1
+# keeps streamed LLM completions unbuffered.
+@sillytavern host sillytavern.internal.crussell.io
+handle @sillytavern {
+    reverse_proxy 127.0.0.1:30092 {
+        flush_interval -1
+    }
+}
+
 # trades.internal -> tastyquant (single container on bee :3320,
 # declarative via hosts/bee/bubblebox/profile.toml + hosts/bee/tastyquant.nix).
 # Nebula/LAN only, never public.
