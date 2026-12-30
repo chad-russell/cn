@@ -24,6 +24,7 @@ Spokes are plain files in this repo. None are loaded automatically — read one 
 
 | When your task is… | Read |
 | --- | --- |
+| Outage triage, missing data, host loss or a restore drill | [docs/recovery.md](docs/recovery.md) |
 | Looking up any public/internal route, host, port, unit, or non-HTTP overlay service | [docs/service-map.md](docs/service-map.md) |
 | Anything under `hosts/bees/`: a bees service, internal Caddy routes, Beszel | [hosts/bees/README.md](hosts/bees/README.md) |
 | Anything under `hosts/bee/`: bee's quadlets and user units | [hosts/bee/README.md](hosts/bee/README.md) |
@@ -153,7 +154,7 @@ Infrastructure changes go through Forgejo Actions (`.forgejo/workflows/`):
 1. **Branch + PR.** Push a branch and open a PR against `main`, acting as the agent identity below.
 2. **PR checks** (`ci.yml`, bees runner): `treefmt --ci`, then `nix flake check`, which builds every host toplevel — a real build gate, incremental on bees's persistent store. Branch protection on `main` requires it before merging.
 3. **Merge → deploy** (`deploy.yml`): each host's new toplevel is compared with `/run/current-system` on the target, and only hosts that differ are deployed. A `modules/` change fans out to every host it touches; a `hosts/bee/`-only change deploys just bee.
-4. **Watch / retry.** Runs: https://git.crussell.io/chad/cn/actions. Job logs: `scripts/ci-log.sh [run]`. Failures ping Discord `#infra`. Retry with **Run workflow** in the Actions UI — this Forgejo build has no re-run API. Rollback on a target: `sudo nixos-rebuild --rollback`.
+4. **Watch / retry.** Runs: https://git.crussell.io/chad/cn/actions. Job logs: `scripts/ci-log.sh [run]`. Failures ping Discord `#infra`. Retry with **Run workflow** in the Actions UI — this Forgejo build has no re-run API. For [rollback](docs/change-workflow.md#rollback), verify the generation and database compatibility first.
 
 **Chad reviews every PR before merge (2026-09-24).** Agents open PRs and watch checks — never merge, never self-approve. After his merge, the deploy/image-build follow-up is agent work again.
 

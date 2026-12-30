@@ -1,12 +1,12 @@
 # Forgejo Backup & Restore Runbook (git.crussell.io)
 
-Verified working 2026-09-09 (restore drill executed on a dump copy — see
-"Restore drill log" at the bottom).
+The [2026-09-09 drill](#restore-drill-log-2026-09-09-executed) checked a dump
+copy and SQL import. A complete replacement gateway still needs a rehearsal.
 
 ## Architecture
 
 ```
-gateway (VPS, secret-free)          bees (restic-covered)         off-site
+gateway (VPS)                      bees (restic-covered)         backups
 ┌─────────────────────────┐   rsync  ┌──────────────────────┐    ┌─────┐
 │ forgejo-dump-bounded    │ ───────► │ /var/lib/forgejo-dumps│ ─► │ NAS │
 │ 03:30 `forgejo dump`    │  04:45   │ (root-owned zips,     │    │ S3  │
@@ -26,59 +26,77 @@ gateway (VPS, secret-free)          bees (restic-covered)         off-site
 
 ## Contents of a dump zip
 
-`repos/` (bare git repos incl. hooks), `data/` (attachments, avatars,
-actions logs), `custom/conf/app.ini` (⚠ SECRETS: SECRET_KEY / INTERNAL_TOKEN
-/ JWT — the dump zip is sensitive; that's fine — it only lives on gateway
-[0700 forgejo] and bees [root-only]), `forgejo-db.sql` (full SQL).
+Expect `repos/` (bare repos), `data/` (attachments, avatars, Actions data),
+`custom/` and `forgejo-db.sql`. Check each archive before using it. Treat the
+ZIP, extracted files and database as sensitive. Never print config or SQL.
 
 ## Emergency restore (VPS lost / state corrupted)
 
-T = target gateway (freshly deployed cn `gateway`, forgejo.active).
+First pause `forgejo-dump-pull.timer` on `bees` and check the matching
+service has finished. The pull uses `rsync --delete`; an empty replacement
+source can erase the local mirror. Preserve a separate copy of the surviving
+ZIPs. Pick the newest known good archive in `/var/lib/forgejo-dumps/` on
+`bees`, or [stage one from Restic](../recovery.md#restore-into-a-private-directory).
 
-1. **Fetch newest dump** (from bees local, or restic→S3/NAS if bees is gone):
-   ```bash
-   # newest on bees:
-   DUMP=$(ls -t /var/lib/forgejo-dumps/forgejo-dump-*.zip | head -1)
-   # or from restic (any host with the repo creds):
-   #   restic restore latest --target /tmp/r --path /var/lib/forgejo-dumps
-   # then /tmp/r/var/lib/forgejo-dumps/
-   scp "$DUMP" root@10.10.0.2:/var/lib/forgejo/
-   ```
-2. **Stop forgejo** on gateway: `systemctl stop forgejo`.
-3. **Unzip** on gateway:
-   ```bash
-   cd /var/lib/forgejo
-   nix shell nixpkgs#unzip -c unzip -o forgejo-dump-<ts>.zip
-   # creates: repos/, data/, custom/, forgejo-db.sql  (local dir)
-   ```
-   Verify structure: `ls repos/<owner>/`, `head forgejo-db.sql`.
-4. **Restore state**:
-   - `cp -a repos data custom /var/lib/forgejo/` — merge into state dir.
-     (If state is corrupt rather than absent, move the old dirs aside first.)
-   - Restore DB — the dump's SQL is sqlite3 dialect (dump taken from sqlite):
-     ```bash
-     nix shell nixpkgs#sqlite -c sqlite3 /var/lib/forgejo/data/forgejo.db \
-       < /var/lib/forgejo/forgejo-db.sql
-     ```
-     ⚠ If restoring to a NEW db file, delete `forgejo.db*` first (fresh DB
-     + WAL files from the live instance can conflict — old journal against
-     the restored DB).
-5. **Fix ownership** (forgejo runs as user `forgejo`):
-   `chown -R forgejo:forgejo /var/lib/forgejo`.
-6. **Start + verify**: `systemctl start forgejo`, then `curl -fsS
-   https://git.crussell.io/api/v1/version` and check a repo clones:
-   `git clone git@git.crussell.io:2222/chad/cn.git /tmp/restore-check && cd
-   /tmp/restore-check && git log --oneline -1`.
-7. **Repoint cn remotes** (if DNS/IP unchanged, nothing to do — just verify
-   `git -C ~/Code/cn push --dry-run origin main` works).
+### Check a copy before cutover
 
-### Restore to a different host
+Use a trusted archive and a private working directory outside the live tree.
+Run in Bash with `unzip`, `sqlite3` and `git` installed. For an isolated drill,
+stop here. Compare the commit and repository count to a known good reference.
 
-The pull + restic side (bees, S3, NAS) is host-independent. On a new gateway:
-deploy cn `gateway` (agenix secrets auto-decrypt via the age identity under
-crussell's home — see secrets/README.md), then run the
-procedure above; `forgejo dump`'s app.ini contains the instance secrets, so
-the restored instance is the SAME instance (same tokens/2FA).
+```bash
+set -euo pipefail
+umask 077
+read -rp 'Absolute path to trusted ZIP: ' dump
+work=$(mktemp -d /var/tmp/forgejo-drill.XXXXXXXX)
+printf 'Working directory: %s\n' "$work"
+unzip -tq "$dump"
+unzip -q "$dump" -d "$work/archive"
+cd "$work/archive"
+git --git-dir=repos/chad/cn.git log -1 --format='%H %ci' refs/heads/main
+sqlite3 -batch -bail "$work/restored.db" < forgejo-db.sql
+sqlite3 -batch -bail "$work/restored.db" 'PRAGMA integrity_check; SELECT count(*) FROM repository;'
+for key in secret_key internal_token oauth2_jwt_secret; do
+  test -s "custom/conf/$key" || { echo "Missing instance file: $key" >&2; exit 1; }
+done
+```
+
+Require `ok`, a plausible count and all three original instance files.
+NixOS regenerates `custom/conf/app.ini` at startup from settings and separate
+credentials. If a file is missing, recover the original from the old gateway or
+another protected copy before proceeding. New keys may break encrypted data or
+authentication. Do not rely on an archived `app.ini` alone.
+
+### Cut over on gateway
+
+1. On a replacement, follow [host rekeying](../../secrets/README.md#reinstalling-a-host).
+   Transfer only the verified recovery material securely. Use a compatible
+   Forgejo version, keep clients and runners disconnected, pause
+   `forgejo-dump-bounded.timer` and wait for any dump to finish. Stop
+   `forgejo.service`. Preserve an independent copy of `/var/lib/forgejo`
+   including its original keys, database and journals.
+2. Move the old `repositories`, `data` and `custom` directories aside together.
+   Keep the NixOS-managed parent and `conf` directory. Populate **fresh**
+   directories under `/var/lib/forgejo` using this mapping:
+
+   | Verified source | Destination |
+   | --- | --- |
+   | `archive/repos/` contents | `repositories/` |
+   | `archive/custom/` contents, including original `conf/` credentials | `custom/` |
+   | `archive/data/` contents except `forgejo.db` and its journals, WAL and SHM | `data/` |
+   | `restored.db` from the SQL import | `data/forgejo.db` |
+
+3. Ensure the restored directories and files belong to `forgejo:forgejo` and
+   credential files are private. Start `forgejo.service` and inspect its journal
+   for migration errors. Check `curl -fsS http://127.0.0.1:3000/api/v1/version`,
+   then HTTPS, login with MFA, attachments and an authenticated read from a client:
+   `git ls-remote ssh://git@git.crussell.io:2222/chad/cn.git refs/heads/main`.
+   Verify any changed host fingerprint independently. Update the pinned gateway
+   SSH key in `hosts/bees/forgejo-backup-pull.nix` if needed.
+4. If checks fail, stop Forgejo and preserve the failed restore separately;
+   return to the saved state as a unit if viable. On success, confirm a new
+   bounded dump before resuming pulls, timers, runners and Git writes. Verify
+   the next `bees` snapshot contains it. Remove sensitive working copies.
 
 ## Monitoring
 
@@ -108,13 +126,10 @@ the restored instance is the SAME instance (same tokens/2FA).
 - `rsync -a` copies gateway's numeric forgejo uid/gid → maps to `prowlarr` on
   bees; pull uses `--no-owner --no-group` so dumps land root-owned (d923083).
 - Timer schedule: gateway dumps 03:30, bees pulls 04:45 (+10m jitter);
-  restic s3/nas run `daily` with 1h RandomizedDelaySec (≈04:00–05:00
-  window) — so the nightly restic run may occasionally run BEFORE the pull;
-  the dump is then covered by the NEXT day's snapshot. Accepted (RPO ≤ 48h
-  worst case for off-site, ≤ 20h on-bees).
+  Restic runs `daily` with up to 1h jitter. The pull and backups run
+  independently. Compare timestamps in the same time zone and check the actual
+  ZIP in the snapshot before estimating data loss.
 - root@bees has no ssh key; the pull unit uses `ssh -i
   /home/crussell/.ssh/id_ed25519` (already an authorized root key on
   gateway — same key deploys use). Gateway's host key is pinned in
   `programs.ssh.knownHosts` on bees (no TOFU).
-- `rm -rf` / `find -delete` under /var/lib|tmp are approval-blocked in agent
-  sessions — use the rsync-empty-dir trick or single-file rm via root ssh.
